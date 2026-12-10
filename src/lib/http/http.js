@@ -11,7 +11,7 @@ http.interceptors.request.use((config) => {
   const auth = useAuthStore()
   if (auth.token && !config.skipAuth) config.headers.Authorization = `Bearer ${auth.token}`
   const central = isCentralUrl(config.url ?? '')
-  if (auth.tenantId && !central && !config.skipTenant) {
+  if (auth.tenantId && (!central || config.withTenant) && !config.skipTenant) {
     config.headers['X-Tenant-ID'] = auth.tenantId
     if (auth.activeRouteId) config.headers['X-Route-ID'] = auth.activeRouteId
     config.baseURL = tenantBase()
@@ -38,6 +38,7 @@ http.interceptors.response.use(
     const request = error.config
     const url = request?.url ?? ''
     const signingIn = /^auth\/(login|validate-login)$/.test(url)
+    if (error.response?.status === 403) window.dispatchEvent(new CustomEvent('auth:forbidden'))
     if (error.response?.status !== 401 || signingIn || !request || request.skipAuthRefresh) return Promise.reject(error)
     const auth = useAuthStore()
     if (request._retry || !auth.token) {

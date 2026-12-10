@@ -33,6 +33,11 @@ export const useAuthStore = defineStore('auth', () => {
     if (!routes.value.some((route) => route.id === activeRouteId.value)) activeRouteId.value = routes.value[0]?.id ?? null
   }
 
+  /** Perfil fresco de `auth/me`: mismo token, permisos, roles y rutas al día. */
+  function applyProfile({ user: nextUser, tenant: nextTenant = null }) {
+    applySession({ user: nextUser, tenant: nextTenant, token: token.value })
+  }
+
   function setActiveRoute(routeId) {
     activeRouteId.value = routeId ?? null
   }
@@ -50,6 +55,6 @@ export const useAuthStore = defineStore('auth', () => {
 
   return {
     user, token, tenant, tenantId, permissions, roles, routes, activeRouteId,
-    isAuthenticated, hasTenant, hasPermission, activeRoute, applySession, setActiveRoute, logout,
+    isAuthenticated, hasTenant, hasPermission, activeRoute, applySession, applyProfile, setActiveRoute, logout,
   }
 }, { persist: { pick: ['user', 'token', 'tenant', 'tenantId', 'permissions', 'roles', 'routes', 'activeRouteId'] } })

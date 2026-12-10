@@ -214,16 +214,20 @@ Lo demás:
 ### Créditos
 
 - El plan en pantalla sale de `src/lib/loan` (`useLoanPlan`), con los festivos de `useGetHolidays`; el API lo recalcula igual con `LoanCalculator` y es el que manda. Si cambias el cálculo, cámbialo en los dos y regenera el fixture del API.
-- Nuevo crédito: primero la cédula (`ClientDocumentLookup` + `useClientLookup`). Si no existe, "Registrar cliente" abre `clients-create?document=…&then=loan` y, al guardar, vuelve a `loans-create?client=id` con el cliente puesto.
+- Nuevo crédito: primero la cédula (`ClientDocumentLookup` + `useClientLookup`). Si no existe, "Registrar cliente" abre `loans-client-create` (el mismo `ClientFormView`, dentro de Créditos) y, al guardar, vuelve a `loans-create?client=id` con el cliente puesto.
 - `loans/context` trae lo que el formulario necesita de una vez: configuración, topes de la ruta, tope de quien presta y medios de pago.
 - `useSaveMutation` acepta `redirectTo` como función `(variables, data)` para ir al registro recién creado.
 
-### Créditos
+### Permisos por contexto
 
-- El plan en pantalla sale de `src/lib/loan` (`useLoanPlan`), con los festivos de `useGetHolidays`; el API lo recalcula igual con `LoanCalculator` y es el que manda. Si cambias el cálculo, cámbialo en los dos y regenera el fixture del API.
-- Nuevo crédito: primero la cédula (`ClientDocumentLookup` + `useClientLookup`). Si no existe, "Registrar cliente" abre `clients-create?document=…&then=loan` y, al guardar, vuelve a `loans-create?client=id` con el cliente puesto.
-- `loans/context` trae lo que el formulario necesita de una vez: configuración, topes de la ruta, tope de quien presta y medios de pago.
-- `useSaveMutation` acepta `redirectTo` como función `(variables, data)` para ir al registro recién creado.
+- `*-list` es tener el módulo en el menú. Lo que un flujo necesita de otro módulo se permite con el permiso del flujo: `meta.permission` acepta una lista (cualquiera sirve) y el API usa `permission:a|b`.
+- Ejemplo: quien tiene `loans-create` busca y registra clientes desde el crédito aunque no vea "Clientes". Los enlaces a otro módulo (ficha del cliente) solo aparecen si tiene ese permiso.
+
+### Sesión al día y tiempo real
+
+- `useSessionSync` (montado una vez en `App.vue`) pide `auth/me` al abrir y volver a la app, cada 5 minutos, al recuperar la señal y cuando el API responde 403. Actualiza permisos, roles y rutas sin cerrar sesión y saca de la pantalla si ya no está permitida.
+- Tiempo real con Laravel Reverb (`src/lib/realtime`, Laravel Echo). Canales privados `tenant.{negocio}` y `tenant.{negocio}.user.{usuario}`, firmados por `auth/broadcasting`. El evento `.session.changed` hace volver a pedir `auth/me`. Variables: `VITE_REVERB_APP_KEY`, `VITE_REVERB_HOST`, `VITE_REVERB_PORT`, `VITE_REVERB_SCHEME`; sin llave la app sigue con las consultas normales.
+- Con la app cerrada no hay socket: esos avisos llegarán con notificaciones push (Firebase), más adelante.
 
 ## 9. Carpetas
 

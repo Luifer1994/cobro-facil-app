@@ -90,7 +90,7 @@ export const useLoanDetail = () => {
     today,
     conditions,
     timeline,
-    clientTo: computed(() => (loan.value?.client ? { name: 'clients-show', params: { id: loan.value.client.id } } : null)),
+    clientTo: computed(() => (loan.value?.client && validatePermissions('clients-show') ? { name: 'clients-show', params: { id: loan.value.client.id } } : null)),
     renewedFromTo: computed(() => (loan.value?.renewed_from ? { name: 'loans-show', params: { id: loan.value.renewed_from.id } } : null)),
     renewalTo: computed(() => (loan.value?.renewal ? { name: 'loans-show', params: { id: loan.value.renewal.id } } : null)),
     canRenew: computed(() => loan.value?.status === 'active' && !loan.value?.renewal && validatePermissions('loans-renew')),

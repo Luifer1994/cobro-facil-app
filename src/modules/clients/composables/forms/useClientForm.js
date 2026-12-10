@@ -44,7 +44,7 @@ export const useClientForm = () => {
   const { goBack } = useBackNavigation()
   const id = computed(() => (route.params.id ? String(route.params.id) : null))
   const editing = computed(() => !!id.value)
-  const forLoan = route.query.then === 'loan'
+  const forLoan = route.meta.forLoan === true
   const loanFor = (clientId) => ({ name: 'loans-create', query: { client: clientId } })
   const { client, isLoading } = useGetClientById(id)
   const { create, isPending: creating, errors: createErrors } = useCreateClient(forLoan ? { redirectTo: (_variables, created) => loanFor(created?.id) } : undefined)

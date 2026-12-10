@@ -102,13 +102,13 @@ export const useLoanForm = () => {
     lookupError: lookup.error,
     lookupMissing: computed(() => lookup.status.value === 'missing' && !client.value),
     searchDocument: lookup.search,
-    canRegisterClient: computed(() => validatePermissions('clients-create')),
-    registerClientTo: computed(() => ({ name: 'clients-create', query: { document: lookup.documentNumber.value, then: 'loan' } })),
+    canRegisterClient: computed(() => validatePermissions(['clients-create', 'loans-create'])),
+    registerClientTo: computed(() => ({ name: 'loans-client-create', query: { document: lookup.documentNumber.value } })),
     client,
     clientDetail: computed(() => (client.value
       ? [`CC ${documentNumber(client.value.document_number, 'CC')}`, client.value.phone && phone(client.value.phone)].filter(Boolean).join(' · ')
       : '')),
-    clientTo: computed(() => (client.value ? { name: 'clients-show', params: { id: client.value.id } } : null)),
+    clientTo: computed(() => (client.value && validatePermissions('clients-show') ? { name: 'clients-show', params: { id: client.value.id } } : null)),
     changeClient,
     clientBlocker,
     openHereTo: computed(() => (openHere.value ? { name: 'loans-renew', params: { id: openHere.value.id } } : null)),

@@ -27,10 +27,12 @@
     "@tanstack/vue-query": "^5.108.7",
     "@vueuse/core": "^15.1.0",
     "axios": "^1.22.0",
+    "laravel-echo": "^2.6.3",
     "maplibre-gl": "^4.7.1",
     "pinia": "^4.1.0",
     "pinia-plugin-persistedstate": "^4.7.1",
     "primevue": "~4.5.5",
+    "pusher-js": "^8.6.0",
     "vue": "^3.5.46",
     "vue-router": "^5.6.1",
     "zod": "^4.6.7"
