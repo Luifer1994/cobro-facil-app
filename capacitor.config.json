@@ -7,7 +7,9 @@
     "iosScheme": "capacitor"
   },
   "plugins": {
-    "StatusBar": { "overlaysWebView": true },
+    "StatusBar": {
+      "overlaysWebView": true
+    },
     "SplashScreen": {
       "launchAutoHide": false,
       "launchFadeOutDuration": 0,
@@ -19,8 +21,30 @@
     "LiveUpdate": {
       "autoUpdateStrategy": "background",
       "readyTimeout": 10000
+    },
+    "FirebaseMessaging": {
+      "presentationOptions": [
+        "alert",
+        "badge",
+        "sound"
+      ]
     }
   },
-  "ios": { "backgroundColor": "#0C3A2B" },
-  "android": { "backgroundColor": "#0C3A2B" }
+  "ios": {
+    "backgroundColor": "#0C3A2B"
+  },
+  "android": {
+    "backgroundColor": "#0C3A2B"
+  },
+  "experimental": {
+    "ios": {
+      "spm": {
+        "packageOptions": {
+          "@capacitor-firebase/messaging": {
+            "symlink": true
+          }
+        }
+      }
+    }
+  }
 }

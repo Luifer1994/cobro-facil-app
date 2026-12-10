@@ -31,7 +31,7 @@ const OPEN = ['active', 'pending']
 /**
  * Nuevo crédito en la ruta activa, en tres pasos: cliente (por cédula), condiciones con el plan en vivo y entrega
  * (cargos que se descuentan y uno o varios medios).
- * Si la cédula no existe se registra el cliente y se vuelve aquí con `?client=id`.
+ * Si la cédula no existe se registra ahí mismo en `ClientCreateModal` (se abre solo al buscar), sin salir del crédito.
  */
 export const useLoanForm = () => {
   const route = useRoute()
@@ -45,7 +45,12 @@ export const useLoanForm = () => {
     client.value = found
     form.values.value.client_id = found.id
   }
-  const lookup = useClientLookup({ onFound: selectClient })
+  const canRegisterClient = computed(() => validatePermissions(['clients-create', 'loans-create']))
+  const registering = ref(false)
+  const lookup = useClientLookup({
+    onFound: selectClient,
+    onMissing: () => { if (canRegisterClient.value) registering.value = true },
+  })
   const changeClient = () => {
     client.value = null
     form.values.value.client_id = ''
@@ -105,8 +110,11 @@ export const useLoanForm = () => {
     lookupError: lookup.error,
     lookupMissing: computed(() => lookup.status.value === 'missing' && !client.value),
     searchDocument: lookup.search,
-    canRegisterClient: computed(() => validatePermissions(['clients-create', 'loans-create'])),
-    registerClientTo: computed(() => ({ name: 'loans-client-create', query: { document: lookup.documentNumber.value } })),
+    canRegisterClient,
+    registering,
+    openRegister: () => { registering.value = true },
+    registerDocument: lookup.documentNumber,
+    selectClient,
     client,
     clientDetail: computed(() => (client.value
       ? [`CC ${documentNumber(client.value.document_number, 'CC')}`, client.value.phone && phone(client.value.phone)].filter(Boolean).join(' · ')

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Cobro Fácil</string>
+    <string name="title_activity_main">Cobro Fácil</string>
+    <string name="package_name">co.cobrofacil.app</string>
+    <string name="custom_url_scheme">co.cobrofacil.app</string>
+</resources>

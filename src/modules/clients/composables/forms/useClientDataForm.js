@@ -1,0 +1,80 @@
+import { computed, ref } from 'vue'
+import { CLIENT_PHOTOS } from '@/modules/clients/constants'
+import { clientSchema } from '@/modules/clients/validations'
+import { useZodForm } from '@/lib/validation'
+import { validatePermissions } from '@/plugins/permissions'
+
+const TEXT_FIELDS = ['document_number', 'name', 'phone', 'occupation', 'address', 'neighborhood', 'reference_name', 'reference_phone']
+
+const emptyClient = () => ({
+  ...Object.fromEntries(TEXT_FIELDS.map((key) => [key, ''])),
+  location: null,
+  ...Object.fromEntries(CLIENT_PHOTOS.flatMap(({ field }) => [[field, null], [`remove_${field}`, false]])),
+  is_blocked: false,
+})
+
+/**
+ * Los datos del cliente que comparten la pantalla de Clientes y el modal del crédito: el formulario,
+ * las fotos y los errores listos para `ClientFormFields`. `client` es el guardado (al editar) para las fotos.
+ */
+export const useClientDataForm = (client = ref(null)) => {
+  const form = useZodForm(clientSchema, emptyClient)
+
+  const savedUrl = (key) => client.value?.[`${key}_url`] ?? null
+
+  const start = (documentNumber = '') => form.reset({ ...emptyClient(), document_number: documentNumber })
+
+  const fill = (value) => form.reset({
+    ...emptyClient(),
+    ...Object.fromEntries(TEXT_FIELDS.map((key) => [key, value[key] ?? ''])),
+    location: value.latitude !== null ? { lat: value.latitude, lng: value.longitude, accuracy: value.location_accuracy } : null,
+    is_blocked: value.is_blocked,
+  })
+
+  // El API no recibe los null (toFormData los omite): un texto vacío es lo que borra un campo al editar.
+  const payload = ({ location, ...values }, editing = false) => {
+    const body = {
+      ...values,
+      latitude: location?.lat ?? '',
+      longitude: location?.lng ?? '',
+      location_accuracy: location?.accuracy ?? '',
+    }
+    if (!editing) CLIENT_PHOTOS.forEach(({ field }) => delete body[`remove_${field}`])
+    if (!validatePermissions('clients-block')) delete body.is_blocked
+    return body
+  }
+
+  const setApiErrors = (errors) => {
+    const mapped = { ...errors }
+    if (mapped.latitude || mapped.longitude) mapped.location = mapped.latitude ?? mapped.longitude
+    form.apiErrors.value = mapped
+  }
+
+  return {
+    form,
+    values: form.values,
+    update: (key, value) => { form.values.value[key] = value },
+    photos: computed(() => CLIENT_PHOTOS.map((slot) => ({
+      ...slot,
+      file: form.values.value[slot.field],
+      previewUrl: form.values.value[`remove_${slot.field}`] ? null : savedUrl(slot.field),
+      canRemove: !!savedUrl(slot.field) && !form.values.value[`remove_${slot.field}`] && !form.values.value[slot.field],
+      error: form.fieldError(slot.field) || '',
+    }))),
+    setPhoto: (key, file) => {
+      form.values.value[key] = file
+      if (file) form.values.value[`remove_${key}`] = false
+    },
+    removePhoto: (key) => {
+      form.values.value[key] = null
+      form.values.value[`remove_${key}`] = true
+    },
+    clearLocation: () => { form.values.value.location = null },
+    error: (key) => form.fieldError(key) || '',
+    canBlock: computed(() => validatePermissions('clients-block')),
+    start,
+    fill,
+    payload,
+    setApiErrors,
+  }
+}

@@ -1,8 +1,9 @@
 <script setup>
 import { AppConfirmDialog, AppToast } from '@/components/ui/global'
-import { useSessionSync } from '@/modules/auth/composables'
+import { usePushRegistration, useSessionSync } from '@/modules/auth/composables'
 
 useSessionSync()
+usePushRegistration()
 </script>
 
 <template>

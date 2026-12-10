@@ -25,3 +25,23 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Proyectos nativos: se versionan; solo se ignora lo que genera la compilación (además de ios/.gitignore y android/.gitignore).
+ios/DerivedData/
+ios/App/build/
+ios/**/xcuserdata/
+ios/**/*.xcuserstate
+android/build/
+android/app/build/
+android/.gradle/
+
+# Llave de firma de Android (nunca en git)
+android/*.keystore
+android/*.jks
+android/keystore.properties
+
+# Configuración de Firebase (notificaciones): igual que en Blyfast, no va en git. Se baja de la consola de Firebase
+# (proyecto cobro-facil-99ab8 → Configuración → Tus apps) o llega desde los secrets del CI.
+/android/app/google-services.json
+/ios/App/App/GoogleService-Info.plist
+

@@ -3,12 +3,13 @@ import { AppButton, AppButtonCancel } from '@/components/ui/buttons'
 import { AppCard, AppPageHeader } from '@/components/ui/display'
 import { AppAlert, AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
-import { ClientDocumentLookup, ClientIdentity } from '@/modules/clients/components'
+import { ClientCreateModal, ClientDocumentLookup, ClientIdentity } from '@/modules/clients/components'
 import { LoanChargeList, LoanDeliveryFields, LoanPlanSummary, LoanTermsFields } from '@/modules/loans/components'
 import { useLoanForm } from '@/modules/loans/composables'
 
 const {
-  loading, eyebrow, lookupDocument, lookupSearching, lookupError, lookupMissing, searchDocument, canRegisterClient, registerClientTo,
+  loading, eyebrow, lookupDocument, lookupSearching, lookupError, lookupMissing, searchDocument,
+  canRegisterClient, registering, openRegister, registerDocument, selectClient,
   client, clientDetail, clientTo, changeClient, clientBlocker, openHereTo, openElsewhere, clientError,
   amount, interestRate, installmentsCount, frequency, everyDays, offDays, skipHolidays, rounding,
   interestOptions, canChangeInterest, frequencyOptions, roundingOptions, amountHint,
@@ -45,11 +46,12 @@ const {
         <div v-else class="flex flex-col gap-3">
           <ClientDocumentLookup v-model="lookupDocument" :searching="lookupSearching" :error="lookupError || clientError" hint="Revisamos si ya debe en otra ruta." @search="searchDocument" />
           <AppAlert v-if="lookupMissing" tone="info" title="Esa cédula no está registrada">
-            Regístralo primero y vuelves aquí con sus datos.
+            {{ canRegisterClient ? 'Regístralo aquí mismo y sigues con el crédito.' : 'Pide que lo registren: no tienes permiso para crear clientes.' }}
             <template v-if="canRegisterClient" #action>
-              <AppButton label="Registrar cliente" size="sm" :to="registerClientTo" icon="icon-[solar--user-plus-linear]" />
+              <AppButton label="Registrar cliente" size="sm" icon="icon-[solar--user-plus-linear]" @click="openRegister" />
             </template>
           </AppAlert>
+          <ClientCreateModal v-if="canRegisterClient" v-model:visible="registering" :document-number="registerDocument" submit-label="Registrar y seguir" @select="selectClient" />
         </div>
       </AppCard>
 
