@@ -1,0 +1,58 @@
+import axios from 'axios'
+import { resolveApiBaseUrl } from '@/lib/http/apiUrl'
+import { isCentralUrl } from '@/lib/http/tenantRouting'
+import { useAuthStore } from '@/modules/auth/store'
+
+const apiBaseUrl = resolveApiBaseUrl()
+export const http = axios.create({ baseURL: apiBaseUrl })
+const tenantBase = () => `${apiBaseUrl}tenant/`
+
+http.interceptors.request.use((config) => {
+  const auth = useAuthStore()
+  if (auth.token && !config.skipAuth) config.headers.Authorization = `Bearer ${auth.token}`
+  const central = isCentralUrl(config.url ?? '')
+  if (auth.tenantId && !central && !config.skipTenant) {
+    config.headers['X-Tenant-ID'] = auth.tenantId
+    config.baseURL = tenantBase()
+  }
+  return config
+})
+
+export async function refreshSession(token, tenantId) {
+  const headers = { Authorization: `Bearer ${token}` }
+  if (tenantId) headers['X-Tenant-ID'] = tenantId
+  const { data } = await axios.post(`${apiBaseUrl}auth/refresh`, {}, { headers })
+  return data
+}
+
+let refreshing = null
+const endSession = () => {
+  useAuthStore().logout()
+  window.dispatchEvent(new CustomEvent('auth:unauthorized'))
+}
+
+http.interceptors.response.use(
+  (response) => (response.config.rawResponse ? response : response.data),
+  async (error) => {
+    const request = error.config
+    const url = request?.url ?? ''
+    const signingIn = /^auth\/(login|validate-email)$/.test(url)
+    if (error.response?.status !== 401 || signingIn || !request || request.skipAuthRefresh) return Promise.reject(error)
+    const auth = useAuthStore()
+    if (request._retry || !auth.token) {
+      endSession()
+      return Promise.reject(error)
+    }
+    request._retry = true
+    try {
+      refreshing ??= refreshSession(auth.token, auth.tenantId).finally(() => { refreshing = null })
+      const payload = await refreshing
+      auth.applySession(payload.data)
+      request.headers.Authorization = `Bearer ${auth.token}`
+      return http(request)
+    } catch (refreshError) {
+      endSession()
+      return Promise.reject(refreshError)
+    }
+  },
+)

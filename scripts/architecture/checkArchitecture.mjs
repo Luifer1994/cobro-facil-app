@@ -1,0 +1,177 @@
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { basename, dirname, join, relative, sep } from 'node:path'
+
+const SOURCE = /\.(js|vue)$/
+const STATIC_IMPORT = /^\s*(?:import|export)\s[^'"`;]*?\sfrom\s*['"]([^'"]+)['"]/gm
+const SIDE_EFFECT_IMPORT = /^\s*import\s*['"]([^'"]+)['"]/gm
+const DYNAMIC_IMPORT = /import\(\s*['"]([^'"]+)['"]\s*\)/g
+
+const PRESENTATIONAL_FORBIDDEN = [
+  [/^vue$/, 'una vista no importa vue: el estado va en un composable'],
+  [/^vue-router$/, 'una vista no usa el router: la navegación va en un composable (RouterLink ya es global)'],
+  [/^pinia$/, 'una vista no lee stores: pásalo por un composable'],
+  [/^@tanstack\/vue-query$/, 'una vista no consulta: usa el composable del módulo'],
+  [/^axios$/, 'una vista no llama HTTP: usa el composable del módulo'],
+  [/^zod$/, 'una vista no valida: el esquema va en validations y el formulario en un composable'],
+  [/^@\/lib\/(http|validation)$/, 'una vista no usa HTTP ni Zod: eso va en el composable'],
+  [/^@\/modules\/[^/]+\/(repositories|store|validations)$/, 'una vista solo habla con composables'],
+  [/^@\/plugins\//, 'los permisos se resuelven en el composable (canCreate, canUpdate…)'],
+]
+
+const NAMING = [
+  [/^components\/ui\/.+\.vue$/, /^App[A-Z]\w*\.vue$/, 'un componente del design system se llama App{Nombre}.vue'],
+  [/^components\/ui\/.+\.js$/, /^(index|use[A-Z]\w*)\.js$/, 'en el design system solo hay componentes App*, barrels y composables use*'],
+  [/^layout\/nav\/.+\.vue$/, /^App[A-Z]\w*\.vue$/, 'un componente de navegación se llama App{Nombre}.vue'],
+  [/^layout\/shells\/.+\.vue$/, /^[A-Z]\w*Layout\.vue$/, 'un shell se llama {Nombre}Layout.vue'],
+  [/(^|\/)views\/.+\.vue$/, /^[A-Z]\w*View\.vue$/, 'una vista se llama {Entidad}{Acción}View.vue'],
+  [/(^|\/)composables\/.+\.js$/, /^(index|use[A-Z]\w*)\.js$/, 'un composable se llama use{Verbo}{Sustantivo}.js'],
+  [/\/repositories\/.+\.js$/, /^(index|[a-z]\w*Repository)\.js$/, 'un repository se llama {entidad}Repository.js'],
+  [/\/validations\/.+\.js$/, /^(index|[a-z]\w*Validation)\.js$/, 'una validación se llama {entidad}Validation.js'],
+  [/\/store\/.+\.js$/, /^(index|[a-z]\w*Store)\.js$/, 'un store se llama {nombre}Store.js'],
+]
+
+const toPosix = (path) => path.split(sep).join('/')
+
+function walk(dir, files = []) {
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name)
+    if (entry.isDirectory()) walk(path, files)
+    else if (SOURCE.test(entry.name)) files.push(path)
+  }
+  return files
+}
+
+function lineOf(source, index) {
+  return source.slice(0, index).split('\n').length
+}
+
+function collectImports(source) {
+  const found = []
+  for (const [pattern, kind] of [[STATIC_IMPORT, 'static'], [SIDE_EFFECT_IMPORT, 'static'], [DYNAMIC_IMPORT, 'dynamic']]) {
+    pattern.lastIndex = 0
+    let match
+    while ((match = pattern.exec(source))) found.push({ spec: match[1], kind, line: lineOf(source, match.index) })
+  }
+  return found
+}
+
+function resolveAlias(srcDir, spec) {
+  const base = join(srcDir, spec.slice(2))
+  if (existsSync(base) && statSync(base).isDirectory()) return { type: 'dir', path: base }
+  for (const candidate of [base, `${base}.js`, `${base}.vue`]) {
+    if (existsSync(candidate) && statSync(candidate).isFile()) return { type: 'file', path: candidate }
+  }
+  return { type: 'missing', path: base }
+}
+
+const isRouterFile = (rel) => /(^|\/)router\/index\.js$/.test(rel)
+const isPresentational = (rel) => /(^|\/)views\/.+\.vue$/.test(rel) || /^layout\/.+\.vue$/.test(rel) || /^modules\/[^/]+\/components\/.+\.vue$/.test(rel)
+
+export function checkArchitecture(srcDir) {
+  const violations = []
+  const add = (file, line, message) => violations.push({ file: toPosix(relative(srcDir, file)), line, message })
+  const files = walk(srcDir).filter((file) => !toPosix(relative(srcDir, file)).startsWith('assets/'))
+
+  const byDir = new Map()
+  for (const file of files) {
+    const dir = dirname(file)
+    if (!byDir.has(dir)) byDir.set(dir, [])
+    byDir.get(dir).push(file)
+  }
+
+  for (const [dir, dirFiles] of byDir) {
+    const relDir = toPosix(relative(srcDir, dir))
+    if (relDir === '') continue
+    const indexPath = join(dir, 'index.js')
+    if (!existsSync(indexPath)) {
+      add(dir, 1, `la carpeta ${relDir}/ no tiene index.js: cada carpeta exporta todo por su barrel`)
+      continue
+    }
+    if (isRouterFile(toPosix(relative(srcDir, indexPath)))) continue
+    const index = readFileSync(indexPath, 'utf8')
+    index.split('\n').forEach((text, i) => {
+      const line = text.trim()
+      if (line && !line.startsWith('//') && !line.startsWith('export ')) add(indexPath, i + 1, 'un index.js solo reexporta: nada de lógica en el barrel')
+    })
+    for (const file of dirFiles) {
+      if (file === indexPath) continue
+      const name = basename(file)
+      const stem = name.replace(/\.(js|vue)$/, '')
+      if (!index.includes(`/${name}'`) && !index.includes(`/${stem}'`)) add(indexPath, 1, `${relDir}/index.js no exporta ${name}`)
+    }
+  }
+
+  for (const file of files) {
+    const rel = toPosix(relative(srcDir, file))
+    const name = basename(file)
+    const source = readFileSync(file, 'utf8')
+
+    for (const [scope, pattern, message] of NAMING) {
+      if (scope.test(rel) && !pattern.test(name)) add(file, 1, message)
+    }
+
+    for (const { spec, kind, line } of collectImports(source)) {
+      if (spec.startsWith('.')) {
+        add(file, line, `ruta relativa "${spec}": usa el alias @/`)
+        continue
+      }
+
+      if (/^(primevue|@primevue)\//.test(spec) && !rel.startsWith('components/ui/') && rel !== 'main.js') {
+        add(file, line, `"${spec}" fuera del design system: envuélvelo en un componente App* de src/components/ui`)
+      }
+
+      if (isPresentational(rel)) {
+        for (const [pattern, message] of PRESENTATIONAL_FORBIDDEN) {
+          if (pattern.test(spec)) add(file, line, `"${spec}": ${message}`)
+        }
+      }
+
+      if (/\/composables\//.test(`/${rel}`) && (spec === 'axios' || spec === '@/lib/http')) {
+        add(file, line, `"${spec}": un composable llama al repository, nunca al cliente HTTP`)
+      }
+      if (/\/repositories\//.test(rel) && /^(vue|vue-router|pinia|@tanstack\/vue-query)$/.test(spec)) {
+        add(file, line, `"${spec}": un repository solo hace HTTP`)
+      }
+      if (rel.startsWith('components/ui/') && spec.startsWith('@/modules/')) {
+        add(file, line, `"${spec}": el design system no conoce módulos de negocio`)
+      }
+
+      if (!spec.startsWith('@/')) continue
+
+      if (spec.endsWith('.css')) {
+        if (rel !== 'main.js') add(file, line, 'los estilos globales se cargan solo en main.js')
+        continue
+      }
+
+      const target = resolveAlias(srcDir, spec)
+
+      if (kind === 'dynamic') {
+        const allowed = isRouterFile(rel) && target.type === 'file' && /\/(views|layout\/shells)\/[^/]+\.vue$/.test(toPosix(target.path))
+        if (!allowed) add(file, line, `import("${spec}"): la carga diferida solo existe en router/index.js y apunta a una vista o a un shell`)
+        continue
+      }
+
+      if (target.type === 'missing') {
+        add(file, line, `"${spec}" no existe`)
+        continue
+      }
+
+      if (target.type === 'dir') {
+        if (!existsSync(join(target.path, 'index.js'))) add(file, line, `"${spec}" no tiene index.js`)
+        else if (target.path === dirname(file) && name !== 'index.js') add(file, line, `"${spec}" es el barrel de tu propia carpeta (ciclo): importa el archivo vecino`)
+        continue
+      }
+
+      const sameDir = dirname(target.path) === dirname(file)
+      if (sameDir) continue
+      if (rel === 'main.js' && spec === '@/App.vue') continue
+      add(file, line, `"${spec}" entra a un archivo: importa desde el barrel "@/${toPosix(relative(srcDir, dirname(target.path)))}"`)
+    }
+  }
+
+  return violations.sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line)
+}
+
+export function formatViolations(violations) {
+  return violations.map((v) => `  src/${v.file}:${v.line}  ${v.message}`).join('\n')
+}

@@ -1,0 +1,16 @@
+{
+  "appId": "co.cobrofacil.app",
+  "appName": "Cobro Fácil",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor"
+  },
+  "plugins": {
+    "StatusBar": { "overlaysWebView": true },
+    "LiveUpdate": {
+      "autoUpdateStrategy": "background",
+      "readyTimeout": 10000
+    }
+  }
+}

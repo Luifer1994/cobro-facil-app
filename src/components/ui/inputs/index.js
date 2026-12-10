@@ -1,0 +1,6 @@
+export { default as AppCheckbox } from '@/components/ui/inputs/AppCheckbox.vue'
+export { default as AppInput } from '@/components/ui/inputs/AppInput.vue'
+export { default as AppPassword } from '@/components/ui/inputs/AppPassword.vue'
+export { default as AppSearch } from '@/components/ui/inputs/AppSearch.vue'
+export { default as AppSelect } from '@/components/ui/inputs/AppSelect.vue'
+export { default as AppSwitch } from '@/components/ui/inputs/AppSwitch.vue'
