@@ -3,9 +3,10 @@ import { useRoute, useRouter } from 'vue-router'
 import { DOCK_ACTIONS, MENU } from '@/config/navigation'
 import { useAuthStore } from '@/modules/auth/store'
 import { useLogout } from '@/modules/auth/composables'
+import { useRefreshScreen } from '@/composables/query'
 import { useTheme } from '@/composables/ui'
 import { validatePermissions } from '@/plugins/permissions'
-import { useOnlineOnly, useSyncStatus } from '@/sync/composables'
+import { useOnlineOnly } from '@/sync/composables'
 
 const groupItems = (items) => items.reduce((groups, item) => {
   const last = groups.at(-1)
@@ -25,7 +26,7 @@ export const useAppShell = () => {
   const { logout, isPending } = useLogout()
   const { toggle } = useTheme()
 
-  const sync = useSyncStatus()
+  const { refresh, refreshing, status: sync } = useRefreshScreen()
   const { blocked: needsConnection } = useOnlineOnly()
 
   const items = computed(() => MENU.filter((item) => {
@@ -69,6 +70,7 @@ export const useAppShell = () => {
   }))
   const user = computed(() => ({ name: auth.user?.name || '', email: auth.user?.email || auth.user?.phone || '', role: auth.roles?.[0] || '' }))
   const userMenu = computed(() => [
+    ...(auth.hasTenant && router.hasRoute('sync') ? [{ label: 'Sincronización', icon: 'icon-[solar--cloud-upload-linear]', command: () => router.push({ name: 'sync' }) }] : []),
     { label: 'Cambiar tema', icon: 'icon-[solar--moon-linear]', command: toggle },
     { label: 'Cerrar sesión', icon: 'icon-[solar--logout-2-linear]', danger: true, command: () => logout() },
   ])
@@ -77,8 +79,10 @@ export const useAppShell = () => {
   const backTo = computed(() => route.meta.back ?? null)
   const hideDock = computed(() => !!route.meta.hideBottomNav)
 
-  // Sincronización (solo dentro de un negocio con ruta): píldora, banner y la pantalla "Necesitas conexión".
-  const syncPill = computed(() => (auth.hasTenant && auth.activeRouteId ? { label: sync.label.value, tone: sync.tone.value, busy: sync.syncing.value } : null))
+  // Sincronización (solo dentro de un negocio con ruta): el botón de la barra, el banner y la pantalla "Necesitas conexión".
+  const syncButton = computed(() => (auth.hasTenant && auth.activeRouteId
+    ? { label: sync.label.value, tone: sync.tone.value, busy: refreshing.value, offline: sync.offline.value, pending: sync.pending.value }
+    : null))
   const offlineBanner = computed(() => ({ offline: sync.offline.value, weak: sync.weakSignal.value }))
   const fallback = computed(() => {
     const item = items.value.find((candidate) => candidate.offline)
@@ -87,6 +91,6 @@ export const useAppShell = () => {
 
   return {
     items, groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title, backTo, hideDock, home: 'dashboard', loggingOut: isPending,
-    syncPill, offlineBanner, needsConnection, fallback,
+    syncButton, syncScreen: refresh, offlineBanner, needsConnection, fallback,
   }
 }

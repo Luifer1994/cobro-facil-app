@@ -1,12 +1,12 @@
 <script setup>
 import { AppButton } from '@/components/ui/buttons'
-import { AppSyncPill } from '@/components/ui/cobro'
+import { AppSyncButton } from '@/components/ui/cobro'
 import { AppOfflineBanner, AppOnlineOnly } from '@/components/ui/feedback'
 import { AppBottomDock, AppSideNav, AppTopbar } from '@/layout/nav'
 import { useAppShell } from '@/layout/composables'
 import { CollectionRouteSwitcher } from '@/modules/collectionRoutes/components'
 
-const { groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title, backTo, hideDock, home, syncPill, offlineBanner, needsConnection, fallback } = useAppShell()
+const { groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title, backTo, hideDock, home, syncButton, syncScreen, offlineBanner, needsConnection, fallback } = useAppShell()
 </script>
 
 <template>
@@ -15,7 +15,7 @@ const { groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title,
     <div class="flex min-w-0 flex-1 flex-col">
       <AppTopbar :title="title" :back-to="backTo" :home="home" :user="user" :menu="userMenu">
         <template #context>
-          <AppSyncPill v-if="syncPill" v-bind="syncPill" />
+          <AppSyncButton v-if="syncButton" v-bind="syncButton" @sync="syncScreen" />
           <CollectionRouteSwitcher />
         </template>
       </AppTopbar>

@@ -16,7 +16,7 @@ const STEP = 20
 export const usePaymentDay = () => {
   const { position, denied } = useCurrentPosition()
   const here = computed(() => (position.value && !denied.value ? position.value : null))
-  const { day, isLoading, isFetching, refetch } = useGetPaymentDay(here)
+  const { day, isLoading, refetch } = useGetPaymentDay(here)
   const tab = ref('pending')
   const search = ref('')
   const shown = ref(STEP)
@@ -58,8 +58,6 @@ export const usePaymentDay = () => {
 
   return {
     loading: isLoading,
-    refreshing: isFetching,
-    refresh: refetch,
     dateLabel: computed(() => longDate()),
     hero: computed(() => {
       const summary = day.value?.summary

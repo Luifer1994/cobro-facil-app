@@ -1,5 +1,5 @@
 <script setup>
-import { AppButton, AppButtonIconRefresh } from '@/components/ui/buttons'
+import { AppButton } from '@/components/ui/buttons'
 import { AppHeroCard } from '@/components/ui/cobro'
 import { AppBadge, AppCard, AppPageHeader } from '@/components/ui/display'
 import { AppEmpty, AppLoading } from '@/components/ui/feedback'
@@ -11,7 +11,7 @@ import { PaymentDayItem } from '@/modules/payments/components'
 import { usePaymentDay } from '@/modules/payments/composables'
 
 const {
-  loading, refreshing, refresh, dateLabel, hero, noPayLabel, sortLabel, tabs, tab, search, pending, pendingTotal, hasMorePending, showMorePending, mapAction, done, emptyPending, headerAction, listAction,
+  loading, dateLabel, hero, noPayLabel, sortLabel, tabs, tab, search, pending, pendingTotal, hasMorePending, showMorePending, mapAction, done, emptyPending, headerAction, listAction,
 } = usePaymentDay()
 </script>
 
@@ -28,10 +28,7 @@ const {
       <div v-if="noPayLabel" class="text-sm text-hero-muted">{{ noPayLabel }}</div>
     </AppHeroCard>
 
-    <div class="flex items-center gap-2">
-      <AppInputSearch v-model="search" placeholder="Buscar cliente o crédito" class="min-w-0 flex-1" />
-      <AppButtonIconRefresh :loading="refreshing" @click="refresh()" />
-    </div>
+    <AppInputSearch v-model="search" placeholder="Buscar cliente o crédito" />
 
     <AppTabs v-model="tab" :tabs="tabs" />
 

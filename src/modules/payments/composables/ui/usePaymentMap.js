@@ -3,6 +3,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useGetPaymentDay } from '@/modules/payments/composables/queries'
 import { useAuthStore } from '@/modules/auth/store'
 import { useCurrentPosition } from '@/composables/device'
+import { useRefreshScreen } from '@/composables/query'
 import { distance, money } from '@/lib/format'
 
 const STATE_NOTE = { mora: 'En mora', atrasado: 'Atrasado', 'al-dia': 'Al día' }
@@ -21,6 +22,7 @@ export const usePaymentMap = () => {
   const { day, isLoading } = useGetPaymentDay(here)
   const selectedId = ref(route.query.loan ? String(route.query.loan) : null)
   const focus = ref(null)
+  const { refresh, refreshing, status } = useRefreshScreen()
 
   const pending = computed(() => day.value?.pending ?? [])
   const located = computed(() => pending.value.filter((item) => item.client.latitude !== null))
@@ -98,6 +100,8 @@ export const usePaymentMap = () => {
     }),
     empty: computed(() => (pending.value.length ? { title: 'Nadie con pin', text: 'Los clientes por cobrar no tienen la ubicación de la casa.' } : { title: 'Nada por cobrar', text: 'Ya visitaste a todos los de hoy.' })),
     backTo: { name: 'payments-day' },
+    syncButton: computed(() => ({ label: status.label.value, tone: status.tone.value, busy: refreshing.value, offline: status.offline.value, pending: status.pending.value })),
+    syncScreen: refresh,
     select,
     selectNext: () => step(1),
     selectPrev: () => step(-1),

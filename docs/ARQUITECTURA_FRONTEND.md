@@ -239,6 +239,8 @@ Lo demás:
 - Al cobrar o anular se invalidan las consultas de pagos y del crédito. El detalle del crédito muestra el botón "Cobrar" y los pagos en su historia.
 - Búsquedas sin tildes ni mayúsculas: `containsText` de `lib/utils`.
 
+- Sincronizar: un solo botón en la barra de arriba (`AppSyncButton` + `useRefreshScreen`), en todas las pantallas del negocio y también en el mapa. Dice el estado ("Al día", "Sin señal · 3 por subir"). Al tocarlo sube la bandeja, baja lo nuevo y vuelve a pedir todas las consultas activas; sin conexión no pide nada y avisa que se trabaja con lo guardado. En celular es solo el disco, con un número de pendientes. Las vistas no llevan botón propio de refrescar. La pantalla Sincronización está en el menú del usuario.
+
 ### Sesión al día y tiempo real
 
 - `useSessionSync` (montado una vez en `App.vue`) pide `auth/me` al abrir y volver a la app, cada 5 minutos, al recuperar la señal y cuando el API responde 403. Actualiza permisos, roles y rutas sin cerrar sesión y saca de la pantalla si ya no está permitida.

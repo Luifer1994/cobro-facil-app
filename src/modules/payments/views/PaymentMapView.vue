@@ -1,7 +1,7 @@
 <script setup>
 import { AppMap } from '@/components/map'
 import { AppButton, AppButtonCollect, AppButtonIcon, AppButtonIconCall, AppButtonIconWhatsApp } from '@/components/ui/buttons'
-import { AppLoanStatus } from '@/components/ui/cobro'
+import { AppLoanStatus, AppSyncButton } from '@/components/ui/cobro'
 import { AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { icons } from '@/components/ui/icons'
 import { MapLayout } from '@/layout/shells'
@@ -9,7 +9,7 @@ import { ClientIdentity } from '@/modules/clients/components'
 import { usePaymentMap } from '@/modules/payments/composables'
 
 const {
-  loading, stops, me, selected, focus, current, list, title, missingNote, empty, backTo, select, selectNext, selectPrev, locateMe, locating,
+  loading, stops, me, selected, focus, current, list, title, missingNote, empty, backTo, syncButton, syncScreen, select, selectNext, selectPrev, locateMe, locating,
 } = usePaymentMap()
 </script>
 
@@ -26,6 +26,7 @@ const {
         <span class="truncate">{{ title }}</span>
       </span>
       <span class="grow" />
+      <AppSyncButton v-bind="syncButton" class="shadow-pop" @sync="syncScreen" />
     </template>
 
     <template #dock-end>
