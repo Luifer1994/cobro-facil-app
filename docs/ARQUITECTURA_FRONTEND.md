@@ -132,7 +132,7 @@ Todos los listados tienen la misma forma, en este orden:
 
 1. **Encabezado** (`AppPageHeader`): eyebrow, título y descripción a la izquierda; la acción principal (Nuevo, Registrar…) **siempre arriba a la derecha, en la misma fila**. Se pasa como `:action="headerAction"` (`{ label, to, icon? }`, `null` sin permiso): en celular queda solo el ícono, desde `md` con texto. El conteo no va en la descripción.
 2. **Búsqueda y filtros** (`#toolbar` y `#filters` de `AppDataView`): el buscador toma el ancho que haya (nunca se corta el placeholder) y los filtros son `AppSelect size="sm"` con "Todos…" como `null`. En celular bajan a una fila con scroll horizontal; en escritorio van al lado del buscador. Un filtro nuevo es una línea más en `#filters`.
-3. **Sobre los datos**: el conteo (`summary`) y "Limpiar filtros" (`filtered`, `@clear-filters`) a la izquierda; orden y vista (tabla, tarjetas, lista) a la derecha, pegados a los datos.
+3. **Sobre los datos**: el conteo (`summary`) y "Limpiar filtros" (`filtered`, `@clear-filters`) a la izquierda; orden y vista a la derecha, pegados a los datos. La vista tiene siempre dos opciones, en cualquier pantalla: **Lista** (tabla desde `md`, lista compacta en celular) y **Tarjetas**.
 
 ```js
 // modules/users/composables/ui/useUserList.js

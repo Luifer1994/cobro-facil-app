@@ -6,7 +6,7 @@ const MAX_LIMIT = 50
  * Estado de un listado para AppDataView: vista (tabla, tarjetas o lista), paginador en escritorio
  * y "cargar más" en celular. `filters` es el reactive del composable de lista; `page` el resultado de toPage().
  */
-export const useListState = (filters, page, { layout: initialLayout = 'table', step = 10 } = {}) => {
+export const useListState = (filters, page, { layout: initialLayout = 'list', step = 10 } = {}) => {
   const layout = ref(initialLayout)
   const total = computed(() => page.value?.total ?? 0)
   const items = computed(() => page.value?.items ?? [])

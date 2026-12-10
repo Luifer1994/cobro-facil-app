@@ -150,7 +150,7 @@
 
 ## Listados
 
-- [AppDataView](AppDataView/README.md) · Un mismo listado en 3 vistas: table | cards | list. · Escritorio y tablet (≥ md): tabla, tarjetas o lista + paginador. · Celular (< md): NUN
+- [AppDataView](AppDataView/README.md) · Un mismo listado con dos vistas en cualquier pantalla: Lista y Tarjetas. · Escritorio y tablet (≥ md): "Lista" es la tabla, con paginador. · Celular (< md): "Lista" es la lista compacta (NUNCA tabla), con scroll infinito (`@load-more`).
 - [AppInfiniteScroll](AppInfiniteScroll/README.md) · Scroll infinito (celular): IntersectionObserver + botón "Cargar más" de respaldo.
 - [AppPaginator](AppPaginator/README.md) · Paginador en pills sobre Paginator. API simple: page (1-based), limit, total → @update:page.
 - [AppSortSelect](AppSortSelect/README.md) · Orden del listado. options: [{ label, value: { field, order } }]. La primera es el default (más reciente).

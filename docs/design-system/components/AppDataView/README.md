@@ -1,6 +1,6 @@
 # AppDataView
 
-Un mismo listado en 3 vistas: table | cards | list. · Escritorio y tablet (≥ md): tabla, tarjetas o lista + paginador. · Celular (< md): NUNCA tabla; tarjetas o lista + scroll infinito (`@load-more`). · Orden por defecto: más reciente → más antiguo (`sortOptions[0]`). Sin slots #card / #list se generan desde `columns` (la primera columna es el título).
+Un mismo listado con dos vistas en cualquier pantalla: Lista y Tarjetas. · Escritorio y tablet (≥ md): "Lista" es la tabla, con paginador. · Celular (< md): "Lista" es la lista compacta (NUNCA tabla), con scroll infinito (`@load-more`). · Orden por defecto: más reciente → más antiguo (`sortOptions[0]`). Sin slots #card / #list se generan desde `columns` (la primera columna es el título).
 
 **Archivo:** `starter/src/components/ui/data/AppDataView.vue` · **Grupo:** Listados
 
@@ -57,7 +57,7 @@ import AppInfiniteScroll from '@/components/ui/data/AppInfiniteScroll.vue';
 import AppViewToggle from '@/components/ui/data/AppViewToggle.vue';
 import AppSortSelect from '@/components/ui/data/AppSortSelect.vue';
 
-// Un mismo listado en 3 vistas: table | cards | list.
+// Un mismo listado, dos vistas en cualquier pantalla (`layout`): list | cards.
 //  · Escritorio y tablet (≥ md): tabla, tarjetas o lista + paginador.
 //  · Celular (< md): NUNCA tabla; tarjetas o lista + scroll infinito (`@load-more`).
 //  · Orden por defecto: más reciente → más antiguo (`sortOptions[0]`).

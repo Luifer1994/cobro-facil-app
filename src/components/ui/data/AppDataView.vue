@@ -9,15 +9,15 @@ import AppInfiniteScroll from '@/components/ui/data/AppInfiniteScroll.vue';
 import AppViewToggle from '@/components/ui/data/AppViewToggle.vue';
 import AppSortSelect from '@/components/ui/data/AppSortSelect.vue';
 
-// Un mismo listado en 3 vistas: table | cards | list.
-//  · Escritorio y tablet (≥ md): tabla, tarjetas o lista + paginador.
-//  · Celular (< md): NUNCA tabla; tarjetas o lista + scroll infinito (`@load-more`).
+// Un mismo listado, dos vistas en cualquier pantalla (`layout`): list | cards.
+//  · Escritorio y tablet (≥ md): "Lista" es la tabla; con paginador.
+//  · Celular (< md): "Lista" es la lista compacta (NUNCA tabla); con scroll infinito (`@load-more`).
 //  · Orden por defecto: más reciente → más antiguo (`sortOptions[0]`).
 // Sin slots #card / #list se generan desde `columns` (la primera columna es el título).
 // Arriba: #toolbar (buscador, toma el ancho que haya) y #filters (AppSelect size="sm"; en celular
 // bajan a una fila con scroll horizontal). Sobre los datos: `summary` y "Limpiar filtros" a la
 // izquierda; orden y vista a la derecha. Así un filtro nuevo nunca empuja ni corta al buscador.
-const layout = defineModel('layout', { type: String, default: 'cards' });
+const layout = defineModel('layout', { type: String, default: 'list' });
 const sort = defineModel('sort', { type: Object });
 const props = defineProps({
     items: { type: Array, default: () => [] },
@@ -37,7 +37,11 @@ const props = defineProps({
 defineEmits(['page-change', 'load-more', 'clear-filters']);
 
 const isMobile = useIsMobile();
-const active = computed(() => (isMobile.value && layout.value === 'table' ? 'cards' : layout.value));
+// "Lista" es tabla desde md y lista compacta en celular; "Tarjetas" es igual en todas las pantallas.
+const active = computed(() => {
+    if (layout.value === 'cards') return 'cards';
+    return isMobile.value ? 'list' : 'table';
+});
 const titleCol = computed(() => props.columns[0]);
 const restCols = computed(() => props.columns.slice(1).filter((c) => c.header));
 </script>

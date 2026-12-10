@@ -1,17 +1,12 @@
 <script setup>
-import { computed } from 'vue';
-import { useIsMobile } from '@/composables/ui';
-
-// Vista del listado: tabla (solo ≥ md) · tarjetas · lista.
-const layout = defineModel({ type: String, default: 'cards' });
-const isMobile = useIsMobile();
-const options = computed(() =>
-    [
-        { value: 'table', label: 'Tabla', icon: 'icon-[solar--list-linear]' },
-        { value: 'cards', label: 'Tarjetas', icon: 'icon-[solar--widget-linear]' },
-        { value: 'list', label: 'Lista', icon: 'icon-[solar--hamburger-menu-linear]' },
-    ].filter((o) => !(isMobile.value && o.value === 'table')),
-);
+// Vista del listado: siempre dos opciones, en cualquier pantalla.
+//  · Lista: tabla desde md, lista compacta en celular (AppDataView decide).
+//  · Tarjetas: igual en todas.
+const layout = defineModel({ type: String, default: 'list' });
+const options = [
+    { value: 'list', label: 'Lista', icon: 'icon-[solar--list-linear]' },
+    { value: 'cards', label: 'Tarjetas', icon: 'icon-[solar--widget-linear]' },
+];
 </script>
 
 <template>

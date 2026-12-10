@@ -7,7 +7,7 @@ Vista del listado: tabla (solo ≥ md) · tarjetas · lista.
 ## Uso
 
 ```vue
-<AppViewToggle v-model="layout" />  <!-- table | cards | list -->
+<AppViewToggle v-model="layout" />  <!-- list | cards: siempre dos opciones -->
 ```
 
 ## Reglas
