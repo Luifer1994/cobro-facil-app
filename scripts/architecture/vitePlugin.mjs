@@ -33,7 +33,15 @@ export function architectureGuard() {
     configureServer(server) {
       let timer = null
       const run = () => {
-        const violations = checkArchitecture(srcDir)
+        let violations
+        try {
+          violations = checkArchitecture(srcDir)
+        } catch (error) {
+          // Un archivo borrado o movido a mitad de la revisión: se vuelve a revisar sin tumbar el servidor.
+          if (error?.code !== 'ENOENT') throw error
+          timer = setTimeout(run, 300)
+          return
+        }
         const hadErrors = last.length > 0
         last = violations
         if (violations.length) {

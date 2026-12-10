@@ -40,7 +40,7 @@ const {
     </template>
 
     <template #cell-name="{ data }">
-      <PaymentMethodIdentity :name="data.name" :logo-url="data.logoUrl" :system="data.is_system" :detail="data.detail" />
+      <PaymentMethodIdentity :name="data.name" :logo-url="data.logo_url" :system="data.is_system" :detail="data.detail" />
     </template>
     <template #cell-status="{ data }">
       <AppBadge :label="data.status.label" :tone="data.status.tone" dot />
@@ -52,11 +52,11 @@ const {
 
     <template #card="{ item }">
       <div class="flex items-center gap-3">
-        <PaymentMethodIdentity :name="item.name" :logo-url="item.logoUrl" :system="item.is_system" :detail="item.detail" class="flex-1" />
+        <PaymentMethodIdentity :name="item.name" :logo-url="item.logo_url" :system="item.is_system" :detail="item.detail" class="flex-1" />
         <AppButtonIconEdit v-if="item.editable" :to="item.editTo" size="sm" />
       </div>
-      <div v-if="item.has_qr" class="mt-3 flex justify-center">
-        <PaymentMethodQr :src="item.qrUrl" :alt="`QR de ${item.name}`" />
+      <div v-if="item.qr_url" class="mt-3 flex justify-center">
+        <PaymentMethodQr :src="item.qr_url" :alt="`QR de ${item.name}`" />
       </div>
       <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
         <span class="text-body-sm text-muted-foreground">{{ item.proofLabel }}</span>
@@ -68,7 +68,7 @@ const {
     </template>
 
     <template #list="{ item }">
-      <PaymentMethodIdentity :name="item.name" :logo-url="item.logoUrl" :system="item.is_system" :detail="item.detail" />
+      <PaymentMethodIdentity :name="item.name" :logo-url="item.logo_url" :system="item.is_system" :detail="item.detail" />
       <span class="flex shrink-0 items-center gap-2">
         <AppBadge :label="item.status.label" :tone="item.status.tone" dot />
         <AppButtonIconEdit v-if="item.editable" :to="item.editTo" size="sm" />

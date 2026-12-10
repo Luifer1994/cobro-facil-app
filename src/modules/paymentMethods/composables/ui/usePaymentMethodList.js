@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { useListFilters, useListState } from '@/composables/data'
-import { useGetAllPaymentMethods, useGetPaymentMethodImages } from '@/modules/paymentMethods/composables/queries'
+import { useGetAllPaymentMethods } from '@/modules/paymentMethods/composables/queries'
 import { PAYMENT_METHOD_COLUMNS, PAYMENT_METHOD_STATUS, PAYMENT_METHOD_STATUS_OPTIONS } from '@/modules/paymentMethods/constants'
 import { phone } from '@/lib/format'
 import { validatePermissions } from '@/plugins/permissions'
@@ -16,18 +16,13 @@ export const usePaymentMethodList = () => {
   const { filters, search, filtered, clearFilters } = useListFilters({ active: null })
   const { page, isLoading, isFetching } = useGetAllPaymentMethods(filters)
   const state = useListState(filters, page)
-  const items = computed(() => page.value?.items ?? [])
-  const { imageUrls: logoUrls } = useGetPaymentMethodImages(items, 'logo')
-  const { imageUrls: qrUrls } = useGetPaymentMethodImages(items, 'qr')
   const canCreate = computed(() => validatePermissions('payment-methods-create'))
   const canUpdate = computed(() => validatePermissions('payment-methods-update'))
 
-  const rows = computed(() => items.value.map((method) => ({
+  const rows = computed(() => (page.value?.items ?? []).map((method) => ({
     ...method,
     detail: accountLabel(method),
-    logoUrl: logoUrls.value[method.id] ?? null,
-    qrUrl: qrUrls.value[method.id] ?? null,
-    qrLabel: method.has_qr ? 'Con QR' : 'Sin QR',
+    qrLabel: method.qr_url ? 'Con QR' : 'Sin QR',
     proofLabel: method.require_proof ? 'Pide captura' : 'Sin captura',
     status: method.is_active ? PAYMENT_METHOD_STATUS.active : PAYMENT_METHOD_STATUS.inactive,
     editable: canUpdate.value && !method.is_system,
