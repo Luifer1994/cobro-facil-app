@@ -81,7 +81,7 @@
 - [AppDatePicker](AppDatePicker/README.md) · Fecha (y hora con `time-only` o `show-time`) sobre PrimeVue DatePicker, en español (locale en main.js). Mismo aspecto que AppInput: píldora 
 - [AppField](AppField/README.md) · Etiqueta + control (slot) + ayuda o error. `name` enlaza la etiqueta con el control (id = name).
 - [AppForm](AppForm/README.md) · Formulario base: conecta el esquema Zod con zodResolver y expone el estado por campo en el slot: <AppForm v-slot="{ form }">. Emite `submit`
-- [AppInput](AppInput/README.md) · Input "todo en uno" sobre PrimeVue: text/email/tel/search → InputText · password → Password · textarea → Textarea. 56px, píldora sobre `fiel
+- [AppInput](AppInput/README.md) · Input "todo en uno" sobre PrimeVue: text/email/tel/search → InputText · password → Password · textarea → Textarea. 40px, píldora sobre `fiel
 - [AppInputDocument](AppInputDocument/README.md) · Número de documento. Cédula (CC): número con puntos en vivo (1.083.456.789), sin decimales. CE, pasaporte o PPT: texto en mayúsculas.
 - [AppInputEmail](AppInputEmail/README.md) · Correo: teclado de correo, autocompletado y minúsculas.
 - [AppInputMoney](AppInputMoney/README.md) · Pesos colombianos: "$ 12.500" mientras escribe, sin decimales (en Colombia no se usan). v-model guarda el número entero (12500).

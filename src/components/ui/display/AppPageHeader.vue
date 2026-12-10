@@ -8,11 +8,11 @@ defineProps({
 </script>
 
 <template>
-    <header class="flex flex-wrap items-end justify-between gap-4">
+    <header class="flex flex-wrap items-end justify-between gap-3">
         <div class="min-w-0">
-            <p v-if="eyebrow" class="text-caption font-semibold uppercase tracking-[0.08em] text-muted-foreground">{{ eyebrow }}</p>
-            <h1 class="font-display text-display-sm font-bold text-balance">{{ title }}</h1>
-            <p v-if="description" class="mt-1 text-body-sm text-muted-foreground">{{ description }}</p>
+            <p v-if="eyebrow" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{{ eyebrow }}</p>
+            <h1 class="font-display text-xl font-bold text-balance md:text-2xl">{{ title }}</h1>
+            <p v-if="description" class="mt-0.5 text-body-sm text-muted-foreground">{{ description }}</p>
         </div>
         <div v-if="$slots.default" class="flex flex-wrap items-center gap-2"><slot /></div>
     </header>

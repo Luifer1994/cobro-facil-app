@@ -1,6 +1,6 @@
 <script setup>
 // Tarjeta del sistema: bg-card, radius-xl, sin borde; la separación la hace el color de superficie.
-// padding: md 24px (default) · lg 28px · sm 16px. tone: card | muted | primary | accent.
+// padding: md 16px en celular y 20px desde md (default) · lg 24px · sm 12px. tone: card | muted | primary | accent.
 defineOptions({ inheritAttrs: false });
 defineProps({
     title: { type: String, default: undefined },
@@ -8,7 +8,7 @@ defineProps({
     padding: { type: String, default: 'md' },
     tone: { type: String, default: 'card' },
 });
-const pads = { sm: '!p-4', md: '!p-6', lg: '!p-7', none: '!p-0' };
+const pads = { sm: '!p-3', md: '!p-4 md:!p-5', lg: '!p-5 md:!p-6', none: '!p-0' };
 const tones = {
     card: '',
     muted: '!bg-muted !shadow-none',
@@ -18,7 +18,7 @@ const tones = {
 </script>
 
 <template>
-    <Card v-bind="$attrs" :class="['min-w-0', tones[tone]]" :pt="{ body: { class: [pads[padding], 'gap-4'] }, caption: { class: 'gap-0.5' } }">
+    <Card v-bind="$attrs" :class="['min-w-0', tones[tone]]" :pt="{ body: { class: [pads[padding], 'gap-3'] }, caption: { class: 'gap-0.5' } }">
         <template v-if="title || $slots.actions" #title>
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">

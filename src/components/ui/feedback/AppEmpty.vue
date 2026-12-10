@@ -7,8 +7,8 @@ defineProps({
 </script>
 
 <template>
-    <div class="flex flex-col items-center gap-3 px-6 py-10 text-center">
-        <span class="grid size-16 place-items-center rounded-full bg-muted">
+    <div class="flex flex-col items-center gap-2.5 px-4 py-8 text-center">
+        <span class="grid size-12 place-items-center rounded-full bg-muted">
             <span :class="[icon, 'size-7']" aria-hidden="true" />
         </span>
         <h2 class="text-heading-sm">{{ title }}</h2>

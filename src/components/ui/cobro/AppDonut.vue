@@ -10,11 +10,11 @@ const arcs = computed(() => { let off = 0; return props.data.map((d) => { const 
 </script>
 
 <template>
-    <div class="flex flex-wrap items-center gap-5">
+    <div class="flex flex-wrap items-center gap-4">
         <svg viewBox="0 0 140 140" class="size-35 shrink-0" role="img" :aria-label="data.map((d) => `${d.label}: ${money(d.value)}`).join(', ')">
             <circle cx="70" cy="70" :r="R" fill="none" class="stroke-muted" stroke-width="18" />
             <circle v-for="a in arcs" :key="a.label" cx="70" cy="70" :r="R" fill="none" :stroke="a.color" stroke-width="18" :stroke-dasharray="`${a.len - 2} ${C}`" :stroke-dashoffset="-a.off" transform="rotate(-90 70 70)" />
-            <text x="70" y="68" text-anchor="middle" class="fill-foreground font-display text-[17px] font-bold">{{ centerValue }}</text>
+            <text x="70" y="68" text-anchor="middle" class="fill-foreground font-display text-[15px] font-bold">{{ centerValue }}</text>
             <text x="70" y="86" text-anchor="middle" class="fill-muted-foreground text-[11px]">{{ centerLabel }}</text>
         </svg>
         <ul class="flex min-w-0 flex-1 flex-col gap-2 text-sm">

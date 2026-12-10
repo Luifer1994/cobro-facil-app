@@ -9,8 +9,8 @@ const emit = defineEmits(['retry']);
 </script>
 
 <template>
-    <div class="flex flex-col items-center gap-3 rounded-xl bg-card px-6 py-10 text-center shadow-card" role="alert">
-        <span class="grid size-16 place-items-center rounded-full bg-danger-soft text-danger">
+    <div class="flex flex-col items-center gap-2.5 rounded-xl bg-card px-4 py-8 text-center shadow-card" role="alert">
+        <span class="grid size-12 place-items-center rounded-full bg-danger-soft text-danger">
             <span class="icon-[solar--danger-triangle-linear] size-7" aria-hidden="true" />
         </span>
         <h2 class="text-heading-sm">{{ title }}</h2>

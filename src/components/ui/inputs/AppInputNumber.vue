@@ -37,10 +37,10 @@ const inputId = computed(() => attrs.id ?? attrs.name);
             :max="max"
             :invalid="invalid"
             fluid
-            :pt="{ pcInputText: { root: { class: ['!h-14 !bg-field tabular-nums', icon && '!pl-16'] } } }"
+            :pt="{ pcInputText: { root: { class: ['!h-10 !bg-field tabular-nums', icon && '!pl-11'] } } }"
         />
-        <span v-if="icon" class="pointer-events-none absolute left-1.5 top-1.5 grid size-11 place-items-center rounded-full bg-muted text-foreground" aria-hidden="true">
-            <span :class="[icon, 'size-5']" />
+        <span v-if="icon" class="pointer-events-none absolute left-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-muted text-foreground" aria-hidden="true">
+            <span :class="[icon, 'size-4']" />
         </span>
     </div>
 </template>

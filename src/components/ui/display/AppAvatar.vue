@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { initials } from '@/lib/format';
 
-// Avatar con foto o iniciales. tone: accent (esmeralda suave) | muted. size: xs 28 · sm 36 · md 48 · lg 56 · xl 96
+// Avatar con foto o iniciales. tone: accent (esmeralda suave) | muted. size: xs 24 · sm 32 · md 40 · lg 48 · xl 80
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
     name: { type: String, default: '' },
@@ -11,7 +11,7 @@ const props = defineProps({
     tone: { type: String, default: 'accent' },
     online: Boolean,
 });
-const sizes = { xs: '!size-7 !text-[11px]', sm: '!size-9 !text-caption', md: '!size-12 !text-label', lg: '!size-14 !text-heading-sm', xl: '!size-24 !text-display-sm' };
+const sizes = { xs: '!size-6 !text-[10px]', sm: '!size-8 !text-[11px]', md: '!size-10 !text-caption', lg: '!size-12 !text-label', xl: '!size-20 !text-heading-lg' };
 const toneClass = computed(() => (props.tone === 'accent' ? '!bg-primary-soft !text-primary-soft-foreground' : '!bg-muted !text-foreground'));
 </script>
 

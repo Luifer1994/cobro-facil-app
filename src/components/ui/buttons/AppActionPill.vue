@@ -30,7 +30,7 @@ const onClick = (event) => {
         :type="tag === 'button' ? 'button' : undefined"
         :disabled="tag === 'button' ? disabled || loading : undefined"
         :aria-busy="loading || undefined"
-        class="group flex h-[68px] w-full items-center gap-4 rounded-full bg-muted py-2 pl-2 pr-5 text-left text-[15px] font-semibold text-foreground transition active:scale-[0.99] disabled:opacity-50"
+        class="group flex h-14 w-full items-center gap-3 rounded-full bg-muted py-1.5 pl-1.5 pr-4 text-left text-[14px] font-semibold text-foreground transition active:scale-[0.99] disabled:opacity-50"
         @click="onClick"
     >
         <span class="grid size-[52px] shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">

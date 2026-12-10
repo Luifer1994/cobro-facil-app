@@ -20,7 +20,7 @@ defineExpose({ restart: () => start(props.seconds) });
 
 <template>
     <span class="inline-flex items-center gap-2" role="timer" :aria-label="label ? `${label}: ${clock(remaining)}` : clock(remaining)">
-        <span v-if="ring" class="relative grid size-14 place-items-center">
+        <span v-if="ring" class="relative grid size-12 place-items-center">
             <svg viewBox="0 0 48 48" class="absolute inset-0 -rotate-90" aria-hidden="true">
                 <circle cx="24" cy="24" r="22" class="fill-none stroke-muted" stroke-width="3" />
                 <circle

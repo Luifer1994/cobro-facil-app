@@ -8,7 +8,7 @@ const pct = computed(() => (props.goal ? Math.min(100, Math.round((props.value /
 </script>
 
 <template>
-    <section class="relative flex flex-col gap-4 overflow-hidden rounded-3xl bg-hero p-5.5 text-hero-foreground">
+    <section class="relative flex flex-col gap-3 overflow-hidden rounded-2xl bg-hero p-4 text-hero-foreground">
         <span class="pointer-events-none absolute -right-10 -top-10 size-45 rounded-full border-[22px] border-accent opacity-[.12]" aria-hidden="true" />
         <div class="flex flex-col gap-1.5">
             <span class="text-sm text-hero-muted">{{ label }}</span>
@@ -17,7 +17,7 @@ const pct = computed(() => (props.goal ? Math.min(100, Math.round((props.value /
         </div>
         <div v-if="pct !== null" class="h-2 overflow-hidden rounded-full bg-hero-line"><i class="block h-full rounded-full bg-accent" :style="{ width: pct + '%' }" /></div>
         <div v-if="split.length" class="grid gap-px overflow-hidden rounded-2xl bg-hero-line" :style="{ gridTemplateColumns: `repeat(${split.length}, minmax(0,1fr))` }">
-            <div v-for="s in split" :key="s.label" class="flex flex-col gap-0.5 bg-hero px-3.5 py-3"><span class="text-xs text-hero-muted">{{ s.label }}</span><b class="font-display text-[17px] tabular-nums whitespace-nowrap">{{ money(s.value) }}</b></div>
+            <div v-for="s in split" :key="s.label" class="flex flex-col gap-0.5 bg-hero px-3.5 py-3"><span class="text-xs text-hero-muted">{{ s.label }}</span><b class="font-display text-[15px] tabular-nums whitespace-nowrap">{{ money(s.value) }}</b></div>
         </div>
         <slot />
     </section>

@@ -5,5 +5,4 @@ export const MENU = [
   { label: 'Negocios', icon: 'icon-[solar--shop-2-linear]', to: 'tenants-list', permission: 'tenants-list', centralOnly: true, group: 'Plataforma' },
   { label: 'Usuarios', icon: 'icon-[solar--shield-user-linear]', to: 'users-list', permission: 'users-list', requiresTenant: true, group: 'Ajustes' },
   { label: 'Roles', icon: 'icon-[solar--shield-check-linear]', to: 'roles-list', permission: 'roles-list', requiresTenant: true, group: 'Ajustes' },
-  { label: 'Diseño', icon: 'icon-[solar--palette-linear]', to: 'design-system', devOnly: true, group: 'Herramientas' },
 ]

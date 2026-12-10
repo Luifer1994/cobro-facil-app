@@ -1,6 +1,6 @@
 # AppDatePicker
 
-Fecha (y hora con `time-only` o `show-time`) sobre PrimeVue DatePicker, en español (locale en main.js). Mismo aspecto que AppInput: píldora de 56px y el ícono en un disco.
+Fecha (y hora con `time-only` o `show-time`) sobre PrimeVue DatePicker, en español (locale en main.js). Mismo aspecto que AppInput: píldora de 40px y el ícono en un disco.
 
 **Archivo:** `starter/src/components/ui/inputs/AppDatePicker.vue` · **Grupo:** Formularios
 
@@ -37,7 +37,7 @@ import { computed, useAttrs } from 'vue';
 import { icons } from '@/components/ui/icons';
 
 // Fecha (y hora con `time-only` o `show-time`) sobre PrimeVue DatePicker, en español (locale en main.js).
-// Mismo aspecto que AppInput: píldora de 56px y el ícono en un disco.
+// Mismo aspecto que AppInput: píldora de 40px y el ícono en un disco.
 defineOptions({ inheritAttrs: false });
 const props = defineProps({ invalid: Boolean, timeOnly: Boolean });
 const model = defineModel({ type: [Date, Array, String], default: null });

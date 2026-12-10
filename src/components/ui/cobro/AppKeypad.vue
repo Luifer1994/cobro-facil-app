@@ -19,7 +19,7 @@ const press = (k) => {
             <button v-for="q in quick" :key="q.label" type="button" class="h-8 rounded-full bg-muted px-3 text-sm font-semibold" @click="model = q.value">{{ q.label }}</button>
         </div>
         <div class="grid grid-cols-3 gap-2 rounded-3xl bg-muted p-2">
-            <button v-for="k in keys" :key="k" type="button" class="h-14 rounded-2xl bg-card font-display text-2xl font-semibold active:bg-muted" :aria-label="k === 'del' ? 'Borrar' : k" @click="press(k)">
+            <button v-for="k in keys" :key="k" type="button" class="h-12 rounded-xl bg-card font-display text-xl font-semibold active:bg-muted" :aria-label="k === 'del' ? 'Borrar' : k" @click="press(k)">
                 <span v-if="k === 'del'" class="icon-[solar--backspace-linear] size-6" />
                 <template v-else>{{ k }}</template>
             </button>

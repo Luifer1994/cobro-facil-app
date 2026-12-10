@@ -2,7 +2,7 @@
 import { computed, useAttrs } from 'vue';
 
 // Input "todo en uno" sobre PrimeVue: text/email/tel/search → InputText · password → Password ·
-// textarea → Textarea. 56px, píldora sobre `field`. `icon` va en un disco a la izquierda (como la
+// textarea → Textarea. 40px, píldora sobre `field`. `icon` va en un disco a la izquierda (como la
 // diseño); `prefix` fijo ("+57").
 // Pasa `name` por $attrs para que @primevue/forms registre el campo.
 defineOptions({ inheritAttrs: false });
@@ -49,7 +49,7 @@ const count = computed(() => String(model.value ?? '').length);
             :feedback="false"
             toggle-mask
             fluid
-            :pt="{ pcInputText: { root: { class: ['!h-14 !bg-field', icon && '!pl-16'] } } }"
+            :pt="{ pcInputText: { root: { class: ['!h-10 !bg-field', icon && '!pl-11'] } } }"
         />
         <InputText
             v-else
@@ -60,14 +60,14 @@ const count = computed(() => String(model.value ?? '').length);
             :maxlength="maxlength"
             :invalid="invalid"
             fluid
-            :class="['!h-14 !bg-field', icon ? '!pl-16' : prefix && '!pl-[4.25rem]']"
+            :class="['!h-10 !bg-field', icon ? '!pl-11' : prefix && '!pl-13']"
         />
-        <span v-if="icon && type !== 'textarea'" class="pointer-events-none absolute left-1.5 top-1.5 grid size-11 place-items-center rounded-full bg-muted text-foreground" aria-hidden="true">
-            <span :class="[icon, 'size-5']" />
+        <span v-if="icon && type !== 'textarea'" class="pointer-events-none absolute left-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-muted text-foreground" aria-hidden="true">
+            <span :class="[icon, 'size-4']" />
         </span>
         <span
             v-if="prefix && type !== 'textarea'"
-            class="pointer-events-none absolute left-1.5 top-1.5 flex h-11 items-center rounded-full bg-muted px-3 text-label text-foreground"
+            class="pointer-events-none absolute left-1.5 top-1.5 flex h-7 items-center rounded-full bg-muted px-2 text-[13px] font-semibold text-foreground"
         >
             {{ prefix }}
         </span>

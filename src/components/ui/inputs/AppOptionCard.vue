@@ -42,7 +42,7 @@ const selected = computed(() => model.value === props.value);
             <span :class="[metaIcon, 'size-4', selected ? 'text-primary-soft-foreground' : 'text-muted-foreground']" aria-hidden="true" />{{ meta }}
         </span>
         <span v-if="icon || trailing" class="mt-auto flex w-full items-center justify-between gap-2 pt-1">
-            <span v-if="icon" :class="['grid size-11 place-items-center rounded-full', selected ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground']">
+            <span v-if="icon" :class="['grid size-9 place-items-center rounded-full', selected ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground']">
                 <span :class="[icon, 'size-5']" aria-hidden="true" />
             </span>
             <span v-if="trailing" :class="['text-heading-md tabular-nums', selected && 'text-primary-soft-foreground']">{{ trailing }}</span>

@@ -4,9 +4,9 @@ import { AppMark } from '@/components/ui/display'
 </script>
 
 <template>
-  <main class="grid min-h-dvh place-items-center bg-background p-6 text-foreground">
-    <div class="flex max-w-sm flex-col items-center gap-5 text-center">
-      <AppMark class="h-14" />
+  <main class="grid min-h-dvh place-items-center bg-background p-4 text-foreground">
+    <div class="flex max-w-sm flex-col items-center gap-4 text-center">
+      <AppMark class="h-11" />
       <p class="font-display text-display-md font-bold">404</p>
       <div class="flex flex-col gap-2">
         <h1 class="text-heading-lg">Esta página no existe</h1>

@@ -22,16 +22,16 @@ const tones = { muted: 'bg-muted text-foreground', accent: 'bg-primary-soft text
         v-bind="$attrs"
         :to="to"
         :type="tag === 'button' ? 'button' : undefined"
-        class="flex min-h-15 w-full min-w-0 items-center gap-3 py-3 text-left"
+        class="flex min-h-13 w-full min-w-0 items-center gap-3 py-2.5 text-left"
     >
         <slot name="leading">
-            <span v-if="icon" :class="['grid size-12 shrink-0 place-items-center rounded-full', tones[iconTone]]">
+            <span v-if="icon" :class="['grid size-10 shrink-0 place-items-center rounded-full', tones[iconTone]]">
                 <span :class="[icon, 'size-5']" aria-hidden="true" />
             </span>
         </slot>
         <span class="min-w-0 flex-1">
-            <span :class="['block truncate text-body font-medium', iconTone === 'danger' && 'text-danger']">{{ title }}</span>
-            <span v-if="subtitle" class="block truncate text-body-sm text-muted-foreground">{{ subtitle }}</span>
+            <span :class="['block truncate text-body-sm font-semibold', iconTone === 'danger' && 'text-danger']">{{ title }}</span>
+            <span v-if="subtitle" class="block truncate text-caption text-muted-foreground">{{ subtitle }}</span>
         </span>
         <span v-if="$slots.trail || to || clickable" class="flex shrink-0 items-center gap-2 text-muted-foreground">
             <slot name="trail"><span class="icon-[solar--alt-arrow-right-linear] size-5" aria-hidden="true" /></slot>

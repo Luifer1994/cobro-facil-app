@@ -18,7 +18,7 @@ const onPage = (event) => emit('update:page', event.page + 1);
             :total-records="total"
             template="PrevPageLink PageLinks NextPageLink"
             :page-link-size="5"
-            :pt="{ root: { class: '!bg-transparent !p-0' }, page: ({ context }) => ({ class: ['!size-9 !min-w-9 tabular-nums', context.active && '!bg-primary !text-primary-foreground'] }) }"
+            :pt="{ root: { class: '!bg-transparent !p-0' }, page: ({ context }) => ({ class: ['!size-8 !min-w-8 !text-[13px] tabular-nums', context.active && '!bg-primary !text-primary-foreground'] }) }"
             @page="onPage"
         />
     </div>

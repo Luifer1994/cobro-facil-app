@@ -4,7 +4,6 @@ import dashboardRoutes from '@/modules/dashboard/router'
 import userRoutes from '@/modules/users/router'
 import roleRoutes from '@/modules/rolesAndPermissions/router'
 import tenantRoutes from '@/modules/tenants/router'
-import designSystemRoutes from '@/modules/designSystem/router'
 import { useAuthStore } from '@/modules/auth/store'
 import { validatePermissions } from '@/plugins/permissions'
 
@@ -12,7 +11,7 @@ const notFound = { path: '/:pathMatch(.*)*', name: 'not-found', component: () =>
 
 const router = createRouter({
   history: createWebHistory(),
-  routes: [...authRoutes, ...dashboardRoutes, ...userRoutes, ...roleRoutes, ...tenantRoutes, ...(import.meta.env.DEV ? designSystemRoutes : []), notFound],
+  routes: [...authRoutes, ...dashboardRoutes, ...userRoutes, ...roleRoutes, ...tenantRoutes, notFound],
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
 })
 

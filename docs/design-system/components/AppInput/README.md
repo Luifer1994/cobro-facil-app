@@ -1,6 +1,6 @@
 # AppInput
 
-Input "todo en uno" sobre PrimeVue: text/email/tel/search → InputText · password → Password · textarea → Textarea. 56px, píldora sobre `field`. `icon` va en un disco a la izquierda (como la diseño); `prefix` fijo ("+57"). Pasa `name` por $attrs para que @primevue/forms registre el campo.
+Input "todo en uno" sobre PrimeVue: text/email/tel/search → InputText · password → Password · textarea → Textarea. 40px, píldora sobre `field`. `icon` va en un disco a la izquierda (como la diseño); `prefix` fijo ("+57"). Pasa `name` por $attrs para que @primevue/forms registre el campo.
 
 **Archivo:** `starter/src/components/ui/inputs/AppInput.vue` · **Grupo:** Formularios
 
@@ -43,7 +43,7 @@ Abre [preview.html](preview.html) (claro y oscuro) o la página del componente e
 import { computed, useAttrs } from 'vue';
 
 // Input "todo en uno" sobre PrimeVue: text/email/tel/search → InputText · password → Password ·
-// textarea → Textarea. 56px, píldora sobre `field`. `icon` va en un disco a la izquierda (como la
+// textarea → Textarea. 40px, píldora sobre `field`. `icon` va en un disco a la izquierda (como la
 // diseño); `prefix` fijo ("+57").
 // Pasa `name` por $attrs para que @primevue/forms registre el campo.
 defineOptions({ inheritAttrs: false });

@@ -47,7 +47,7 @@ const onChange = (event) => {
             </span>
         </template>
         <template v-else>
-            <span class="grid size-11 place-items-center rounded-full bg-card"><span :class="[icon, 'size-5']" aria-hidden="true" /></span>
+            <span class="grid size-9 place-items-center rounded-full bg-card"><span :class="[icon, 'size-5']" aria-hidden="true" /></span>
             <span class="text-label font-semibold">{{ title }}</span>
             <span :class="['text-caption', invalid ? 'font-semibold text-danger' : 'text-muted-foreground']">{{ invalid && errorText ? errorText : hint }}</span>
         </template>

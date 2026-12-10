@@ -11,7 +11,7 @@ const { groups, dockItems, workspace, user, userMenu, title, backTo, hideDock, h
     <AppSideNav :groups="groups" :workspace="workspace" :home="home" />
     <div class="flex min-w-0 flex-1 flex-col">
       <AppTopbar :title="title" :back-to="backTo" :home="home" :user="user" :menu="userMenu" />
-      <main class="mx-auto flex w-full max-w-[1280px] flex-1 flex-col gap-6 px-4 pb-28 pt-2 md:px-6 lg:px-8 lg:pb-10">
+      <main class="flex w-full flex-1 flex-col gap-4 px-3 pb-24 pt-1 sm:px-4 md:gap-5 md:px-6 lg:pb-8">
         <AppOfflineBanner />
         <RouterView />
       </main>

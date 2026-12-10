@@ -12,7 +12,7 @@ const {
 </script>
 
 <template>
-  <div class="flex flex-col gap-6">
+  <div class="flex flex-col gap-5">
     <header class="flex flex-col gap-2">
       <AppButton v-if="canGoBack" label="Volver" variant="ghost" size="sm" icon="icon-[solar--alt-arrow-left-linear]" class="-ml-3 self-start" @click="back" />
       <p class="text-[11.5px] font-bold uppercase tracking-[.08em] text-muted-foreground">{{ copy.eyebrow }}</p>
@@ -20,7 +20,7 @@ const {
       <p v-if="copy.subtitle" class="text-body-sm text-muted-foreground">{{ copy.subtitle }}</p>
     </header>
 
-    <form v-if="step === 'email'" class="flex flex-col gap-5" novalidate @submit.prevent="submit">
+    <form v-if="step === 'email'" class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <AppField label="Correo" name="login-email" :error="emailError">
         <AppInputEmail id="login-email" v-model="email" placeholder="tu@correo.com" autofocus />
       </AppField>
@@ -33,7 +33,7 @@ const {
       </li>
     </ul>
 
-    <form v-else class="flex flex-col gap-5" novalidate @submit.prevent="submit">
+    <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <div class="flex items-center gap-3 rounded-2xl bg-muted p-3">
         <span class="grid size-10 place-items-center rounded-full bg-primary-soft text-primary-soft-foreground"><span class="icon-[solar--user-rounded-linear] size-5" aria-hidden="true" /></span>
         <span class="min-w-0">
@@ -47,7 +47,7 @@ const {
       <AppButton type="submit" label="Entrar" icon="icon-[solar--login-3-linear]" block :loading="isPending" />
     </form>
 
-    <div class="flex flex-col items-center gap-3 border-t border-border pt-6 text-center">
+    <div class="flex flex-col items-center gap-3 border-t border-border pt-5 text-center">
       <p class="text-body-sm text-muted-foreground">¿Tu negocio aún no usa Cobro Fácil? Pide el registro y te creamos el acceso. Si ya lo usa, pídeselo al administrador.</p>
       <AppButtonWhatsApp :phone="accessRequest.phone" :message="accessRequest.message" label="Pedir registro por WhatsApp" block />
     </div>

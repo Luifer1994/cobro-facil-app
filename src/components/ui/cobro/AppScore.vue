@@ -5,5 +5,5 @@ const tones = { A: 'bg-success-soft text-success', B: 'bg-primary-soft text-prim
 </script>
 
 <template>
-    <span :class="['inline-grid place-items-center font-display font-bold', tones[value], size === 'lg' ? 'size-13 rounded-2xl text-2xl' : 'size-7.5 rounded-[10px] text-sm']" :aria-label="`Puntaje ${value}`">{{ value }}</span>
+    <span :class="['inline-grid place-items-center font-display font-bold', tones[value], size === 'lg' ? 'size-10 rounded-xl text-xl' : 'size-7.5 rounded-[10px] text-sm']" :aria-label="`Puntaje ${value}`">{{ value }}</span>
 </template>

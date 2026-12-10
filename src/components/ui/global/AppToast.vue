@@ -19,7 +19,7 @@ const discs = {
     <Toast position="top-center" :pt="{ root: { class: '!w-[min(26rem,calc(100vw-2rem))]' }, message: { class: '!border-0 !bg-transparent !shadow-none' } }">
         <template #container="{ message, closeCallback }">
             <div class="flex items-center gap-3 rounded-[28px] bg-foreground py-2.5 pl-2.5 pr-4 text-background shadow-dock" role="status">
-                <span :class="['grid size-10 shrink-0 place-items-center rounded-full', discs[message.severity] ?? discs.info]">
+                <span :class="['grid size-8 shrink-0 place-items-center rounded-full', discs[message.severity] ?? discs.info]">
                     <span :class="[icons[message.severity] ?? icons.info, 'size-5']" aria-hidden="true" />
                 </span>
                 <div class="min-w-0 flex-1">

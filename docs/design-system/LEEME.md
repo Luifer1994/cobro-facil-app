@@ -32,7 +32,6 @@ cobrofacil-design-system/
 - `src/lib/loan`: cuotas, días sin cobro, festivos de Colombia, estado (al día / atrasado / en mora) y reparto de pagos.
 - `src/offline/`: cola en IndexedDB con `Idempotency-Key`; el cobrador trabaja sin señal.
 - `src/components/map/`: `AppMap` (MapLibre + OpenStreetMap), `MapPreview` (misma API, sin red) y `AppLocationPicker` (pin arrastrable).
-- `/design-system`: catálogo vivo de los componentes (solo en desarrollo).
 
 Las 39 pantallas del prototipo se pasan a módulos de `src/modules` a medida que exista su API.
 
@@ -122,10 +121,10 @@ Las 39 pantallas del prototipo se pasan a módulos de `src/modules` a medida que
 - `AppCheckbox` · 
 - `AppCheckboxGroup` · Varias casillas sobre un arreglo (rutas de un usuario, frecuencias permitidas, permisos).
 - `AppChip` · Pill seleccionable o de acción rápida (lugares guardados, etiquetas de calificación).
-- `AppDatePicker` · Fecha (y hora con `time-only` o `show-time`) sobre PrimeVue DatePicker, en español (locale en main.js). Mismo aspecto que AppInput: píldora de 56px y el ícono e
+- `AppDatePicker` · Fecha (y hora con `time-only` o `show-time`) sobre PrimeVue DatePicker, en español (locale en main.js). Mismo aspecto que AppInput: píldora de 40px y el ícono e
 - `AppField` · Etiqueta + control (slot) + ayuda o error. `name` enlaza la etiqueta con el control (id = name).
 - `AppForm` · Formulario base: conecta el esquema Zod con zodResolver y expone el estado por campo en el slot: <AppForm v-slot="{ form }">. Emite `submit` con { valid, values
-- `AppInput` · Input "todo en uno" sobre PrimeVue: text/email/tel/search → InputText · password → Password · textarea → Textarea. 56px, píldora sobre `field`. `icon` va en un 
+- `AppInput` · Input "todo en uno" sobre PrimeVue: text/email/tel/search → InputText · password → Password · textarea → Textarea. 40px, píldora sobre `field`. `icon` va en un 
 - `AppInputDocument` · Número de documento. Cédula (CC): número con puntos en vivo (1.083.456.789), sin decimales. CE, pasaporte o PPT: texto en mayúsculas.
 - `AppInputEmail` · Correo: teclado de correo, autocompletado y minúsculas.
 - `AppInputMoney` · Pesos colombianos: "$ 12.500" mientras escribe, sin decimales (en Colombia no se usan). v-model guarda el número entero (12500).

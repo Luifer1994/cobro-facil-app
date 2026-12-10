@@ -7,6 +7,6 @@ const toggle = (d) => (model.value = model.value.includes(d) ? model.value.filte
 
 <template>
     <div class="grid grid-cols-7 gap-1.5" role="group" aria-label="Días de cobro">
-        <button v-for="[l, d] in days" :key="d" type="button" :aria-pressed="!model.includes(d)" :class="['h-11 rounded-xl font-bold transition', model.includes(d) ? 'bg-muted text-muted-foreground line-through' : 'bg-primary-soft text-primary-soft-foreground']" @click="toggle(d)">{{ l }}</button>
+        <button v-for="[l, d] in days" :key="d" type="button" :aria-pressed="!model.includes(d)" :class="['h-9 rounded-lg text-[13px] font-bold transition', model.includes(d) ? 'bg-muted text-muted-foreground line-through' : 'bg-primary-soft text-primary-soft-foreground']" @click="toggle(d)">{{ l }}</button>
     </div>
 </template>

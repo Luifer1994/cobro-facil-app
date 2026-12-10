@@ -17,18 +17,18 @@ export const buttonVariants = {
     floating: { prime: { severity: 'secondary' }, class: '!border-card !bg-card !text-foreground !shadow-pop hover:!bg-muted' },
 };
 
-/** Alto del botón con texto: sm 40 · md 48 · lg 56. */
+/** Alto del botón con texto: sm 32 · md 40 · lg 48. Compacto: la app se usa sobre todo en celular. */
 export const buttonSizes = {
-    sm: '!h-10 !px-4 !text-[13px]',
-    md: '!h-12 !px-5 !text-label',
-    lg: '!h-14 !px-6 !text-[15px]',
+    sm: '!h-8 !px-3 !text-[12.5px]',
+    md: '!h-10 !px-4 !text-[13.5px]',
+    lg: '!h-12 !px-5 !text-label',
 };
 
-/** Botón solo ícono (disco): sm 40 · md 48 · lg 56. */
+/** Botón solo ícono (disco): sm 32 · md 40 · lg 48. */
 export const iconButtonSizes = {
-    sm: '!size-10 !min-w-10',
-    md: '!size-12 !min-w-12',
-    lg: '!size-14 !min-w-14',
+    sm: '!size-8 !min-w-8',
+    md: '!size-10 !min-w-10',
+    lg: '!size-12 !min-w-12',
 };
 
-export const iconSizeFor = { sm: 'size-[18px]', md: 'size-5', lg: 'size-6' };
+export const iconSizeFor = { sm: 'size-4', md: 'size-[18px]', lg: 'size-5' };

@@ -28,7 +28,7 @@ const { rows, columns, layout, pagination, setPage, hasMore, loadMore, summary, 
   >
     <template #cell-name="{ data }">
       <span class="flex items-center gap-3">
-        <span class="grid size-9 place-items-center rounded-full bg-primary-soft text-primary-soft-foreground"><span class="icon-[solar--shield-check-linear] size-5" aria-hidden="true" /></span>
+        <span class="grid size-8 place-items-center rounded-full bg-primary-soft text-primary-soft-foreground"><span class="icon-[solar--shield-check-linear] size-4" aria-hidden="true" /></span>
         <b class="font-semibold">{{ data.name }}</b>
       </span>
     </template>
@@ -41,7 +41,7 @@ const { rows, columns, layout, pagination, setPage, hasMore, loadMore, summary, 
 
     <template #card="{ item }">
       <div class="flex items-center gap-3">
-        <span class="grid size-12 place-items-center rounded-full bg-primary-soft text-primary-soft-foreground"><span class="icon-[solar--shield-check-linear] size-6" aria-hidden="true" /></span>
+        <span class="grid size-10 place-items-center rounded-full bg-primary-soft text-primary-soft-foreground"><span class="icon-[solar--shield-check-linear] size-5" aria-hidden="true" /></span>
         <span class="min-w-0 flex-1">
           <b class="block truncate text-body font-semibold">{{ item.name }}</b>
           <span class="block text-caption text-muted-foreground">{{ item.permissionsLabel }}</span>

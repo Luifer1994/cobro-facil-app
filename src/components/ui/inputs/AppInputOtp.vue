@@ -12,7 +12,7 @@ defineProps({ length: { type: Number, default: 6 }, invalid: Boolean });
         integer-only
         :pt="{
             root: { class: 'justify-center gap-2' },
-            pcInputText: { root: { class: '!h-14 !w-12 !rounded-md !p-0 text-center !text-heading-lg tabular-nums sm:!w-14' } },
+            pcInputText: { root: { class: '!h-12 !w-10 !rounded-md !p-0 text-center !text-heading-lg tabular-nums sm:!w-11' } },
         }"
     />
 </template>

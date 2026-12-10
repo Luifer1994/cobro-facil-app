@@ -66,7 +66,7 @@ const restCols = computed(() => props.columns.slice(1).filter((c) => c.header));
             </div>
 
             <ul v-else-if="active === 'cards'" class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                <li v-for="item in items" :key="item[dataKey]" class="min-w-0 rounded-xl bg-card p-5 shadow-card">
+                <li v-for="item in items" :key="item[dataKey]" class="min-w-0 rounded-xl bg-card p-4 shadow-card">
                     <slot name="card" :item="item">
                         <p class="truncate text-body font-semibold">{{ item[titleCol.field] }}</p>
                         <dl class="mt-3 flex flex-col gap-2">

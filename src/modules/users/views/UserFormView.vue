@@ -20,7 +20,7 @@ const {
   <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="save">
     <div class="grid gap-4 xl:grid-cols-2">
       <AppCard title="Datos" subtitle="Cómo aparece y con qué correo inicia sesión.">
-        <div class="flex flex-col gap-5">
+        <div class="flex flex-col gap-4">
           <AppField label="Nombre completo" name="user-name" required :error="error('name')">
             <AppInput id="user-name" v-model="name" icon="icon-[solar--user-linear]" autocomplete="name" placeholder="María Fernanda Ospino" />
           </AppField>
@@ -31,7 +31,7 @@ const {
       </AppCard>
 
       <AppCard title="Acceso" subtitle="La contraseña y el rol definen qué puede hacer.">
-        <div class="flex flex-col gap-5">
+        <div class="flex flex-col gap-4">
           <AppField label="Contraseña" name="user-password" :required="!editing" :hint="passwordHint" :error="error('password')">
             <AppInputPassword id="user-password" v-model="password" autocomplete="new-password" strength />
           </AppField>

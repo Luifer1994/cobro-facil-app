@@ -9,7 +9,7 @@ const menu = ref(null);
 
 <template>
     <button type="button" class="rounded-full" :aria-label="`Menú de ${name}`" aria-haspopup="true" @click="menu?.toggle($event)">
-        <AppAvatar :name="name" :src="src" size="md" />
+        <AppAvatar :name="name" :src="src" size="sm" />
     </button>
     <Menu ref="menu" :model="items" popup :pt="{ root: { class: '!min-w-52 !rounded-lg !p-1.5 !shadow-pop' } }">
         <template #item="{ item, props: itemProps }">

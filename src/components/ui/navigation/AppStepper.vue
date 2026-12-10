@@ -20,7 +20,7 @@ defineProps({
         >
             <span
                 :class="[
-                    'grid size-9 shrink-0 place-items-center rounded-full text-body-sm font-semibold tabular-nums',
+                    'grid size-7 shrink-0 place-items-center rounded-full text-caption font-semibold tabular-nums',
                     index + 1 < current ? 'bg-primary text-primary-foreground' : index + 1 === current ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground',
                 ]"
             >

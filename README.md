@@ -4,7 +4,7 @@ App de Cobro Fácil: Vue 3, PrimeVue 4, Tailwind 4, TanStack Query, Zod, Pinia y
 
 - Solo en español y en tema claro por defecto (el oscuro, si la persona lo elige).
 - No hay registro público: el dueño de la plataforma registra los negocios en "Negocios".
-- Catálogo vivo de componentes: `/design-system` (solo en desarrollo, menú "Diseño").
+- Compacta y pensada primero para celular: controles de 40 px, texto base de 14 px y el contenido a todo el ancho.
 - Documentación navegable del sistema: `docs/design-system/index.html`.
 
 Las reglas están en [docs/ARQUITECTURA_FRONTEND.md](docs/ARQUITECTURA_FRONTEND.md) y se comprueban solas:

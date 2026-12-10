@@ -20,7 +20,7 @@ const k = computed(() => kinds[props.kind] ?? kinds.destination);
 
 <template>
     <div class="flex min-w-0 items-center gap-3">
-        <span :class="['grid size-10 shrink-0 place-items-center rounded-full', k.cls]">
+        <span :class="['grid size-8 shrink-0 place-items-center rounded-full', k.cls]">
             <span :class="[k.icon, 'size-5']" aria-hidden="true" />
         </span>
         <div class="min-w-0">

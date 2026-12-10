@@ -20,7 +20,7 @@ const {
   <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="save">
     <div class="grid gap-4 xl:grid-cols-2">
       <AppCard title="Negocio" :subtitle="editing ? `Identificador: ${slug}` : 'El identificador se arma solo con el nombre.'">
-        <div class="flex flex-col gap-5">
+        <div class="flex flex-col gap-4">
           <AppField label="Nombre del negocio" name="tenant-name" required :error="error('name')">
             <AppInput id="tenant-name" v-model="name" icon="icon-[solar--shop-2-linear]" placeholder="Inversiones La Esperanza" />
           </AppField>
@@ -29,7 +29,7 @@ const {
       </AppCard>
 
       <AppCard v-if="!editing" title="Administrador" subtitle="Con este acceso entra el dueño del negocio y crea a su equipo.">
-        <div class="flex flex-col gap-5">
+        <div class="flex flex-col gap-4">
           <AppField label="Nombre completo" name="tenant-admin-name" required :error="error('admin_name')">
             <AppInput id="tenant-admin-name" v-model="adminName" icon="icon-[solar--user-linear]" autocomplete="off" placeholder="María Fernanda Ospino" />
           </AppField>

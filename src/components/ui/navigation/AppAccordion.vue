@@ -14,13 +14,13 @@ defineProps({
             :value="String(index)"
             :pt="{ root: { class: '!rounded-lg !border-0 bg-card overflow-hidden' } }"
         >
-            <AccordionHeader :pt="{ root: { class: '!bg-transparent !px-5 !py-4 !text-body !font-medium !text-foreground' } }">
+            <AccordionHeader :pt="{ root: { class: '!bg-transparent !px-4 !py-3 !text-body-sm !font-semibold !text-foreground' } }">
                 <span class="flex items-center gap-3">
                     <span v-if="item.icon" :class="[item.icon, 'size-5 text-muted-foreground']" aria-hidden="true" />
                     {{ item.title }}
                 </span>
             </AccordionHeader>
-            <AccordionContent :pt="{ content: { class: '!bg-transparent !px-5 !pb-5 !pt-0 text-body-sm text-muted-foreground' } }">
+            <AccordionContent :pt="{ content: { class: '!bg-transparent !px-4 !pb-4 !pt-0 text-body-sm text-muted-foreground' } }">
                 <slot :name="`item-${index}`" :item="item">{{ item.content }}</slot>
             </AccordionContent>
         </AccordionPanel>

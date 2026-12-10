@@ -18,7 +18,7 @@ defineProps({ options: { type: Array, default: () => [] }, size: { type: String,
                 root: ({ context }) => ({
                     class: [
                         '!rounded-full !border-0 font-semibold',
-                        size === 'lg' ? '!h-14 !text-[15px]' : '!h-10 !text-[13px]',
+                        size === 'lg' ? '!h-11 !text-[14px]' : '!h-8 !text-[12.5px]',
                         context.active ? '!bg-card !text-foreground' : '!bg-transparent !text-muted-foreground',
                     ],
                 }),
@@ -29,7 +29,7 @@ defineProps({ options: { type: Array, default: () => [] }, size: { type: String,
         <template #option="{ option }">
             <span
                 v-if="option.icon && size === 'lg'"
-                :class="['-ml-2 grid size-10 place-items-center rounded-full', option.value === $attrs.modelValue ? 'bg-primary-soft' : 'bg-muted']"
+                :class="['-ml-1.5 grid size-8 place-items-center rounded-full', option.value === $attrs.modelValue ? 'bg-primary-soft' : 'bg-muted']"
             >
                 <span :class="[option.icon, 'size-5']" aria-hidden="true" />
             </span>

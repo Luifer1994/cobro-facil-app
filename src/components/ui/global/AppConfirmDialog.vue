@@ -7,10 +7,10 @@ import { AppButton } from '@/components/ui/buttons';
 <template>
     <ConfirmDialog :draggable="false" :pt="{ root: { class: '!w-[min(28rem,calc(100vw-2rem))]' }, mask: { class: '!bg-overlay' } }">
         <template #container="{ message, acceptCallback, rejectCallback }">
-            <div class="flex flex-col gap-4 p-7">
+            <div class="flex flex-col gap-3 p-5">
                 <span
                     :class="[
-                        'grid size-12 place-items-center rounded-full',
+                        'grid size-10 place-items-center rounded-full',
                         message.acceptProps?.severity === 'danger' ? 'bg-danger-soft text-danger' : 'bg-muted text-foreground',
                     ]"
                 >

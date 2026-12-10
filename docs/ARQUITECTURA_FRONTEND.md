@@ -14,9 +14,9 @@ Cada mensaje dice archivo, línea y qué hacer. Si una regla no aplica a un caso
 
 `docs/design-system/` es la fuente: marca, tokens, 172 componentes con README y vista previa, 18 guías (color, tipografía, layouts, cuotas, caja, sin conexión, mapa, roles) y el prototipo de las 39 pantallas (`preview/pantallas.html`). Abre `docs/design-system/index.html` para verlo navegable. El código del starter ya vive en `src/`: donde la documentación dice `starter/src/…`, es `src/…` de esta app.
 
-Dentro de la app, el catálogo vivo está en **`/design-system`** (solo en desarrollo, menú "Diseño"). Ahí se ven todos los `App*` con los mismos tokens en claro y oscuro.
+El sistema de diseño no se publica dentro de la app: es documentación. Cuando un componente cambia, se cambia en `src/components/ui`.
 
-Cuando un componente cambia, se cambia en `src/components/ui` y se refleja en el catálogo.
+**Tamaños: compacto por defecto.** La app se usa sobre todo en celular. Botones y campos miden 40 px (`md`, el default); `sm` es 32 y `lg` 48, solo para una acción protagonista. Texto base de 14 px, tarjetas con 16 px de relleno (20 desde `md`) y el contenido ocupa todo el ancho, sin tope centrado. Una pantalla nueva no agranda nada a mano.
 
 ## 1. Imports: siempre `@/` y siempre por el barrel
 
@@ -66,13 +66,13 @@ Las vistas, layouts y módulos nunca usan PrimeVue: ni con `import` ni con la et
 | DataTable / Paginator | `AppTable`, `AppPaginator` (dentro de `AppDataView`) |
 | Tabs / Timeline / ProgressBar / Tag / Avatar / Toast | `AppTabs`, `AppTimeline`, `AppProgress`, `AppBadge`, `AppAvatar`, `AppToast` |
 
-Receta de un `App*` nuevo: `defineOptions({ inheritAttrs: false })`, `v-bind="$attrs"`, reenviar los slots y fijar estilo y tamaño con tokens. Si se repite en dos módulos, sube a `components/ui` con prefijo `App` y entra al catálogo.
+Receta de un `App*` nuevo: `defineOptions({ inheritAttrs: false })`, `v-bind="$attrs"`, reenviar los slots y fijar estilo y tamaño con tokens. Si se repite en dos módulos, sube a `components/ui` con prefijo `App`.
 
 Categorías de `src/components/ui`:
 
 ```
 buttons/     AppButton (base única) · buttonVariants.js · buttonPresets.js · presets y discos
-inputs/      todos los campos (56 px, píldora sobre `field`)
+inputs/      todos los campos (40 px, píldora sobre `field`)
 forms/       AppField (etiqueta + control + ayuda/error) · AppForm (@primevue/forms + Zod)
 display/     tarjetas, cifras, estados, listas, logo e isotipo
 cobro/       piezas del negocio de cobro diario · loanStatus.js
@@ -114,7 +114,7 @@ Shells (`layout/shells`): `AppLayout` (panel), `AuthLayout` (bóveda + columna d
 
 Cada ruta declara su shell en el router del módulo. `meta.title` va en la barra; `meta.back` cambia el logo por el disco "volver"; `meta.hideBottomNav` oculta el dock.
 
-El menú está en `config/navigation/menu.js`: `{ label, icon, to, permission, group, requiresTenant?, centralOnly?, devOnly? }`. Un ítem se ve si la ruta existe y el usuario tiene el permiso. `requiresTenant` es solo para quien entró a un negocio; `centralOnly`, solo para el dueño de la plataforma (Negocios).
+El menú está en `config/navigation/menu.js`: `{ label, icon, to, permission, group, requiresTenant?, centralOnly? }`. Un ítem se ve si la ruta existe y el usuario tiene el permiso. `requiresTenant` es solo para quien entró a un negocio; `centralOnly`, solo para el dueño de la plataforma (Negocios).
 
 La app es solo en español y arranca en tema claro: no hay i18n ni selector de idioma, y el oscuro solo se activa si la persona lo elige.
 
@@ -186,7 +186,7 @@ Nombres revisados por el guardián: `App{Nombre}.vue` en `components/ui` y `layo
 
 ## 10. Rutas y permisos
 
-Cada módulo exporta su array de rutas; el router raíz los une y agrega la 404. El catálogo `/design-system` solo se registra en desarrollo.
+Cada módulo exporta su array de rutas; el router raíz los une y agrega la 404.
 
 Sin sesión, la guarda manda a `/login?redirect=…`. Sin permiso, al inicio. El permiso de la ruta, el del menú y el del backend son el mismo string (`users-list`).
 
@@ -198,5 +198,5 @@ Sin sesión, la guarda manda a `/login?redirect=…`. Sin permiso, al inicio. El
 4. Esquema Zod si hay formulario.
 5. Vista con `App*` y el composable, exportada en `views/index.js`. Solo tokens.
 6. Ruta con `title`, el shell y el mismo `permission` del backend; ítem en `config/navigation/menu.js` si va al menú.
-7. Si falta un control, se crea el `App*` en su categoría, con su línea en el barrel y su ejemplo en el catálogo.
+7. Si falta un control, se crea el `App*` en su categoría, con su línea en el barrel.
 8. `npm run lint:arch` en verde.

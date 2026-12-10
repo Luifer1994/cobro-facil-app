@@ -15,7 +15,7 @@ const tone = { paid: 'bg-primary-soft text-primary-soft-foreground', late: 'bg-w
             v-for="q in cuotas"
             :key="q.n"
             type="button"
-            :class="['flex h-13 flex-col items-center justify-center rounded-xl text-[11px] leading-tight tabular-nums', tone[state(q)], q.fecha === today && 'ring-2 ring-foreground ring-inset']"
+            :class="['flex h-11 flex-col items-center justify-center rounded-xl text-[11px] leading-tight tabular-nums', tone[state(q)], q.fecha === today && 'ring-2 ring-foreground ring-inset']"
             :style="state(q) === 'partial' ? { background: `linear-gradient(to top, var(--primary-soft) ${(q.pagado / q.valor) * 100}%, var(--muted) 0)` } : undefined"
             :aria-label="`Cuota ${q.n}, ${label(q.fecha)}`"
             @click="$emit('select', q)"

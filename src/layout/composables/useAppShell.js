@@ -24,7 +24,6 @@ export const useAppShell = () => {
 
   const items = computed(() => MENU.filter((item) => {
     if (!router.hasRoute(item.to)) return false
-    if (item.devOnly && !import.meta.env.DEV) return false
     if (item.requiresTenant && !auth.hasTenant) return false
     if (item.centralOnly && auth.hasTenant) return false
     return !item.permission || validatePermissions(item.permission)

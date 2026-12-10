@@ -14,7 +14,7 @@ defineProps({ suggestions: { type: Array, default: () => [] }, icon: { type: Str
             :invalid="invalid"
             :delay="350"
             fluid
-            :pt="{ pcInputText: { root: { class: '!h-14 !pl-16 !bg-field' } } }"
+            :pt="{ pcInputText: { root: { class: '!h-10 !pl-11 !bg-field' } } }"
         >
             <template #option="{ option }">
                 <div class="flex min-w-0 items-center gap-3">
@@ -27,8 +27,8 @@ defineProps({ suggestions: { type: Array, default: () => [] }, icon: { type: Str
             </template>
             <template v-for="(_, name) in $slots" #[name]="slotData"><slot :name="name" v-bind="slotData ?? {}" /></template>
         </AutoComplete>
-        <span class="pointer-events-none absolute left-1.5 top-1.5 grid size-11 place-items-center rounded-full bg-muted text-foreground" aria-hidden="true">
-            <span :class="[icon, 'size-5']" />
+        <span class="pointer-events-none absolute left-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-muted text-foreground" aria-hidden="true">
+            <span :class="[icon, 'size-4']" />
         </span>
     </div>
 </template>

@@ -22,10 +22,10 @@ const inputId = computed(() => attrs.id ?? attrs.name);
             :date-format="timeOnly ? undefined : 'dd/mm/yy'"
             hour-format="12"
             fluid
-            :pt="{ pcInputText: { root: { class: '!h-14 !bg-field !pl-16' } }, panel: { class: '!rounded-xl !p-3 !shadow-pop' } }"
+            :pt="{ pcInputText: { root: { class: '!h-10 !bg-field !pl-11' } }, panel: { class: '!rounded-xl !p-3 !shadow-pop' } }"
         />
-        <span class="pointer-events-none absolute left-1.5 top-1.5 grid size-11 place-items-center rounded-full bg-muted text-foreground" aria-hidden="true">
-            <span :class="[timeOnly ? icons.clock : icons.calendar, 'size-5']" />
+        <span class="pointer-events-none absolute left-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-muted text-foreground" aria-hidden="true">
+            <span :class="[timeOnly ? icons.clock : icons.calendar, 'size-4']" />
         </span>
     </div>
 </template>
