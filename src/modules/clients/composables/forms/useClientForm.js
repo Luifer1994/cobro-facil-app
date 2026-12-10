@@ -44,13 +44,19 @@ export const useClientForm = () => {
   const { goBack } = useBackNavigation()
   const id = computed(() => (route.params.id ? String(route.params.id) : null))
   const editing = computed(() => !!id.value)
+  const forLoan = route.query.then === 'loan'
+  const loanFor = (clientId) => ({ name: 'loans-create', query: { client: clientId } })
   const { client, isLoading } = useGetClientById(id)
-  const { create, isPending: creating, errors: createErrors } = useCreateClient()
+  const { create, isPending: creating, errors: createErrors } = useCreateClient(forLoan ? { redirectTo: (_variables, created) => loanFor(created?.id) } : undefined)
   const { update, isPending: updating, errors: updateErrors } = useUpdateClient()
   const form = useZodForm(clientSchema, emptyClient)
 
   const lookup = useClientLookup({
     onFound: (found) => {
+      if (forLoan) {
+        router.replace(loanFor(found.id))
+        return
+      }
       notify.info('Ya está registrado', `${found.name} ya es cliente: revisa o actualiza sus datos.`)
       const target = validatePermissions('clients-update') ? 'clients-edit' : 'clients-show'
       router.replace({ name: target, params: { id: found.id } })
@@ -58,6 +64,11 @@ export const useClientForm = () => {
     onMissing: (documentNumber) => form.reset({ ...emptyClient(), document_number: documentNumber }),
   })
   const changeDocument = () => lookup.reset()
+
+  if (!editing.value && typeof route.query.document === 'string' && route.query.document) {
+    lookup.documentNumber.value = route.query.document
+    lookup.search()
+  }
 
   watch(client, (value) => {
     if (!value) return
@@ -118,7 +129,10 @@ export const useClientForm = () => {
       if (editing.value) return 'Corrige sus datos, el pin de la casa o sus fotos.'
       return lookup.status.value === 'missing' ? 'No está registrado: completa sus datos.' : 'Empieza por la cédula: si ya existe, traemos sus datos.'
     }),
-    submitLabel: computed(() => (editing.value ? 'Guardar cambios' : 'Registrar cliente')),
+    submitLabel: computed(() => {
+      if (editing.value) return 'Guardar cambios'
+      return forLoan ? 'Registrar y seguir al crédito' : 'Registrar cliente'
+    }),
     documentNumber: field('document_number'),
     name: field('name'),
     phone: field('phone'),

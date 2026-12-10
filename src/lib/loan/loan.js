@@ -76,8 +76,8 @@ function schedule(o) {
 }
 const dedupe = a => { const s = new Set(); return a.filter(x => !s.has(x.fecha) && s.add(x.fecha)); };
 
-/** Estado de un crédito a una fecha */
-function status(cuotas, hoy) {
+/** Estado de un crédito a una fecha. moraDesde: cuotas vencidas para "En mora" (configuración del negocio). */
+function status(cuotas, hoy, moraDesde = 3) {
   const h = key(parse(hoy)); let vencido = 0, vencidas = 0, cuotaHoy = 0, saldo = 0, pagado = 0, primeraVencida = null;
   for (const c of cuotas) {
     const debe = c.valor - c.pagado; saldo += debe; pagado += c.pagado;
@@ -86,7 +86,7 @@ function status(cuotas, hoy) {
     else if (c.fecha === h) cuotaHoy += debe;
   }
   const diasAtraso = primeraVencida ? Math.round((parse(h) - parse(primeraVencida)) / 864e5) : 0;
-  const estado = saldo <= 0 ? 'pagado' : vencidas === 0 ? 'al-dia' : vencidas <= 2 ? 'atrasado' : 'mora';
+  const estado = saldo <= 0 ? 'pagado' : vencidas === 0 ? 'al-dia' : vencidas < Math.max(1, moraDesde) ? 'atrasado' : 'mora';
   return { vencido, vencidas, cuotaHoy, aCobrarHoy: vencido + cuotaHoy, saldo, pagado, diasAtraso, estado };
 }
 

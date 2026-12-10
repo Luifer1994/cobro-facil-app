@@ -211,6 +211,20 @@ Lo demás:
 - Estado del servidor: TanStack Query. Estado del cliente: Pinia. `authStore` (sesión) en su módulo y `uiStore` en `src/store` (tema claro u oscuro, claro por defecto, y "ocultar montos"; persiste en `cf:ui`). Cerrar sesión vacía la caché.
 - Avisos: `useNotify()` y `useConfirmDialog()` desde `@/composables/feedback`.
 
+### Créditos
+
+- El plan en pantalla sale de `src/lib/loan` (`useLoanPlan`), con los festivos de `useGetHolidays`; el API lo recalcula igual con `LoanCalculator` y es el que manda. Si cambias el cálculo, cámbialo en los dos y regenera el fixture del API.
+- Nuevo crédito: primero la cédula (`ClientDocumentLookup` + `useClientLookup`). Si no existe, "Registrar cliente" abre `clients-create?document=…&then=loan` y, al guardar, vuelve a `loans-create?client=id` con el cliente puesto.
+- `loans/context` trae lo que el formulario necesita de una vez: configuración, topes de la ruta, tope de quien presta y medios de pago.
+- `useSaveMutation` acepta `redirectTo` como función `(variables, data)` para ir al registro recién creado.
+
+### Créditos
+
+- El plan en pantalla sale de `src/lib/loan` (`useLoanPlan`), con los festivos de `useGetHolidays`; el API lo recalcula igual con `LoanCalculator` y es el que manda. Si cambias el cálculo, cámbialo en los dos y regenera el fixture del API.
+- Nuevo crédito: primero la cédula (`ClientDocumentLookup` + `useClientLookup`). Si no existe, "Registrar cliente" abre `clients-create?document=…&then=loan` y, al guardar, vuelve a `loans-create?client=id` con el cliente puesto.
+- `loans/context` trae lo que el formulario necesita de una vez: configuración, topes de la ruta, tope de quien presta y medios de pago.
+- `useSaveMutation` acepta `redirectTo` como función `(variables, data)` para ir al registro recién creado.
+
 ## 9. Carpetas
 
 ```

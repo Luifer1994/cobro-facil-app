@@ -1,11 +1,12 @@
 <script setup>
 import { AppLocationPicker } from '@/components/map'
-import { AppButtonIconCall, AppButtonIconEdit, AppButtonWhatsApp } from '@/components/ui/buttons'
+import { AppButton, AppButtonIconCall, AppButtonIconEdit, AppButtonWhatsApp } from '@/components/ui/buttons'
+import { AppLoanStatus } from '@/components/ui/cobro'
 import { AppAvatar, AppBadge, AppCard, AppKeyValue, AppPageHeader } from '@/components/ui/display'
 import { AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { useClientDetail } from '@/modules/clients/composables'
 
-const { loading, notFound, client, documentLabel, since, status, data, location, photos, canUpdate, editTo } = useClientDetail()
+const { loading, notFound, client, documentLabel, since, status, data, location, photos, canUpdate, editTo, loans, canLend, lendTo } = useClientDetail()
 </script>
 
 <template>
@@ -35,8 +36,20 @@ const { loading, notFound, client, documentLabel, since, status, data, location,
           </div>
         </AppCard>
 
-        <AppCard title="Créditos">
-          <AppEmpty icon="icon-[solar--hand-money-linear]" title="Aún no tiene créditos" description="Cuando le prestes, aquí verás su crédito activo, sus cuotas y cómo paga." />
+        <AppCard title="Créditos" subtitle="En todas las rutas.">
+          <ul v-if="loans.length" class="flex flex-col divide-y divide-border">
+            <li v-for="loan in loans" :key="loan.id">
+              <component :is="loan.to ? 'RouterLink' : 'div'" :to="loan.to" class="flex items-center justify-between gap-3 py-3">
+                <span class="flex min-w-0 flex-col">
+                  <b class="truncate text-body-sm">{{ loan.title }}</b>
+                  <span class="truncate text-caption text-muted-foreground tabular-nums">{{ loan.detail }}</span>
+                </span>
+                <AppLoanStatus :status="loan.state" />
+              </component>
+            </li>
+          </ul>
+          <AppEmpty v-else icon="icon-[solar--hand-money-linear]" title="Aún no tiene créditos" description="Cuando le prestes, aquí verás su crédito, sus cuotas y cómo paga." />
+          <AppButton v-if="canLend" label="Prestar" icon="icon-[solar--hand-money-linear]" :to="lendTo" class="mt-3" />
         </AppCard>
 
         <AppCard v-if="photos.length" title="Fotos">

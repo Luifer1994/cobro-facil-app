@@ -1,8 +1,9 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { useGetClientById } from '@/modules/clients/composables/queries'
+import { useGetLoansByClient } from '@/modules/loans/composables/queries'
 import { CLIENT_PHOTOS, CLIENT_STATUS } from '@/modules/clients/constants'
-import { documentNumber, phone } from '@/lib/format'
+import { documentNumber, money, phone } from '@/lib/format'
 import { validatePermissions } from '@/plugins/permissions'
 
 const since = (iso) => {
@@ -11,11 +12,12 @@ const since = (iso) => {
   return `Cliente desde ${label}`
 }
 
-/** Ficha del cliente: datos, ubicación, fotos y acciones (WhatsApp, llamar, editar). Los créditos llegan con su módulo. */
+/** Ficha del cliente: datos, ubicación, fotos, sus créditos en todas las rutas y acciones (WhatsApp, llamar, editar, prestar). */
 export const useClientDetail = () => {
   const route = useRoute()
   const id = computed(() => String(route.params.id))
   const { client, isLoading } = useGetClientById(id)
+  const { loans } = useGetLoansByClient(id)
 
   const data = computed(() => {
     const value = client.value
@@ -45,5 +47,14 @@ export const useClientDetail = () => {
     photos: computed(() => CLIENT_PHOTOS.map((slot) => ({ ...slot, url: client.value?.[`${slot.field}_url`] ?? null })).filter((slot) => slot.url)),
     canUpdate: computed(() => validatePermissions('clients-update')),
     editTo: computed(() => ({ name: 'clients-edit', params: { id: id.value } })),
+    loans: computed(() => loans.value.map((loan) => ({
+      id: loan.id,
+      state: loan.state,
+      title: `${loan.code} · ${loan.route?.name ?? ''}`,
+      detail: `${money(loan.amount)} · saldo ${money(loan.balance)}`,
+      to: validatePermissions('loans-show') ? { name: 'loans-show', params: { id: loan.id } } : null,
+    }))),
+    canLend: computed(() => validatePermissions('loans-create') && !client.value?.is_blocked),
+    lendTo: computed(() => ({ name: 'loans-create', query: { client: id.value } })),
   }
 }

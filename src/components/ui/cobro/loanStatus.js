@@ -6,6 +6,8 @@ export const loanStatus = {
     pagado: { label: 'Pagado', tone: 'primary' },
     renovado: { label: 'Renovado', tone: 'accent' },
     incobrable: { label: 'Incobrable', tone: 'neutral' },
+    'por-aprobar': { label: 'Por aprobar', tone: 'info' },
+    rechazado: { label: 'Rechazado', tone: 'danger' },
     // cuotas
     pagada: { label: 'Pagada', tone: 'success' },
     vencida: { label: 'Vencida', tone: 'warning' },
