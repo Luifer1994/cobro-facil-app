@@ -6,6 +6,7 @@ import { useGetRoleOptions } from '@/modules/rolesAndPermissions/composables'
 import { createUserSchema, userSchema } from '@/modules/users/validations'
 import { useZodForm } from '@/lib/validation'
 import { useBackNavigation } from '@/composables/navigation'
+import { useAuthStore } from '@/modules/auth/store'
 
 const emptyUser = () => ({ name: '', email: '', password: '', role_id: null, is_active: true })
 
@@ -13,6 +14,7 @@ const emptyUser = () => ({ name: '', email: '', password: '', role_id: null, is_
 export const useUserForm = () => {
   const route = useRoute()
   const { goBack } = useBackNavigation()
+  const auth = useAuthStore()
   const id = computed(() => (route.params.id ? String(route.params.id) : null))
   const editing = computed(() => !!id.value)
   const { user, isLoading } = useGetUserById(id)
@@ -43,7 +45,7 @@ export const useUserForm = () => {
     editing,
     loading: computed(() => editing.value && isLoading.value),
     title: computed(() => (editing.value ? 'Editar usuario' : 'Nuevo usuario')),
-    description: computed(() => (editing.value ? 'Cambia sus datos, su rol o desactiva el acceso.' : 'Crea un acceso para este negocio y asígnale un rol.')),
+    description: computed(() => (editing.value ? 'Cambia sus datos, su rol o desactiva el acceso.' : `Crea un acceso para ${auth.hasTenant ? 'este negocio' : 'el equipo de la plataforma'} y asígnale un rol.`)),
     passwordHint: computed(() => (editing.value ? 'Déjala vacía para no cambiarla.' : 'Mínimo 8 caracteres.')),
     submitLabel: computed(() => (editing.value ? 'Guardar cambios' : 'Crear usuario')),
     name: field('name'),

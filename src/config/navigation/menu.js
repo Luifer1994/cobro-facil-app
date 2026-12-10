@@ -3,6 +3,6 @@
 export const MENU = [
   { label: 'Inicio', icon: 'icon-[solar--widget-5-linear]', to: 'dashboard', permission: 'dashboard-view', group: 'General' },
   { label: 'Negocios', icon: 'icon-[solar--shop-2-linear]', to: 'tenants-list', permission: 'tenants-list', centralOnly: true, group: 'Plataforma' },
-  { label: 'Usuarios', icon: 'icon-[solar--shield-user-linear]', to: 'users-list', permission: 'users-list', requiresTenant: true, group: 'Ajustes' },
-  { label: 'Roles', icon: 'icon-[solar--shield-check-linear]', to: 'roles-list', permission: 'roles-list', requiresTenant: true, group: 'Ajustes' },
+  { label: 'Usuarios', icon: 'icon-[solar--shield-user-linear]', to: 'users-list', permission: 'users-list', group: 'Ajustes' },
+  { label: 'Roles', icon: 'icon-[solar--shield-check-linear]', to: 'roles-list', permission: 'roles-list', group: 'Ajustes' },
 ]

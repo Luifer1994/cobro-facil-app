@@ -7,13 +7,13 @@ import { UserIdentity } from '@/modules/users/components'
 import { useUserList } from '@/modules/users/composables'
 
 const {
-  search, filters, rows, columns, layout, pagination, setPage, hasMore, loadMore, summary, empty,
+  search, filters, rows, columns, layout, pagination, setPage, hasMore, loadMore, summary, empty, description,
   isLoading, isFetching, canUpdate, headerAction, roleOptions, statusOptions, filtered, clearFilters,
 } = useUserList()
 </script>
 
 <template>
-  <AppPageHeader eyebrow="Ajustes" title="Usuarios" description="Quién entra a este negocio y con qué rol." :action="headerAction" />
+  <AppPageHeader eyebrow="Ajustes" title="Usuarios" :description="description" :action="headerAction" />
 
   <AppDataView
     v-model:layout="layout"

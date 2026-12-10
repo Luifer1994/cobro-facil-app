@@ -1,12 +1,12 @@
 <script setup>
 import { AppButtonCancel, AppButtonGroup, AppButtonSave } from '@/components/ui/buttons'
 import { AppBadge, AppCard, AppPageHeader } from '@/components/ui/display'
-import { AppLoading } from '@/components/ui/feedback'
+import { AppAlert, AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
 import { AppCheckbox, AppInput } from '@/components/ui/inputs'
 import { useRoleForm } from '@/modules/rolesAndPermissions/composables'
 
-const { loading, title, description, submitLabel, name, permissionGroups, selectionLabel, toggle, toggleGroup, error, saving, save, cancel } = useRoleForm()
+const { loading, title, description, submitLabel, locked, name, permissionGroups, selectionLabel, toggle, toggleGroup, error, saving, save, cancel } = useRoleForm()
 </script>
 
 <template>
@@ -15,9 +15,13 @@ const { loading, title, description, submitLabel, name, permissionGroups, select
   <AppLoading v-if="loading" variant="cards" :rows="3" />
 
   <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="save">
+    <AppAlert v-if="locked" tone="warning" title="Rol protegido">
+      El super-admin siempre tiene todos los permisos y no se edita.
+    </AppAlert>
+
     <AppCard title="Rol" subtitle="Un nombre que el equipo reconozca.">
       <AppField label="Nombre" name="role-name" required :error="error('name')">
-        <AppInput id="role-name" v-model="name" icon="icon-[solar--shield-check-linear]" placeholder="Ej. Cobrador" />
+        <AppInput id="role-name" v-model="name" icon="icon-[solar--shield-check-linear]" placeholder="Ej. Cobrador" :disabled="locked" />
       </AppField>
     </AppCard>
 
@@ -27,7 +31,7 @@ const { loading, title, description, submitLabel, name, permissionGroups, select
         <AppCard v-for="group in permissionGroups" :key="group.key" tone="muted" padding="sm">
           <div class="flex flex-col gap-3">
             <div class="flex items-center justify-between gap-3">
-              <AppCheckbox :model-value="group.all" :indeterminate="group.some" :label="group.label" class="font-semibold" @update:model-value="toggleGroup(group.key, $event)" />
+              <AppCheckbox :model-value="group.all" :indeterminate="group.some" :label="group.label" :disabled="locked" class="font-semibold" @update:model-value="toggleGroup(group.key, $event)" />
               <span class="text-caption text-muted-foreground tabular-nums">{{ group.counter }}</span>
             </div>
             <div class="flex flex-col gap-2.5 border-t border-border pt-3">
@@ -36,6 +40,7 @@ const { loading, title, description, submitLabel, name, permissionGroups, select
                 :key="permission.id"
                 :model-value="permission.checked"
                 :label="permission.label"
+                :disabled="locked"
                 @update:model-value="toggle(permission.id, $event)"
               />
             </div>
@@ -49,7 +54,7 @@ const { loading, title, description, submitLabel, name, permissionGroups, select
 
     <AppButtonGroup>
       <AppButtonCancel type="button" @click="cancel" />
-      <AppButtonSave type="submit" :label="submitLabel" :loading="saving" />
+      <AppButtonSave v-if="!locked" type="submit" :label="submitLabel" :loading="saving" />
     </AppButtonGroup>
   </form>
 </template>

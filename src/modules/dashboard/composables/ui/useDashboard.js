@@ -10,8 +10,8 @@ import { longDate, number } from '@/lib/format'
 export const useDashboard = () => {
   const auth = useAuthStore()
   const inTenant = computed(() => auth.hasTenant)
-  const canListUsers = computed(() => inTenant.value && validatePermissions('users-list'))
-  const canListRoles = computed(() => inTenant.value && validatePermissions('roles-list'))
+  const canListUsers = computed(() => validatePermissions('users-list'))
+  const canListRoles = computed(() => validatePermissions('roles-list'))
   const canListTenants = computed(() => !inTenant.value && validatePermissions('tenants-list'))
   const users = useGetUsersCount(canListUsers)
   const roles = useGetRolesCount(canListRoles)
@@ -23,7 +23,7 @@ export const useDashboard = () => {
   const today = longDate()
   const subtitle = computed(() => (inTenant.value
     ? `Estás en ${auth.tenant?.name}. Desde aquí manejas tu equipo y sus permisos.`
-    : 'Panel de la plataforma. Aquí registras los negocios y les entregas su acceso.'))
+    : 'Panel de la plataforma. Aquí registras los negocios y manejas a tu equipo.'))
 
   const countValue = (query) => (query.isLoading.value ? '…' : number(query.total.value))
   const stats = computed(() => [
@@ -37,12 +37,12 @@ export const useDashboard = () => {
   const shortcuts = computed(() => [
     !inTenant.value && validatePermissions('tenants-create') && { key: 'new-tenant', to: { name: 'tenants-create' }, icon: 'icon-[solar--shop-2-linear]', title: 'Registrar un negocio', subtitle: 'Crea su base de datos y el acceso del dueño.' },
     canListTenants.value && { key: 'tenants', to: { name: 'tenants-list' }, icon: 'icon-[solar--buildings-2-linear]', title: 'Ver negocios', subtitle: 'Cuáles están activos y cuáles suspendidos.' },
-    inTenant.value && validatePermissions('users-create') && { key: 'new-user', to: { name: 'users-create' }, icon: 'icon-[solar--user-plus-rounded-linear]', title: 'Crear un usuario', subtitle: 'Dale acceso y asígnale un rol.' },
-    inTenant.value && validatePermissions('roles-create') && { key: 'new-role', to: { name: 'roles-create' }, icon: 'icon-[solar--shield-plus-linear]', title: 'Crear un rol', subtitle: 'Agrupa los permisos que necesita un equipo.' },
+    validatePermissions('users-create') && { key: 'new-user', to: { name: 'users-create' }, icon: 'icon-[solar--user-plus-rounded-linear]', title: 'Crear un usuario', subtitle: 'Dale acceso y asígnale un rol.' },
+    validatePermissions('roles-create') && { key: 'new-role', to: { name: 'roles-create' }, icon: 'icon-[solar--shield-plus-linear]', title: 'Crear un rol', subtitle: 'Agrupa los permisos que necesita un equipo.' },
     canListUsers.value && { key: 'users', to: { name: 'users-list' }, icon: 'icon-[solar--users-group-rounded-linear]', title: 'Ver usuarios', subtitle: 'Quién tiene acceso y con qué rol.' },
   ].filter(Boolean))
 
-  const roleLabel = computed(() => (inTenant.value ? (auth.roles?.[0] ?? 'Sin rol') : 'Dueño de la plataforma'))
+  const roleLabel = computed(() => auth.roles?.[0] ?? 'Sin rol')
 
   return { greeting, today, subtitle, stats, shortcuts, roleLabel }
 }

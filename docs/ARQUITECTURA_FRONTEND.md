@@ -114,7 +114,7 @@ Shells (`layout/shells`): `AppLayout` (panel), `AuthLayout` (bóveda + columna d
 
 Cada ruta declara su shell en el router del módulo. `meta.title` va en la barra; `meta.back` cambia el logo por el disco "volver"; `meta.hideBottomNav` oculta el dock.
 
-El menú está en `config/navigation/menu.js`: `{ label, icon, to, permission, group, requiresTenant?, centralOnly? }`. Un ítem se ve si la ruta existe y el usuario tiene el permiso. `requiresTenant` es solo para quien entró a un negocio; `centralOnly`, solo para el dueño de la plataforma (Negocios).
+El menú está en `config/navigation/menu.js`: `{ label, icon, to, permission, group, requiresTenant?, centralOnly? }`. Un ítem se ve si la ruta existe y el usuario tiene el permiso. `requiresTenant` es solo para quien entró a un negocio; `centralOnly`, solo para el panel de la plataforma (Negocios). Usuarios y Roles no llevan ninguno: existen en los dos lados y los separan los permisos.
 
 La app es solo en español y arranca en tema claro: no hay i18n ni selector de idioma, y el oscuro solo se activa si la persona lo elige.
 

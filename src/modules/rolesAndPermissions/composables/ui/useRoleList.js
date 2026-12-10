@@ -12,11 +12,12 @@ export const useRoleList = () => {
   const { page, isLoading, isFetching } = useGetAllRoles(filters)
   const state = useListState(filters, page)
   const canCreate = computed(() => validatePermissions('roles-create'))
+  const canUpdate = computed(() => validatePermissions('roles-update'))
 
   const rows = computed(() => (page.value?.items ?? []).map((role) => ({
     ...role,
-    permissionsLabel: permissionsLabel(role.permissions?.length ?? 0),
-    editTo: { name: 'roles-edit', params: { id: role.id } },
+    permissionsLabel: role.is_protected ? 'Todos los permisos' : permissionsLabel(role.permissions?.length ?? 0),
+    editTo: canUpdate.value && !role.is_protected ? { name: 'roles-edit', params: { id: role.id } } : null,
   })))
 
   return {
@@ -33,6 +34,5 @@ export const useRoleList = () => {
       ? { title: 'Sin resultados', text: 'Ningún rol coincide con la búsqueda.' }
       : { title: 'Aún no hay roles', text: 'Crea un rol para empezar a repartir permisos.' })),
     headerAction: computed(() => (canCreate.value ? { label: 'Nuevo rol', to: { name: 'roles-create' } } : null)),
-    canUpdate: computed(() => validatePermissions('roles-update')),
   }
 }

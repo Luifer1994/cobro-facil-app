@@ -64,7 +64,10 @@ export const useRoleForm = () => {
     setIds(ids)
   }
 
+  const locked = computed(() => !!role.value?.is_protected)
+
   const save = () => form.submit((values) => {
+    if (locked.value) return
     if (editing.value) update({ id: id.value, ...values })
     else create(values)
   })
@@ -74,6 +77,7 @@ export const useRoleForm = () => {
     title: computed(() => (editing.value ? 'Editar rol' : 'Nuevo rol')),
     description: computed(() => (editing.value ? 'Ajusta qué puede hacer quien tenga este rol.' : 'Un rol agrupa permisos. Luego lo asignas a los usuarios.')),
     submitLabel: computed(() => (editing.value ? 'Guardar cambios' : 'Crear rol')),
+    locked,
     name,
     permissionGroups,
     selectionLabel: computed(() => `${selected.value.size} de ${totalPermissions.value} permisos`),

@@ -4,10 +4,13 @@ import { withAllOption } from '@/lib/query'
 import { useGetAllUsers } from '@/modules/users/composables/queries'
 import { useGetRoleOptions } from '@/modules/rolesAndPermissions/composables'
 import { USER_COLUMNS, USER_STATUS, USER_STATUS_OPTIONS } from '@/modules/users/constants'
+import { useAuthStore } from '@/modules/auth/store'
 import { validatePermissions } from '@/plugins/permissions'
 
 /** Listado de usuarios listo para AppPageHeader + AppDataView: búsqueda, filtro de rol y estado. */
 export const useUserList = () => {
+  const auth = useAuthStore()
+  const scope = computed(() => (auth.hasTenant ? 'este negocio' : 'la plataforma'))
   const { filters, search, filtered, clearFilters } = useListFilters({ role_id: null, active: null })
   const { page, isLoading, isFetching } = useGetAllUsers(filters)
   const state = useListState(filters, page)
@@ -36,7 +39,8 @@ export const useUserList = () => {
     summary: computed(() => (state.total.value === 1 ? '1 usuario' : `${state.total.value} usuarios`)),
     empty: computed(() => (filtered.value
       ? { title: 'Sin resultados', text: 'Ningún usuario coincide con la búsqueda o los filtros.' }
-      : { title: 'Aún no hay usuarios', text: 'Crea el primero para darle acceso a este negocio.' })),
+      : { title: 'Aún no hay usuarios', text: `Crea el primero para darle acceso a ${scope.value}.` })),
+    description: computed(() => `Quién entra a ${scope.value} y con qué rol.`),
     headerAction: computed(() => (canCreate.value ? { label: 'Nuevo usuario', to: { name: 'users-create' } } : null)),
     canUpdate: computed(() => validatePermissions('users-update')),
   }

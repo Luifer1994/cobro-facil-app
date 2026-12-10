@@ -8,7 +8,7 @@ import { useRoleList } from '@/modules/rolesAndPermissions/composables'
 
 const {
   search, rows, columns, layout, pagination, setPage, hasMore, loadMore, summary, empty,
-  isLoading, isFetching, canUpdate, headerAction, filtered, clearFilters,
+  isLoading, isFetching, headerAction, filtered, clearFilters,
 } = useRoleList()
 </script>
 
@@ -43,13 +43,13 @@ const {
       <AppBadge :label="data.permissionsLabel" tone="neutral" />
     </template>
     <template #cell-actions="{ data }">
-      <AppButtonIconEdit v-if="canUpdate" :to="data.editTo" size="sm" />
+      <AppButtonIconEdit v-if="data.editTo" :to="data.editTo" size="sm" />
     </template>
 
     <template #card="{ item }">
       <div class="flex items-center gap-3">
         <RoleIdentity :name="item.name" :detail="item.permissionsLabel" size="md" class="flex-1" />
-        <AppButtonIconEdit v-if="canUpdate" :to="item.editTo" size="sm" />
+        <AppButtonIconEdit v-if="item.editTo" :to="item.editTo" size="sm" />
       </div>
     </template>
 
@@ -57,7 +57,7 @@ const {
       <RoleIdentity :name="item.name" />
       <span class="flex shrink-0 items-center gap-2">
         <AppBadge :label="item.permissionsLabel" tone="neutral" />
-        <AppButtonIconEdit v-if="canUpdate" :to="item.editTo" size="sm" />
+        <AppButtonIconEdit v-if="item.editTo" :to="item.editTo" size="sm" />
       </span>
     </template>
   </AppDataView>
