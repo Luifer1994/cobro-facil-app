@@ -57,6 +57,23 @@
   --chart-4: #c22f2b;
   --chart-idle: #e3e8e2;
   --chart-grid: #e6ebe5;
+  /* color de cada ruta en el mapa y en los listados (mismas claves que el API) */
+  --route-emerald: #0b6e4f;
+  --route-gold: #c78a00;
+  --route-blue: #2563a8;
+  --route-red: #b4442f;
+  --route-purple: #6d4fa1;
+  /* logos de los medios de pago: colores de marca, iguales en claro y oscuro */
+  --pay-cash: #2f7d4f;
+  --pay-cash-foreground: #ffffff;
+  --pay-nequi: #200020;
+  --pay-nequi-foreground: #ff2d8c;
+  --pay-bancolombia: #fdda24;
+  --pay-bancolombia-foreground: #111111;
+  --pay-daviplata: #ed1c27;
+  --pay-daviplata-foreground: #ffffff;
+  /* fondo del QR: blanco también en oscuro para que lo lea la cámara */
+  --qr-surface: #ffffff;
   /* mapa ilustrado (MapPreview) */
   --map-ground: #e9eee7;
   --map-block: #f6f8f4;
@@ -135,6 +152,11 @@
   --chart-4: #ff7a72;
   --chart-idle: #1f2d26;
   --chart-grid: #1a2620;
+  --route-emerald: #2fbf85;
+  --route-gold: #f5c04f;
+  --route-blue: #6b9ff0;
+  --route-red: #ff7a72;
+  --route-purple: #b39ae6;
   --map-ground: #0d1712;
   --map-block: #13201a;
   --map-road: #1c2b24;
@@ -200,6 +222,20 @@
   --color-plate-foreground: var(--plate-foreground);
   --color-chart-idle: var(--chart-idle);
   --color-chart-active: var(--chart-active);
+  --color-route-emerald: var(--route-emerald);
+  --color-route-gold: var(--route-gold);
+  --color-route-blue: var(--route-blue);
+  --color-route-red: var(--route-red);
+  --color-route-purple: var(--route-purple);
+  --color-pay-cash: var(--pay-cash);
+  --color-pay-cash-foreground: var(--pay-cash-foreground);
+  --color-pay-nequi: var(--pay-nequi);
+  --color-pay-nequi-foreground: var(--pay-nequi-foreground);
+  --color-pay-bancolombia: var(--pay-bancolombia);
+  --color-pay-bancolombia-foreground: var(--pay-bancolombia-foreground);
+  --color-pay-daviplata: var(--pay-daviplata);
+  --color-pay-daviplata-foreground: var(--pay-daviplata-foreground);
+  --color-qr-surface: var(--qr-surface);
   --color-map-ground: var(--map-ground);
 
   --radius-xs: 6px;

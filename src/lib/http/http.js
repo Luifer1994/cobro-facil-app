@@ -36,7 +36,7 @@ http.interceptors.response.use(
   async (error) => {
     const request = error.config
     const url = request?.url ?? ''
-    const signingIn = /^auth\/(login|validate-email)$/.test(url)
+    const signingIn = /^auth\/(login|validate-login)$/.test(url)
     if (error.response?.status !== 401 || signingIn || !request || request.skipAuthRefresh) return Promise.reject(error)
     const auth = useAuthStore()
     if (request._retry || !auth.token) {

@@ -33,7 +33,7 @@ const {
     @clear-filters="clearFilters"
   >
     <template #toolbar>
-      <AppInputSearch v-model="search" placeholder="Buscar por nombre o correo" />
+      <AppInputSearch v-model="search" placeholder="Buscar por nombre, celular, cédula o correo" />
     </template>
     <template #filters>
       <AppSelect v-model="filters.role_id" :options="roleOptions" size="sm" placeholder="Todos los roles" aria-label="Filtrar por rol" class="shrink-0" />
@@ -41,7 +41,7 @@ const {
     </template>
 
     <template #cell-name="{ data }">
-      <UserIdentity :name="data.name" :detail="data.email" />
+      <UserIdentity :name="data.name" :detail="data.contact" />
     </template>
     <template #cell-status="{ data }">
       <AppBadge :label="data.status.label" :tone="data.status.tone" dot />
@@ -52,7 +52,7 @@ const {
 
     <template #card="{ item }">
       <div class="flex items-center gap-3">
-        <UserIdentity :name="item.name" :detail="item.email" size="md" class="flex-1" />
+        <UserIdentity :name="item.name" :detail="item.contact" size="md" class="flex-1" />
         <AppButtonIconEdit v-if="canUpdate" :to="item.editTo" size="sm" />
       </div>
       <div class="mt-3 flex items-center justify-between gap-3">

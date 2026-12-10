@@ -4,6 +4,9 @@ import dashboardRoutes from '@/modules/dashboard/router'
 import userRoutes from '@/modules/users/router'
 import roleRoutes from '@/modules/rolesAndPermissions/router'
 import tenantRoutes from '@/modules/tenants/router'
+import settingRoutes from '@/modules/settings/router'
+import paymentMethodRoutes from '@/modules/paymentMethods/router'
+import collectionRouteRoutes from '@/modules/collectionRoutes/router'
 import { useAuthStore } from '@/modules/auth/store'
 import { validatePermissions } from '@/plugins/permissions'
 
@@ -11,7 +14,7 @@ const notFound = { path: '/:pathMatch(.*)*', name: 'not-found', component: () =>
 
 const router = createRouter({
   history: createWebHistory(),
-  routes: [...authRoutes, ...dashboardRoutes, ...userRoutes, ...roleRoutes, ...tenantRoutes, notFound],
+  routes: [...authRoutes, ...dashboardRoutes, ...userRoutes, ...roleRoutes, ...tenantRoutes, ...settingRoutes, ...paymentMethodRoutes, ...collectionRouteRoutes, notFound],
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
 })
 
@@ -21,6 +24,7 @@ router.beforeEach((to) => {
   const guestOnly = to.matched.some((record) => record.meta.guestOnly)
   if (requiresAuth && !auth.isAuthenticated) return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : undefined }
   if (guestOnly && auth.isAuthenticated) return { name: 'dashboard' }
+  if (to.matched.some((record) => record.meta.requiresTenant) && !auth.hasTenant) return { name: 'dashboard' }
   const permission = [...to.matched].reverse().find((record) => record.meta.permission)?.meta.permission
   if (permission && !validatePermissions(permission)) return { name: 'dashboard' }
   return true

@@ -1,7 +1,7 @@
-// Textos de cada paso del login: correo → negocio (si tiene varios) → contraseña.
+// Textos de cada paso del login: celular o correo → negocio (si tiene varios) → contraseña.
 export const LOGIN_COPY = {
-  email: { eyebrow: 'Bienvenido', title: 'Entra a tu negocio', subtitle: 'Escribe tu correo y te mostramos a dónde puedes entrar.' },
-  tenant: { eyebrow: 'Paso 2 de 3', title: '¿Dónde vas a trabajar hoy?', subtitle: 'Tu correo tiene acceso a más de un negocio.' },
+  login: { eyebrow: 'Bienvenido', title: 'Entra a tu negocio', subtitle: 'Escribe tu celular o tu correo y te mostramos a dónde puedes entrar.' },
+  tenant: { eyebrow: 'Paso 2 de 3', title: '¿Dónde vas a trabajar hoy?', subtitle: 'Tienes acceso a más de un negocio.' },
   password: { eyebrow: 'Último paso', title: 'Escribe tu contraseña', subtitle: '' },
 }
 

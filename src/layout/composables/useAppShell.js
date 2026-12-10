@@ -36,7 +36,7 @@ export const useAppShell = () => {
     short: initialsOf(auth.tenant?.name || 'Cobro Fácil'),
     kind: auth.hasTenant ? 'Negocio' : 'Plataforma',
   }))
-  const user = computed(() => ({ name: auth.user?.name || '', email: auth.user?.email || '', role: auth.roles?.[0] || '' }))
+  const user = computed(() => ({ name: auth.user?.name || '', email: auth.user?.email || auth.user?.phone || '', role: auth.roles?.[0] || '' }))
   const userMenu = computed(() => [
     { label: 'Cambiar tema', icon: 'icon-[solar--moon-linear]', command: toggle },
     { label: 'Cerrar sesión', icon: 'icon-[solar--logout-2-linear]', danger: true, command: () => logout() },

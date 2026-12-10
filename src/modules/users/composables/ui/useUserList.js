@@ -5,6 +5,7 @@ import { useGetAllUsers } from '@/modules/users/composables/queries'
 import { useGetRoleOptions } from '@/modules/rolesAndPermissions/composables'
 import { USER_COLUMNS, USER_STATUS, USER_STATUS_OPTIONS } from '@/modules/users/constants'
 import { useAuthStore } from '@/modules/auth/store'
+import { phone } from '@/lib/format'
 import { validatePermissions } from '@/plugins/permissions'
 
 /** Listado de usuarios listo para AppPageHeader + AppDataView: búsqueda, filtro de rol y estado. */
@@ -20,6 +21,7 @@ export const useUserList = () => {
   const rows = computed(() => (page.value?.items ?? []).map((user) => ({
     ...user,
     roleName: user.roles?.[0]?.name ?? 'Sin rol',
+    contact: user.phone ? phone(user.phone) : user.email ?? '',
     status: user.is_active ? USER_STATUS.active : USER_STATUS.inactive,
     editTo: { name: 'users-edit', params: { id: user.id } },
   })))

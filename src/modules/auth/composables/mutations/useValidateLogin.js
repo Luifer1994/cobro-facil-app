@@ -1,16 +1,16 @@
 import { ref } from 'vue'
 import { useMutation } from '@tanstack/vue-query'
-import { validateLoginEmail } from '@/modules/auth/repositories'
+import { validateLogin } from '@/modules/auth/repositories'
 import { useApiErrors } from '@/composables/api'
 
-/** Primer paso del login: a qué negocios entra ese correo y si además es dueño de la plataforma. */
-export const useValidateLoginEmail = () => {
+/** Primer paso del login: a qué negocios entra ese celular o correo y si además es del equipo de la plataforma. */
+export const useValidateLogin = () => {
   const tenants = ref([])
   const isAdmin = ref(false)
   const { handleApiError } = useApiErrors()
 
   const { mutate, isPending } = useMutation({
-    mutationFn: validateLoginEmail,
+    mutationFn: validateLogin,
     onSuccess: (envelope) => {
       tenants.value = envelope?.data?.tenants ?? []
       isAdmin.value = !!envelope?.data?.is_admin
@@ -18,5 +18,5 @@ export const useValidateLoginEmail = () => {
     onError: handleApiError,
   })
 
-  return { validateEmail: mutate, isPending, tenants, isAdmin }
+  return { validateLogin: mutate, isPending, tenants, isAdmin }
 }

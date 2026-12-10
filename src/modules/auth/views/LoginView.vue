@@ -2,11 +2,11 @@
 import { AppButton, AppButtonNext, AppButtonWhatsApp } from '@/components/ui/buttons'
 import { AppListItem } from '@/components/ui/display'
 import { AppField } from '@/components/ui/forms'
-import { AppInputEmail, AppInputPassword } from '@/components/ui/inputs'
+import { AppInput, AppInputPassword } from '@/components/ui/inputs'
 import { useLoginFlow } from '@/modules/auth/composables'
 
 const {
-  step, copy, email, password, emailError, passwordError, tenantOptions, destination,
+  step, copy, identifier, identifierLabel, password, identifierError, passwordError, tenantOptions, destination,
   lookingUp, isPending, canGoBack, chooseTenant, submit, back, accessRequest,
 } = useLoginFlow()
 </script>
@@ -20,9 +20,9 @@ const {
       <p v-if="copy.subtitle" class="text-body-sm text-muted-foreground">{{ copy.subtitle }}</p>
     </header>
 
-    <form v-if="step === 'email'" class="flex flex-col gap-4" novalidate @submit.prevent="submit">
-      <AppField label="Correo" name="login-email" :error="emailError">
-        <AppInputEmail id="login-email" v-model="email" placeholder="tu@correo.com" autofocus />
+    <form v-if="step === 'login'" class="flex flex-col gap-4" novalidate @submit.prevent="submit">
+      <AppField label="Celular o correo" name="login-identifier" :error="identifierError">
+        <AppInput id="login-identifier" v-model="identifier" icon="icon-[solar--user-rounded-linear]" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="300 123 4567 o tu@correo.com" autofocus />
       </AppField>
       <AppButtonNext type="submit" block :loading="lookingUp" />
     </form>
@@ -37,7 +37,7 @@ const {
       <div class="flex items-center gap-3 rounded-2xl bg-muted p-3">
         <span class="grid size-10 place-items-center rounded-full bg-primary-soft text-primary-soft-foreground"><span class="icon-[solar--user-rounded-linear] size-5" aria-hidden="true" /></span>
         <span class="min-w-0">
-          <b class="block truncate text-body-sm">{{ email }}</b>
+          <b class="block truncate text-body-sm">{{ identifierLabel }}</b>
           <span class="block truncate text-caption text-muted-foreground">Entrando a {{ destination }}</span>
         </span>
       </div>

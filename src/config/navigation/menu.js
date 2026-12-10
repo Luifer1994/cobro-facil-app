@@ -1,8 +1,12 @@
 // Navegación del panel. Un ítem se ve si su ruta existe y el usuario tiene el permiso (nunca por rol).
 // Íconos Solar (Linear). El dock del celular muestra los primeros 5 visibles; `group` arma los títulos de la barra de escritorio.
+// `requiresTenant`: solo dentro de un negocio · `centralOnly`: solo en el panel central.
 export const MENU = [
   { label: 'Inicio', icon: 'icon-[solar--widget-5-linear]', to: 'dashboard', permission: 'dashboard-view', group: 'General' },
+  { label: 'Rutas', icon: 'icon-[solar--route-linear]', to: 'routes-list', permission: 'routes-list', requiresTenant: true, group: 'Cobro' },
   { label: 'Negocios', icon: 'icon-[solar--shop-2-linear]', to: 'tenants-list', permission: 'tenants-list', centralOnly: true, group: 'Plataforma' },
+  { label: 'Medios de pago', icon: 'icon-[solar--wallet-money-linear]', to: 'payment-methods-list', permission: 'payment-methods-list', requiresTenant: true, group: 'Ajustes' },
   { label: 'Usuarios', icon: 'icon-[solar--shield-user-linear]', to: 'users-list', permission: 'users-list', group: 'Ajustes' },
   { label: 'Roles', icon: 'icon-[solar--shield-check-linear]', to: 'roles-list', permission: 'roles-list', group: 'Ajustes' },
+  { label: 'Configuración', icon: 'icon-[solar--settings-linear]', to: 'settings', permission: 'settings-show', requiresTenant: true, group: 'Ajustes' },
 ]

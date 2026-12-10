@@ -1,24 +1,25 @@
 import { computed, ref } from 'vue'
-import { useLogin, useValidateLoginEmail } from '@/modules/auth/composables/mutations'
-import { loginEmailSchema, loginPasswordSchema } from '@/modules/auth/validations'
+import { useLogin, useValidateLogin } from '@/modules/auth/composables/mutations'
+import { loginIdentifierSchema, loginPasswordSchema } from '@/modules/auth/validations'
 import { ACCESS_REQUEST, CENTRAL_OPTION, LOGIN_COPY } from '@/modules/auth/constants'
 import { useZodForm } from '@/lib/validation'
+import { digits, phone } from '@/lib/format'
 
 /**
- * Login en pasos: correo → negocio (solo si tiene más de uno, o si además es dueño de la
- * plataforma) → contraseña. Cada paso valida con su esquema Zod.
+ * Login en pasos: celular o correo → negocio (solo si tiene más de uno, o si además es del equipo
+ * de la plataforma) → contraseña. Cada paso valida con su esquema Zod.
  */
 export const useLoginFlow = () => {
-  const step = ref('email')
+  const step = ref('login')
   const selectedTenantId = ref(null)
-  const { validateEmail, isPending: lookingUp, tenants, isAdmin } = useValidateLoginEmail()
+  const { validateLogin, isPending: lookingUp, tenants, isAdmin } = useValidateLogin()
   const { login, isPending } = useLogin()
-  const emailForm = useZodForm(loginEmailSchema, () => ({ email: '' }))
+  const loginForm = useZodForm(loginIdentifierSchema, () => ({ login: '' }))
   const passwordForm = useZodForm(loginPasswordSchema, () => ({ password: '' }))
 
-  const email = computed({
-    get: () => emailForm.values.value.email,
-    set: (value) => { emailForm.values.value.email = value },
+  const identifier = computed({
+    get: () => loginForm.values.value.login,
+    set: (value) => { loginForm.values.value.login = value },
   })
   const password = computed({
     get: () => passwordForm.values.value.password,
@@ -30,8 +31,8 @@ export const useLoginFlow = () => {
     ...(isAdmin.value ? [CENTRAL_OPTION] : []),
   ])
 
-  const continueEmail = () => emailForm.submit((values) => {
-    validateEmail(values.email, {
+  const continueLogin = () => loginForm.submit((values) => {
+    validateLogin(values.login, {
       onSuccess: () => {
         if (tenantOptions.value.length > 1) {
           step.value = 'tenant'
@@ -49,31 +50,37 @@ export const useLoginFlow = () => {
   }
 
   const submitPassword = () => passwordForm.submit((values) => {
-    login({ email: emailForm.values.value.email, password: values.password, tenant_id: selectedTenantId.value })
+    login({ login: loginForm.values.value.login, password: values.password, tenant_id: selectedTenantId.value })
   })
 
   const submit = () => {
-    if (step.value === 'email') continueEmail()
+    if (step.value === 'login') continueLogin()
     else if (step.value === 'password') submitPassword()
   }
 
   const back = () => {
     passwordForm.reset()
-    step.value = step.value === 'password' && tenantOptions.value.length > 1 ? 'tenant' : 'email'
+    step.value = step.value === 'password' && tenantOptions.value.length > 1 ? 'tenant' : 'login'
   }
+
+  const identifierLabel = computed(() => {
+    const value = identifier.value.trim()
+    return value.includes('@') ? value : `+57 ${phone(digits(value).slice(-10))}`
+  })
 
   return {
     step,
     copy: computed(() => LOGIN_COPY[step.value]),
-    email,
+    identifier,
+    identifierLabel,
     password,
-    emailError: computed(() => emailForm.fieldError('email') || ''),
+    identifierError: computed(() => loginForm.fieldError('login') || ''),
     passwordError: computed(() => passwordForm.fieldError('password') || ''),
     tenantOptions,
     destination: computed(() => tenants.value.find((item) => item.id === selectedTenantId.value)?.name ?? CENTRAL_OPTION.title),
     lookingUp,
     isPending,
-    canGoBack: computed(() => step.value !== 'email'),
+    canGoBack: computed(() => step.value !== 'login'),
     chooseTenant,
     submit,
     back,

@@ -94,6 +94,7 @@ Un texto, ícono o color de estado vive en **un** archivo: `buttonPresets.js`, `
 - **Solo tokens.** `bg-card`, nunca `bg-white`; `text-danger`, nunca `text-red-600`. Vistas, layouts y componentes de módulo **no** pueden escribir un hex ni `dark:` (el guardián lo revisa). El tema oscuro sale solo porque cada token tiene su valor en `.dark`.
 - Superficies: `background` → `card` → `muted`. Plano: sin sombras en botones ni tarjetas; solo lo que flota lleva `shadow-pop`.
 - Marca: `primary` (esmeralda, la plata que entra), `accent` (oro: metas y cuota de hoy), `hero` (la bóveda). El oro no es un estado: "Atrasado" es `warning` y "En mora" es `danger`.
+- Colores de dominio: el color de una ruta de cobro es `route-{emerald|gold|blue|red|purple}` y el logo de un medio de pago, `pay-{cash|nequi|bancolombia|daviplata}` con su `-foreground`. Un QR siempre va sobre `qr-surface` (blanco también en tema oscuro, para que se pueda escanear). Un color nuevo de dominio se agrega como token, nunca como hex en la vista.
 - Estado siempre con palabra: `AppBadge`, `AppLoanStatus`, `AppStatusDot`.
 - Tipografía: Sora (`font-display`) para títulos y cifras; Plus Jakarta Sans para lo demás. Las dos van dentro del bundle (funcionan sin red en la app nativa). Escala: `text-display-*`, `text-heading-*`, `text-body`, `text-body-sm`, `text-caption`.
 - Cifras: pesos sin decimales con `money()` de `@/lib/format` o `AppMoney`; siempre `tabular-nums` y `whitespace-nowrap`.
@@ -236,6 +237,10 @@ Nombres revisados por el guardián: `App{Nombre}.vue` en `components/ui` y `layo
 Cada módulo exporta su array de rutas; el router raíz los une y agrega la 404.
 
 Sin sesión, la guarda manda a `/login?redirect=…`. Sin permiso, al inicio. El permiso de la ruta, el del menú y el del backend son el mismo string (`users-list`).
+
+Las pantallas que solo existen dentro de un negocio (configuración, medios de pago, rutas de cobro) llevan `meta.requiresTenant` en la ruta y `requiresTenant: true` en el menú. Sin negocio en la sesión (el super admin), la guarda manda al inicio y el menú no las muestra.
+
+Un módulo que importa composables de otro módulo cuyo barrel también lo importa a él (rutas y usuarios) lo hace desde la subcarpeta (`@/modules/users/composables/queries`) para no crear un ciclo entre barrels.
 
 ## 11. Checklist de una pantalla nueva
 
