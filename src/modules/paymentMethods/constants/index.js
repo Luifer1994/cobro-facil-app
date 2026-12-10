@@ -1,1 +1,1 @@
-export * from '@/modules/paymentMethods/constants/paymentMethodTypes'
+export * from '@/modules/paymentMethods/constants/paymentMethodList'

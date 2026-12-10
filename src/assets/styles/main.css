@@ -63,16 +63,7 @@
   --route-blue: #2563a8;
   --route-red: #b4442f;
   --route-purple: #6d4fa1;
-  /* logos de los medios de pago: colores de marca, iguales en claro y oscuro */
-  --pay-cash: #2f7d4f;
-  --pay-cash-foreground: #ffffff;
-  --pay-nequi: #200020;
-  --pay-nequi-foreground: #ff2d8c;
-  --pay-bancolombia: #fdda24;
-  --pay-bancolombia-foreground: #111111;
-  --pay-daviplata: #ed1c27;
-  --pay-daviplata-foreground: #ffffff;
-  /* fondo del QR: blanco también en oscuro para que lo lea la cámara */
+  /* fondo del QR y de los logos subidos: blanco también en oscuro para que lo lea la cámara */
   --qr-surface: #ffffff;
   /* mapa ilustrado (MapPreview) */
   --map-ground: #e9eee7;
@@ -227,14 +218,6 @@
   --color-route-blue: var(--route-blue);
   --color-route-red: var(--route-red);
   --color-route-purple: var(--route-purple);
-  --color-pay-cash: var(--pay-cash);
-  --color-pay-cash-foreground: var(--pay-cash-foreground);
-  --color-pay-nequi: var(--pay-nequi);
-  --color-pay-nequi-foreground: var(--pay-nequi-foreground);
-  --color-pay-bancolombia: var(--pay-bancolombia);
-  --color-pay-bancolombia-foreground: var(--pay-bancolombia-foreground);
-  --color-pay-daviplata: var(--pay-daviplata);
-  --color-pay-daviplata-foreground: var(--pay-daviplata-foreground);
   --color-qr-surface: var(--qr-surface);
   --color-map-ground: var(--map-ground);
 

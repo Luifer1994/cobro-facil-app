@@ -1,6 +1,6 @@
 import { createQueryKeys } from '@/lib/query'
 
-// ['payment-methods', 'list', filtros] · ['payment-methods', 'qr', id, versión].
+// ['payment-methods', 'list', filtros] · ['payment-methods', 'detail', id] · ['payment-methods', 'image', id, 'logo'|'qr', versión].
 export const paymentMethodKeys = createQueryKeys('payment-methods', (all) => ({
-  qr: (id, version) => [...all, 'qr', id, version],
+  image: (id, image, version) => [...all, 'image', id, image, version],
 }))

@@ -11,6 +11,8 @@ const model = defineModel({ type: String, default: '' });
 <template>
     <div class="relative min-w-0">
         <AppInput v-bind="$attrs" v-model="model" type="search" :icon="icons.search" enterkeyhint="search" :class="model && '!pr-10'" />
-        <AppButtonIconClose v-if="model" size="sm" variant="ghost" label="Limpiar búsqueda" :tooltip="false" class="!absolute right-1 top-1" @click="model = ''" />
+        <span v-if="model" class="absolute right-1 top-1">
+            <AppButtonIconClose size="sm" variant="ghost" label="Limpiar búsqueda" :tooltip="false" @click="model = ''" />
+        </span>
     </div>
 </template>
