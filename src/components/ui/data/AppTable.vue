@@ -17,6 +17,8 @@ const props = defineProps({
 const emit = defineEmits(['update:sort', 'page-change', 'row-click']);
 
 const sortOrder = computed(() => (props.sort?.order === 'asc' ? 1 : props.sort?.order === 'desc' ? -1 : 0));
+// Column de PrimeVue solo acepta texto en headerClass (un arreglo da aviso de tipo en consola).
+const headerClass = (col) => (col.hideMd ? 'hidden lg:table-cell text-caption font-semibold' : 'text-caption font-semibold');
 const onSort = (event) => emit('update:sort', { field: event.sortField, order: event.sortOrder === 1 ? 'asc' : 'desc' });
 </script>
 
@@ -42,7 +44,7 @@ const onSort = (event) => emit('update:sort', { field: event.sortField, order: e
                 :header="col.header"
                 :sortable="col.sortable"
                 :class="[col.hideMd && 'hidden lg:table-cell', col.align === 'right' && 'text-right']"
-                :header-class="[col.hideMd && 'hidden lg:table-cell', 'text-caption font-semibold']"
+                :header-class="headerClass(col)"
             >
                 <template #body="{ data }">
                     <slot :name="`cell-${col.field}`" :data="data">{{ data[col.field] }}</slot>
