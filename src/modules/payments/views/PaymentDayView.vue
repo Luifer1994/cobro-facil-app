@@ -10,12 +10,14 @@ import { PaymentDayItem } from '@/modules/payments/components'
 import { usePaymentDay } from '@/modules/payments/composables'
 
 const {
-  loading, refreshing, refresh, dateLabel, hero, noPayLabel, sortLabel, tabs, tab, search, pending, done, emptyPending, headerAction,
+  loading, refreshing, refresh, dateLabel, hero, noPayLabel, sortLabel, tabs, tab, search, pending, done, emptyPending, headerAction, listAction,
 } = usePaymentDay()
 </script>
 
 <template>
-  <AppPageHeader :eyebrow="dateLabel" title="Cobrar hoy" description="Lo vencido y la cuota de hoy de cada cliente de la ruta." :action="headerAction" />
+  <AppPageHeader :eyebrow="dateLabel" title="Cobrar hoy" description="Lo vencido y la cuota de hoy de cada cliente de la ruta." :action="headerAction">
+    <AppButton v-if="listAction" :label="listAction.label" variant="outline" :to="listAction.to" :icon="listAction.icon" collapse />
+  </AppPageHeader>
 
   <AppLoading v-if="loading" variant="cards" :rows="3" />
 
@@ -49,7 +51,7 @@ const {
           </li>
         </ul>
       </AppCard>
-      <AppButton v-if="headerAction" :label="headerAction.label" variant="ghost" :to="headerAction.to" :icon="headerAction.icon" class="self-start" />
+      <AppButton v-if="listAction" :label="listAction.label" variant="ghost" :to="listAction.to" :icon="listAction.icon" class="self-start" />
     </template>
   </div>
 </template>

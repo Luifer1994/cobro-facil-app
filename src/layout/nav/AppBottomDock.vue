@@ -19,9 +19,10 @@ const moreOpen = defineModel('moreOpen', { type: Boolean, default: false })
         :to="{ name: item.to }"
         :aria-label="item.label"
         :title="item.label"
+        :aria-current="item.active ? 'page' : undefined"
         class="-mt-[26px] grid size-[54px] flex-none place-items-center rounded-[20px] bg-primary text-primary-foreground shadow-[0_0_0_6px_var(--background)] transition active:scale-95"
       >
-        <span class="icon-[solar--add-square-linear] size-[26px]" aria-hidden="true" />
+        <span :class="[item.icon, 'size-[26px]']" aria-hidden="true" />
       </RouterLink>
 
       <button

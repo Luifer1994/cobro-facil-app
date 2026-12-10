@@ -1,6 +1,6 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { MENU } from '@/config/navigation'
+import { DOCK_ACTIONS, MENU } from '@/config/navigation'
 import { useAuthStore } from '@/modules/auth/store'
 import { useLogout } from '@/modules/auth/composables'
 import { useTheme } from '@/composables/ui'
@@ -14,7 +14,6 @@ const groupItems = (items) => items.reduce((groups, item) => {
 }, [])
 
 const DOCK_SLOTS = 4
-const FAB = { label: 'Nuevo crédito', icon: 'icon-[solar--add-circle-linear]', to: 'loans-create', permission: 'loans-create' }
 
 const initialsOf = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase()
 
@@ -33,18 +32,19 @@ export const useAppShell = () => {
   }))
   const groups = computed(() => groupItems(items.value))
 
-  // Dock del celular como en el diseño: dos accesos, el botón flotante (nuevo crédito) al centro, otro acceso y "Más"
-  // con todo el menú. Sin el botón flotante caben cinco. Si sobran ítems, el último lugar es "Más".
+  // Dock del celular como en el diseño: dos accesos, el botón flotante (la acción principal de DOCK_ACTIONS) al centro,
+  // otro acceso y "Más" con todo el menú. Sin el botón flotante caben cinco. Si sobran ítems, el último lugar es "Más".
   const isUnder = (item) => {
     const base = router.resolve({ name: item.to }).path
     return base === '/' ? route.path === '/' : route.path === base || route.path.startsWith(`${base}/`)
   }
-  const fab = computed(() => (auth.hasTenant && router.hasRoute(FAB.to) && validatePermissions(FAB.permission) ? FAB : null))
+  const fab = computed(() => (auth.hasTenant ? DOCK_ACTIONS.find((action) => router.hasRoute(action.to) && validatePermissions(action.permission)) ?? null : null))
+  const dockCandidates = computed(() => items.value.filter((item) => item.to !== fab.value?.to))
   const dockLinks = computed(() => {
     const slots = fab.value ? DOCK_SLOTS : DOCK_SLOTS + 1
-    return items.value.length > slots ? items.value.slice(0, slots - 1) : items.value
+    return dockCandidates.value.length > slots ? dockCandidates.value.slice(0, slots - 1) : dockCandidates.value
   })
-  const hasMore = computed(() => items.value.length > dockLinks.value.length)
+  const hasMore = computed(() => dockCandidates.value.length > dockLinks.value.length)
   const moreOpen = ref(false)
   watch(() => route.fullPath, () => { moreOpen.value = false })
   const moreActive = computed(() => hasMore.value && !dockLinks.value.some(isUnder) && items.value.some(isUnder))
@@ -54,7 +54,7 @@ export const useAppShell = () => {
     const all = [...links, ...tail]
     if (!fab.value) return all
     const middle = Math.min(2, all.length)
-    return [...all.slice(0, middle), { ...fab.value, kind: 'fab' }, ...all.slice(middle)]
+    return [...all.slice(0, middle), { ...fab.value, kind: 'fab', active: isUnder(fab.value) }, ...all.slice(middle)]
   })
   const moreMenu = computed(() => items.value.map((item) => ({ ...item, active: isUnder(item) })))
 

@@ -1,5 +1,5 @@
 // Navegación del panel. Un ítem se ve si su ruta existe y el usuario tiene el permiso (nunca por rol).
-// Íconos Solar (Linear). El dock del celular muestra los primeros visibles (3 con el botón flotante de nuevo crédito, 4 sin él) y "Más" con el resto; `group` arma los títulos de la barra de escritorio.
+// Íconos Solar (Linear). El dock del celular muestra los primeros visibles (3 con el botón flotante de DOCK_ACTIONS, 4 sin él) y "Más" con el resto; `group` arma los títulos de la barra de escritorio.
 // `requiresTenant`: solo dentro de un negocio · `centralOnly`: solo en el panel central.
 export const MENU = [
   { label: 'Inicio', icon: 'icon-[solar--widget-5-linear]', to: 'dashboard', permission: 'dashboard-view', group: 'General' },
@@ -13,4 +13,11 @@ export const MENU = [
   { label: 'Usuarios', icon: 'icon-[solar--shield-user-linear]', to: 'users-list', permission: 'users-list', group: 'Ajustes' },
   { label: 'Roles', icon: 'icon-[solar--shield-check-linear]', to: 'roles-list', permission: 'roles-list', group: 'Ajustes' },
   { label: 'Configuración', icon: 'icon-[solar--settings-linear]', to: 'settings', permission: 'settings-show', requiresTenant: true, group: 'Ajustes' },
+]
+
+// Botón flotante del dock: la primera acción que el usuario pueda hacer (por permiso, nunca por rol). Quien cobra ve
+// "Cobrar"; quien solo presta, "Nuevo crédito". Su destino no se repite como acceso del dock (sigue en "Más").
+export const DOCK_ACTIONS = [
+  { label: 'Cobrar', icon: 'icon-[solar--wallet-money-linear]', to: 'payments-day', permission: 'payments-create' },
+  { label: 'Nuevo crédito', icon: 'icon-[solar--add-square-linear]', to: 'loans-create', permission: 'loans-create' },
 ]

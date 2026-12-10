@@ -81,6 +81,7 @@ export const usePaymentDay = () => {
     emptyPending: computed(() => (search.value.trim()
       ? { title: 'Sin resultados', text: 'Nadie por cobrar con ese nombre.' }
       : { title: 'Nada por cobrar', text: (day.value?.done.length ? 'Ya visitaste a todos los de hoy.' : 'Hoy nadie de la ruta tiene cuota.') })),
-    headerAction: computed(() => (validatePermissions('payments-list') ? { label: 'Pagos de hoy', to: { name: 'payments-list' }, icon: 'icon-[solar--bill-list-linear]' } : null)),
+    headerAction: computed(() => (validatePermissions('loans-create') ? { label: 'Nuevo crédito', to: { name: 'loans-create' }, icon: 'icon-[solar--hand-money-linear]' } : null)),
+    listAction: computed(() => (validatePermissions('payments-list') ? { label: 'Pagos de hoy', to: { name: 'payments-list' }, icon: 'icon-[solar--bill-list-linear]' } : null)),
   }
 }

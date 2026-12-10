@@ -107,7 +107,7 @@ Los tokens están en `src/assets/styles/main.css` (mismos valores que `docs/desi
 
 | Ancho | Navegación | Listados |
 |---|---|---|
-| < 1024 px | `AppBottomDock`: píldora flotante con el botón de nuevo crédito al centro (si tiene `loans-create`) y "Más" con todo el menú | Tarjetas o lista + "cargar más" |
+| < 1024 px | `AppBottomDock`: píldora flotante con la acción principal al centro (`DOCK_ACTIONS`: "Cobrar" con `payments-create`, si no "Nuevo crédito" con `loans-create`) y "Más" con todo el menú | Tarjetas o lista + "cargar más" |
 | 1024–1279 px | `AppSideNav` en riel de 88 px | Tabla |
 | ≥ 1280 px | `AppSideNav` de 264 px con el negocio y grupos | Tabla paginada |
 
