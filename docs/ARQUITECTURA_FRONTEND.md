@@ -242,6 +242,12 @@ Las pantallas que solo existen dentro de un negocio (configuración, medios de p
 
 Un módulo que importa composables de otro módulo cuyo barrel también lo importa a él (rutas y usuarios) lo hace desde la subcarpeta (`@/modules/users/composables/queries`) para no crear un ciclo entre barrels.
 
+**Ruta activa.** Como la sede de Blyfast: `authStore` guarda `routes` (vienen en la sesión) y `activeRouteId`, y `http` manda `X-Route-ID` en cada petición del negocio. `CollectionRouteSwitcher` va en la barra superior y solo aparece con más de una ruta; al cambiar pide confirmación, vacía la caché de TanStack (`resetQueries`) y vuelve al inicio. Créditos y cobros son de la ruta activa. Los clientes no: son del negocio.
+
+**Cliente por cédula.** Para registrar un cliente o prestarle se empieza por la cédula: `useClientLookup` (busca y dice `found` o `missing`) + `ClientDocumentLookup` (campo y botón "Buscar"). Cada pantalla decide qué hacer en `onFound` y `onMissing`.
+
+**Festivos.** Los oficiales los da el API (`useGetHolidays`, año actual y siguiente) y quedan registrados en `lib/loan` con `setHolidays`. Sin señal, `festivos(año)` usa el cálculo local.
+
 ## 11. Checklist de una pantalla nueva
 
 1. Revisa en `docs/design-system` si la pantalla o el componente ya está diseñado (pantallas en `preview/pantallas.html`).

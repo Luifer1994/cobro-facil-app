@@ -4,6 +4,7 @@
 export const MENU = [
   { label: 'Inicio', icon: 'icon-[solar--widget-5-linear]', to: 'dashboard', permission: 'dashboard-view', group: 'General' },
   { label: 'Rutas', icon: 'icon-[solar--route-linear]', to: 'routes-list', permission: 'routes-list', requiresTenant: true, group: 'Cobro' },
+  { label: 'Clientes', icon: 'icon-[solar--users-group-rounded-linear]', to: 'clients-list', permission: 'clients-list', requiresTenant: true, group: 'Cobro' },
   { label: 'Negocios', icon: 'icon-[solar--shop-2-linear]', to: 'tenants-list', permission: 'tenants-list', centralOnly: true, group: 'Plataforma' },
   { label: 'Medios de pago', icon: 'icon-[solar--wallet-money-linear]', to: 'payment-methods-list', permission: 'payment-methods-list', requiresTenant: true, group: 'Ajustes' },
   { label: 'Usuarios', icon: 'icon-[solar--shield-user-linear]', to: 'users-list', permission: 'users-list', group: 'Ajustes' },

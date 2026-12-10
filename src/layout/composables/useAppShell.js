@@ -34,7 +34,7 @@ export const useAppShell = () => {
   const workspace = computed(() => ({
     name: auth.tenant?.name || 'Panel central',
     short: initialsOf(auth.tenant?.name || 'Cobro Fácil'),
-    kind: auth.hasTenant ? 'Negocio' : 'Plataforma',
+    kind: auth.hasTenant ? (auth.activeRoute ? `Ruta ${auth.activeRoute.name}` : 'Negocio') : 'Plataforma',
   }))
   const user = computed(() => ({ name: auth.user?.name || '', email: auth.user?.email || auth.user?.phone || '', role: auth.roles?.[0] || '' }))
   const userMenu = computed(() => [

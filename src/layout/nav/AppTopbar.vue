@@ -18,6 +18,7 @@ defineProps({
     <RouterLink v-else :to="{ name: home }" class="lg:hidden" aria-label="Cobro Fácil, inicio"><AppLogo size="sm" /></RouterLink>
     <p :class="['min-w-0 flex-1 truncate text-heading-sm', backTo ? 'block' : 'hidden lg:block']">{{ title }}</p>
     <div class="ml-auto flex shrink-0 items-center gap-2">
+      <slot name="context" />
       <AppThemeToggle />
       <AppUserMenu v-if="user.name" :name="user.name" :items="menu" />
     </div>

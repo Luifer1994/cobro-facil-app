@@ -1,5 +1,5 @@
 import { computed, nextTick, ref, watch } from 'vue'
-import { useGetSettings } from '@/modules/settings/composables/queries'
+import { useGetHolidays, useGetSettings } from '@/modules/settings/composables/queries'
 import { useUpdateSettings } from '@/modules/settings/composables/mutations'
 import { settingSchema } from '@/modules/settings/validations'
 import { FREQUENCY_OPTIONS, MAX_INTEREST_OPTIONS, OVERPAYMENT_OPTIONS, ROUNDING_OPTIONS } from '@/modules/settings/constants'
@@ -38,6 +38,7 @@ const toDate = (value) => {
 }
 const toTime = (date) => (date instanceof Date ? `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}` : '')
 
+// Usa `festivos`: los oficiales del API cuando ya llegaron, si no los calculados en el celular.
 const upcomingHolidays = (count = 3) => {
   const today = new Date()
   const result = []
@@ -54,6 +55,7 @@ const upcomingHolidays = (count = 3) => {
 /** Reglas del negocio: carga, edita en un solo formulario y guarda. Sin `settings-update` queda de solo lectura. */
 export const useSettingsForm = () => {
   const { settings, isLoading } = useGetSettings()
+  const { holidays: officialHolidays } = useGetHolidays()
   const { update, isPending, errors } = useUpdateSettings()
   const form = useZodForm(settingSchema, emptySettings)
   const newInterest = ref(null)
@@ -103,7 +105,8 @@ export const useSettingsForm = () => {
     showMonthlyRate: field('show_monthly_rate'),
     offDays: field('off_days'),
     skipHolidays: field('skip_holidays'),
-    holidays: upcomingHolidays(),
+    // Depende de la lista para recalcularse cuando llegan los oficiales.
+    holidays: computed(() => officialHolidays.value && upcomingHolidays()),
     frequencies: field('frequencies'),
     rounding: field('rounding'),
     overpaymentMode: field('overpayment_mode'),

@@ -1,0 +1,56 @@
+import { ref } from 'vue'
+import { useQueryClient } from '@tanstack/vue-query'
+import { clientKeys } from '@/modules/clients/cache'
+import { getClientByDocument } from '@/modules/clients/repositories'
+
+/**
+ * Primer paso para registrar un cliente o prestarle: se escribe la cédula y se busca.
+ * `status`: idle → found (trae `client`) | missing (no existe: hay que registrarlo).
+ * `onFound(client)` y `onMissing(cédula)` dejan que cada pantalla decida qué hacer.
+ */
+export const useClientLookup = ({ onFound, onMissing } = {}) => {
+  const queryClient = useQueryClient()
+  const documentNumber = ref('')
+  const searching = ref(false)
+  const status = ref('idle')
+  const client = ref(null)
+  const error = ref('')
+
+  const search = async () => {
+    error.value = ''
+    if (!/^\d{5,10}$/.test(documentNumber.value)) {
+      error.value = 'Escribe la cédula: solo números, entre 5 y 10.'
+      return
+    }
+    searching.value = true
+    try {
+      const found = await queryClient.fetchQuery({
+        queryKey: clientKeys.byDocument(documentNumber.value),
+        queryFn: () => getClientByDocument(documentNumber.value),
+        staleTime: 0,
+        retry: false,
+      })
+      client.value = found
+      status.value = 'found'
+      onFound?.(found)
+    } catch (failure) {
+      if (failure?.response?.status !== 404) {
+        error.value = 'No pudimos buscar. Revisa la conexión e intenta de nuevo.'
+        return
+      }
+      client.value = null
+      status.value = 'missing'
+      onMissing?.(documentNumber.value)
+    } finally {
+      searching.value = false
+    }
+  }
+
+  const reset = () => {
+    status.value = 'idle'
+    client.value = null
+    error.value = ''
+  }
+
+  return { documentNumber, searching, status, client, error, search, reset }
+}

@@ -13,10 +13,14 @@ export const useAuthStore = defineStore('auth', () => {
   const tenantId = ref(null)
   const permissions = ref([])
   const roles = ref([])
+  // Rutas en las que trabaja (todas con routes-all-access) y la activa, que viaja en X-Route-ID.
+  const routes = ref([])
+  const activeRouteId = ref(null)
 
   const isAuthenticated = computed(() => !!token.value)
   const hasTenant = computed(() => !!tenantId.value)
   const hasPermission = (permission) => permissions.value.includes(permission)
+  const activeRoute = computed(() => routes.value.find((route) => route.id === activeRouteId.value) ?? null)
 
   function applySession({ user: nextUser, token: nextToken, tenant: nextTenant = null }) {
     user.value = nextUser
@@ -25,6 +29,12 @@ export const useAuthStore = defineStore('auth', () => {
     tenantId.value = nextTenant?.id ?? nextUser?.tenant_id ?? null
     permissions.value = decode(nextUser?.permissions)
     roles.value = decode(nextUser?.roles)
+    routes.value = Array.isArray(nextUser?.routes) ? nextUser.routes : []
+    if (!routes.value.some((route) => route.id === activeRouteId.value)) activeRouteId.value = routes.value[0]?.id ?? null
+  }
+
+  function setActiveRoute(routeId) {
+    activeRouteId.value = routeId ?? null
   }
 
   function logout() {
@@ -34,7 +44,12 @@ export const useAuthStore = defineStore('auth', () => {
     tenantId.value = null
     permissions.value = []
     roles.value = []
+    routes.value = []
+    activeRouteId.value = null
   }
 
-  return { user, token, tenant, tenantId, permissions, roles, isAuthenticated, hasTenant, hasPermission, applySession, logout }
-}, { persist: { pick: ['user', 'token', 'tenant', 'tenantId', 'permissions', 'roles'] } })
+  return {
+    user, token, tenant, tenantId, permissions, roles, routes, activeRouteId,
+    isAuthenticated, hasTenant, hasPermission, activeRoute, applySession, setActiveRoute, logout,
+  }
+}, { persist: { pick: ['user', 'token', 'tenant', 'tenantId', 'permissions', 'roles', 'routes', 'activeRouteId'] } })

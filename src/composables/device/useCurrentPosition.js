@@ -3,15 +3,16 @@ import { onBeforeUnmount, onMounted, ref } from 'vue';
 /** Respaldo si el GPS no responde (centro del municipio del negocio; viene de la configuración). */
 export const FALLBACK_COORDS = { lat: 9.7914, lng: -74.7836 };
 
-// Posición del dispositivo (estado de cliente). En Capacitor se puede cambiar por
-// @capacitor/geolocation sin tocar a quien la consume.
-export const useCurrentPosition = ({ watch = false } = {}) => {
+// Posición del dispositivo (estado de cliente) con su precisión en metros. En Capacitor se puede cambiar por
+// @capacitor/geolocation sin tocar a quien la consume. `immediate: false` no pide el GPS hasta llamar `locate`.
+export const useCurrentPosition = ({ watch = false, immediate = true } = {}) => {
     const position = ref(null);
     const denied = ref(false);
     let watchId;
 
     const onSuccess = (result) => {
-        position.value = { lat: result.coords.latitude, lng: result.coords.longitude };
+        denied.value = false;
+        position.value = { lat: result.coords.latitude, lng: result.coords.longitude, accuracy: Math.round(result.coords.accuracy) };
     };
     const onError = () => {
         denied.value = true;
@@ -25,7 +26,7 @@ export const useCurrentPosition = ({ watch = false } = {}) => {
 
     onMounted(() => {
         if (watch && navigator.geolocation) watchId = navigator.geolocation.watchPosition(onSuccess, onError, { enableHighAccuracy: true });
-        else locate();
+        else if (immediate) locate();
     });
 
     onBeforeUnmount(() => {

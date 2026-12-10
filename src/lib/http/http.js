@@ -13,6 +13,7 @@ http.interceptors.request.use((config) => {
   const central = isCentralUrl(config.url ?? '')
   if (auth.tenantId && !central && !config.skipTenant) {
     config.headers['X-Tenant-ID'] = auth.tenantId
+    if (auth.activeRouteId) config.headers['X-Route-ID'] = auth.activeRouteId
     config.baseURL = tenantBase()
   }
   return config

@@ -7,6 +7,7 @@ import tenantRoutes from '@/modules/tenants/router'
 import settingRoutes from '@/modules/settings/router'
 import paymentMethodRoutes from '@/modules/paymentMethods/router'
 import collectionRouteRoutes from '@/modules/collectionRoutes/router'
+import clientRoutes from '@/modules/clients/router'
 import { useAuthStore } from '@/modules/auth/store'
 import { validatePermissions } from '@/plugins/permissions'
 
@@ -14,7 +15,7 @@ const notFound = { path: '/:pathMatch(.*)*', name: 'not-found', component: () =>
 
 const router = createRouter({
   history: createWebHistory(),
-  routes: [...authRoutes, ...dashboardRoutes, ...userRoutes, ...roleRoutes, ...tenantRoutes, ...settingRoutes, ...paymentMethodRoutes, ...collectionRouteRoutes, notFound],
+  routes: [...authRoutes, ...dashboardRoutes, ...userRoutes, ...roleRoutes, ...tenantRoutes, ...settingRoutes, ...paymentMethodRoutes, ...collectionRouteRoutes, ...clientRoutes, notFound],
   scrollBehavior: (_to, _from, saved) => saved ?? { top: 0 },
 })
 

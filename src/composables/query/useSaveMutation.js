@@ -6,7 +6,7 @@ import { useApiErrors, useApiSuccess } from '@/composables/api'
 /**
  * Crear o editar. Limpia los errores al empezar, deja en `errors` los del API por campo (422),
  * muestra el mensaje, invalida la caché del módulo (`invalidate`, p. ej. `userKeys.all`) y
- * vuelve a `redirectTo` si se indica.
+ * vuelve a `redirectTo` si se indica (una ruta, o `(variables) => ruta` si depende de lo guardado).
  */
 export const useSaveMutation = ({ mutationFn, invalidate, redirectTo }) => {
   const errors = ref({})
@@ -18,10 +18,10 @@ export const useSaveMutation = ({ mutationFn, invalidate, redirectTo }) => {
   const { mutate, isPending } = useMutation({
     mutationFn,
     onMutate: () => { errors.value = {} },
-    onSuccess: (envelope) => {
+    onSuccess: (envelope, variables) => {
       handleApiSuccess(envelope)
       if (invalidate) queryClient.invalidateQueries({ queryKey: invalidate })
-      if (redirectTo) router.push(redirectTo)
+      if (redirectTo) router.push(typeof redirectTo === 'function' ? redirectTo(variables) : redirectTo)
     },
     onError: handleApiError,
   })

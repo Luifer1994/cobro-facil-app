@@ -17,8 +17,12 @@ function easter(y) {
 }
 const nextMonday = d => { const w = d.getDay(); return w === 1 ? d : addDays(d, (8 - w) % 7); };
 const cache = {};
-/** Festivos de Colombia del año: Map 'YYYY-MM-DD' → nombre */
+const official = {};
+/** Guarda los festivos oficiales de un año (los trae el API de una fuente pública): [{ date: 'YYYY-MM-DD', name }]. */
+function setHolidays(y, list) { official[y] = new Map(list.map(h => [h.date, h.name])); }
+/** Festivos de Colombia del año: Map 'YYYY-MM-DD' → nombre. Los oficiales si ya llegaron; si no (sin señal), el cálculo local. */
 function festivos(y) {
+  if (official[y]) return official[y];
   if (cache[y]) return cache[y];
   const E = easter(y), M = new Map();
   const fix = (m, d, n) => M.set(key(new Date(y, m - 1, d)), n);
@@ -100,4 +104,4 @@ function apply(cuotas, monto, hoy) {
 
 const ESTADO = { 'al-dia': ['Al día', 'ok'], atrasado: ['Atrasado', 'late'], mora: ['En mora', 'mora'], pagado: ['Pagado', 'brand'] };
 
-export { festivos, holidayName, isWorkday, nextWorkday, schedule, status, apply, key as dateKey, parse as parseDate, addDays, FREQ, ESTADO };
+export { festivos, setHolidays, holidayName, isWorkday, nextWorkday, schedule, status, apply, key as dateKey, parse as parseDate, addDays, FREQ, ESTADO };
