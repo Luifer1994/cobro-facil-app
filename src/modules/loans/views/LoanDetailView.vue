@@ -11,7 +11,7 @@ import { useLoanDetail } from '@/modules/loans/composables'
 
 const {
   loading, notFound, loan, eyebrow, hero, installments, today, conditions, timeline, clientTo, renewedFromTo, renewalTo,
-  canRenew, renewTo, canCollect, collectTo, canReview, approveLoan, approving, rejectOpen, rejectReason, rejectError, openReject, closeReject, submitReject, rejecting,
+  canRenew, renewTo, canCollect, collectTo, canReview, reviewOffline, syncNote, approveLoan, approving, rejectOpen, rejectReason, rejectError, openReject, closeReject, submitReject, rejecting,
 } = useLoanDetail()
 </script>
 
@@ -24,11 +24,14 @@ const {
     <AppPageHeader :eyebrow="eyebrow" :title="loan.client?.name ?? loan.code">
       <AppButtonRenew v-if="canRenew" :to="renewTo" variant="outline" />
       <AppButtonCollect v-if="canCollect" :to="collectTo" />
-      <template v-if="canReview">
+      <template v-if="canReview && !reviewOffline">
         <AppButtonReject @click="openReject" />
         <AppButtonApprove :loading="approving" @click="approveLoan" />
       </template>
     </AppPageHeader>
+
+    <AppAlert v-if="syncNote" :tone="loan._sync === 'review' ? 'danger' : 'warning'" :title="loan._sync === 'review' ? 'Para revisar' : 'Sin subir'" class="mt-4">{{ syncNote }}</AppAlert>
+    <AppAlert v-if="canReview && reviewOffline" tone="info" title="Aprobar necesita señal" class="mt-4">Se decide con lo último del servidor: conéctate para aprobar o rechazar.</AppAlert>
 
     <AppAlert v-if="loan.status === 'pending'" tone="warning" title="Por aprobar" class="mt-4">
       Pasa el tope por préstamo de quien lo pidió. No entregues el dinero hasta que lo aprueben.

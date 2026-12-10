@@ -1,5 +1,6 @@
 import { openCommands } from '@/sync/outbox'
 import { overlay, previewsFor } from '@/sync/projection'
+import { localPage, matchesSearch } from '@/lib/query'
 
 /**
  * Clientes de la copia local con lo pendiente encima (creados o editados sin señal). Es el "repository" local del
@@ -29,4 +30,24 @@ export async function findClientByDocument(db, documentNumber) {
   const [base, commands] = await Promise.all([db.clients.where('document_number').equals(digits).first(), openCommands(db)])
   const pending = previewsFor(commands, 'clients').find((client) => client.document_number === digits)
   return pending ?? base ?? null
+}
+
+/** Clientes por páginas como GET clients/get-all (búsqueda por nombre, cédula o celular; `blocked` 1/0). */
+export async function readClientPage(db, { search = '', blocked = null, page = 1, limit = 10 } = {}) {
+  const rows = (await readClients(db))
+    .filter((client) => blocked === null || blocked === undefined || blocked === '' || Boolean(Number(blocked)) === Boolean(client.is_blocked))
+    .filter((client) => matchesSearch(search, client.name, client.document_number, client.phone))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name)))
+  return localPage(rows, { page, limit })
+}
+
+/**
+ * Busca por cédula: primero en el celular (también los registrados sin señal); si no está y hay `remote`, pregunta al
+ * API. Lanza { response: { status: 404 } } si no existe en ninguno, como el API.
+ */
+export async function lookupClientByDocument(db, documentNumber, remote = null) {
+  const local = await findClientByDocument(db, documentNumber)
+  if (local) return local
+  if (remote) return remote(documentNumber)
+  throw Object.assign(new Error('No hay un cliente con esa cédula.'), { response: { status: 404 } })
 }

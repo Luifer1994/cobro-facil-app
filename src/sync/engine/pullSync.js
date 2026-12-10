@@ -31,6 +31,7 @@ export async function pullChanges(db, { routeId, onProgress = () => {} }) {
   let cursor = await getMeta(db, 'cursor', 0)
   let resets = 0
   let page = 0
+  let rows = 0
   for (;;) {
     const data = await pullPage({ cursor, limit: PULL_LIMIT, routeId })
     if (data.reset && cursor !== 0 && resets < 1) {
@@ -49,8 +50,10 @@ export async function pullChanges(db, { routeId, onProgress = () => {} }) {
     if (data.changes?.holidays?.length) await loadHolidays(db)
     cursor = data.cursor
     page += 1
+    rows += Object.values(data.changes ?? {}).reduce((sum, list) => sum + (list?.length ?? 0), 0) + (data.deletions?.length ?? 0)
     onProgress({ page, hasMore: !!data.has_more, firstSync: !(await getMeta(db, 'bootstrapped', false)) })
     if (!data.has_more) break
   }
   await setMeta(db, 'bootstrapped', true)
+  return { rows }
 }

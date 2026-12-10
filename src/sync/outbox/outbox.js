@@ -14,6 +14,9 @@ export const COMMAND_STATUS = { pending: 'pending', rejected: 'rejected', blocke
 
 const OPEN = [COMMAND_STATUS.pending, COMMAND_STATUS.rejected, COMMAND_STATUS.blocked]
 
+/** Copia plana: lo que llega de un formulario trae proxies de Vue que IndexedDB no puede guardar (DataCloneError). */
+const plain = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)))
+
 const listeners = new Set()
 
 /** El motor escucha para subir apenas se guarda algo. */
@@ -35,7 +38,7 @@ export async function enqueue(db, { type, entityId, payload, files = {}, depends
     id,
     type,
     entity_id: entityId,
-    payload,
+    payload: plain(payload),
     files: fileRows.map(({ id: fileId, field }) => ({ id: fileId, field })),
     recorded_at: recordedAt ?? new Date().toISOString(),
     depends_on: [...new Set(dependsOn.filter(Boolean))],
@@ -43,7 +46,7 @@ export async function enqueue(db, { type, entityId, payload, files = {}, depends
     attempts: 0,
     error: null,
     code: null,
-    preview,
+    preview: plain(preview),
     label,
     route_id: routeId,
     user_id: userId,

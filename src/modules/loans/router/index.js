@@ -2,7 +2,7 @@ export default [
   {
     path: '/loans',
     component: () => import('@/layout/shells/AppLayout.vue'),
-    meta: { requiresAuth: true, requiresTenant: true, title: 'Créditos' },
+    meta: { requiresAuth: true, requiresTenant: true, offline: true, title: 'Créditos' },
     children: [
       { path: '', name: 'loans-list', component: () => import('@/modules/loans/views/LoanListView.vue'), meta: { title: 'Créditos', permission: 'loans-list' } },
       { path: 'create', name: 'loans-create', component: () => import('@/modules/loans/views/LoanFormView.vue'), meta: { title: 'Nuevo crédito', permission: 'loans-create', back: { name: 'loans-list' } } },

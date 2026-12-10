@@ -8,6 +8,7 @@ import { useConfirmDialog } from '@/composables/feedback'
 import { money, shortDate } from '@/lib/format'
 import { dateKey, parseDate } from '@/lib/loan'
 import { validatePermissions } from '@/plugins/permissions'
+import { isOnline } from '@/sync/network'
 
 const dateLabel = (key) => parseDate(key).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')
 
@@ -106,6 +107,10 @@ export const useLoanDetail = () => {
     canCollect: computed(() => loan.value?.status === 'active' && validatePermissions('payments-create')),
     collectTo: computed(() => ({ name: 'payments-collect', params: { loanId: id.value } })),
     canReview: computed(() => loan.value?.status === 'pending' && validatePermissions('loans-approve')),
+    // Aprobar y rechazar deciden sobre plata con el estado más fresco del servidor: solo con señal.
+    reviewOffline: computed(() => !isOnline.value),
+    // Hecho sin señal: aún no tiene número y sube solo.
+    syncNote: computed(() => (loan.value?._sync === 'pending' ? 'Guardado en el celular: sube solo y el número CR-… llega al sincronizar.' : loan.value?._sync === 'review' ? `El servidor no lo aceptó: ${loan.value._error ?? 'revísalo en Sincronización.'}` : '')),
     approveLoan,
     approving,
     rejectOpen,

@@ -2,9 +2,13 @@ import { ref } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { clientKeys } from '@/modules/clients/cache'
 import { getClientByDocument } from '@/modules/clients/repositories'
+import { lookupClientByDocument } from '@/modules/clients/local'
+import { requireDb } from '@/sync/db'
+import { isOnline } from '@/sync/network'
 
 /**
- * Primer paso para registrar un cliente o prestarle: se escribe la cédula y se busca.
+ * Primer paso para registrar un cliente o prestarle: se escribe la cédula y se busca (primero en el celular: también
+ * sin señal; si no está y hay conexión, en el API).
  * `status`: idle → found (trae `client`) | missing (no existe: hay que registrarlo).
  * `onFound(client)` y `onMissing(cédula)` dejan que cada pantalla decida qué hacer.
  */
@@ -26,7 +30,7 @@ export const useClientLookup = ({ onFound, onMissing } = {}) => {
     try {
       const found = await queryClient.fetchQuery({
         queryKey: clientKeys.byDocument(documentNumber.value),
-        queryFn: () => getClientByDocument(documentNumber.value),
+        queryFn: () => lookupClientByDocument(requireDb(), documentNumber.value, isOnline.value ? getClientByDocument : null),
         staleTime: 0,
         retry: false,
       })

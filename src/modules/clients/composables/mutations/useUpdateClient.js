@@ -1,12 +1,12 @@
 import { useSaveMutation } from '@/composables/query'
-import { clientKeys } from '@/modules/clients/cache'
-import { updateClient } from '@/modules/clients/repositories'
+import { useLocalSession } from '@/sync/composables'
+import { saveClient } from '@/modules/clients/commands'
 
-/** `update({ id, ...datos })`. Al guardar vuelve a la ficha del cliente. */
+/** `update({ id, ...datos })`: se guarda en el celular y sube solo. Al guardar vuelve a la ficha del cliente. */
 export const useUpdateClient = () => {
+  const { db, session } = useLocalSession()
   const { mutate, isPending, errors } = useSaveMutation({
-    mutationFn: updateClient,
-    invalidate: clientKeys.all,
+    mutationFn: (data) => saveClient(db(), data, session()),
     redirectTo: ({ id }) => ({ name: 'clients-show', params: { id } }),
   })
   return { update: mutate, isPending, errors }

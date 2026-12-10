@@ -1,0 +1,64 @@
+import { COMMAND, CommandError, commandsFor, enqueue } from '@/sync/outbox'
+import { compressImage } from '@/sync/files'
+import { findClientByDocument, readClient } from '@/modules/clients/local'
+
+/** Las fotos que puede llevar un cliente (Client::PHOTOS del API). */
+export const CLIENT_PHOTO_FIELDS = ['photo', 'document_photo', 'house_photo', 'business_photo']
+
+const TEXT_FIELDS = ['document_number', 'name', 'phone', 'occupation', 'address', 'neighborhood', 'reference_name', 'reference_phone']
+
+const clean = (value) => {
+  if (value === undefined || value === null) return null
+  const text = String(value).trim()
+  return text === '' ? null : text
+}
+
+/**
+ * Registrar (sin `id` en la base) o editar un cliente, con o sin señal. Revisa lo básico contra el celular (cédula de
+ * 5 a 10 números y que no sea de otro cliente) y sube con sus fotos; el servidor vuelve a validar.
+ * `input`: lo de useClientDataForm (campos, fotos como File, `remove_<foto>` al editar). Devuelve { message, data }.
+ */
+export async function saveClient(db, { id, ...input }, session) {
+  const existing = await readClient(db, id)
+  const documentNumber = String(input.document_number ?? '').replace(/\D/g, '')
+  if (!/^\d{5,10}$/.test(documentNumber)) throw new CommandError('La cédula lleva solo números (entre 5 y 10).', { document_number: ['La cédula lleva solo números (entre 5 y 10).'] })
+  if (!clean(input.name)) throw new CommandError('Escribe el nombre del cliente.', { name: ['Escribe el nombre del cliente.'] })
+  const owner = await findClientByDocument(db, documentNumber)
+  if (owner && owner.id !== id) throw new CommandError('Ya hay un cliente con esa cédula.', { document_number: ['Ya hay un cliente con esa cédula.'] })
+
+  const files = {}
+  for (const field of CLIENT_PHOTO_FIELDS) {
+    if (input[field] instanceof Blob) files[field] = await compressImage(input[field])
+  }
+  const hasLocation = input.latitude !== '' && input.latitude !== null && input.latitude !== undefined
+  const payload = {
+    ...Object.fromEntries(TEXT_FIELDS.map((field) => [field, clean(input[field])])),
+    document_number: documentNumber,
+    latitude: hasLocation ? Number(input.latitude) : null,
+    longitude: hasLocation ? Number(input.longitude) : null,
+    location_accuracy: hasLocation && input.location_accuracy !== '' ? Math.round(Number(input.location_accuracy)) || null : null,
+    ...('is_blocked' in input ? { is_blocked: !!input.is_blocked } : {}),
+    ...(existing ? Object.fromEntries(CLIENT_PHOTO_FIELDS.filter((field) => input[`remove_${field}`]).map((field) => [`remove_${field}`, true])) : {}),
+  }
+  const record = {
+    ...(existing ?? { is_blocked: false, created_at: new Date().toISOString(), created_by: session.userName, created_by_id: session.userId }),
+    ...payload,
+    id,
+    ...Object.fromEntries(CLIENT_PHOTO_FIELDS.filter((field) => payload[`remove_${field}`]).map((field) => [`${field}_url`, null])),
+    pending_photos: Object.keys(files),
+  }
+  for (const field of CLIENT_PHOTO_FIELDS) delete record[`remove_${field}`]
+
+  await enqueue(db, {
+    type: existing ? COMMAND.clientUpdate : COMMAND.clientCreate,
+    entityId: id,
+    payload,
+    files,
+    dependsOn: existing ? await commandsFor(db, [id]) : [],
+    preview: { clients: [record] },
+    label: record.name,
+    routeId: session.routeId,
+    userId: session.userId,
+  })
+  return { message: existing ? 'Cliente actualizado.' : `${record.name} quedó registrado.`, data: record }
+}

@@ -2,7 +2,7 @@ export default [
   {
     path: '/clients',
     component: () => import('@/layout/shells/AppLayout.vue'),
-    meta: { requiresAuth: true, requiresTenant: true, title: 'Clientes' },
+    meta: { requiresAuth: true, requiresTenant: true, offline: true, title: 'Clientes' },
     children: [
       { path: '', name: 'clients-list', component: () => import('@/modules/clients/views/ClientListView.vue'), meta: { title: 'Clientes', permission: 'clients-list' } },
       { path: 'create', name: 'clients-create', component: () => import('@/modules/clients/views/ClientFormView.vue'), meta: { title: 'Nuevo cliente', permission: 'clients-create', back: { name: 'clients-list' } } },

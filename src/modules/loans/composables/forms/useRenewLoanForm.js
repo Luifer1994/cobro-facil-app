@@ -29,7 +29,7 @@ export const useRenewLoanForm = () => {
   const id = computed(() => String(route.params.id))
   const { loan, isLoading } = useGetLoanById(id)
   const { context, isLoading: loadingContext } = useGetLoanContext()
-  const { renew, isPending, errors } = useRenewLoan()
+  const { renew, isPending, errors } = useRenewLoan(context)
   const form = useZodForm(loanTermsSchema, emptyTerms)
 
   const balance = computed(() => loan.value?.balance ?? 0)

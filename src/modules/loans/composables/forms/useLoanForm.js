@@ -37,7 +37,7 @@ export const useLoanForm = () => {
   const route = useRoute()
   const { goBack } = useBackNavigation()
   const { context, isLoading } = useGetLoanContext()
-  const { create, isPending, errors } = useCreateLoan()
+  const { create, isPending, errors } = useCreateLoan(context)
   const form = useZodForm(loanSchema, emptyLoan)
   const client = ref(null)
 

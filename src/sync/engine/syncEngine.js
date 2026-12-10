@@ -27,6 +27,14 @@ export const syncState = reactive({
   ready: false,
 })
 
+const syncedListeners = new Set()
+
+/** Avisa cuando una sincronización trajo o subió algo (para refrescar lo que se ve del API). */
+export const onSynced = (callback) => {
+  syncedListeners.add(callback)
+  return () => syncedListeners.delete(callback)
+}
+
 /** Hooks extra del ciclo (p. ej. subir posiciones GPS) que se registran desde otros módulos. */
 const extraTasks = new Set()
 export const addSyncTask = (task) => {
@@ -69,18 +77,20 @@ async function cycle({ pull }) {
       markReachable()
     }
     syncState.phase = 'pushing'
-    const { stalled } = await pushOutbox(db)
+    const { stalled, sent } = await pushOutbox(db)
     for (const task of extraTasks) await task(session)
+    let pulled = 0
     if (pull) {
       syncState.phase = 'pulling'
-      await pullChanges(db, {
+      ;({ rows: pulled } = await pullChanges(db, {
         routeId,
         onProgress: (progress) => {
           syncState.progress = progress.firstSync ? progress : null
           syncState.bootstrapping = progress.firstSync && progress.hasMore
         },
-      })
+      }))
     }
+    if (sent || pulled) syncedListeners.forEach((callback) => callback({ sent, pulled }))
     markReachable()
     syncState.ready = true
     syncState.lastSyncAt = new Date().toISOString()

@@ -2,6 +2,9 @@ import { ref, toValue, watch } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { clientKeys } from '@/modules/clients/cache'
 import { getClientByDocument } from '@/modules/clients/repositories'
+import { lookupClientByDocument } from '@/modules/clients/local'
+import { requireDb } from '@/sync/db'
+import { isOnline } from '@/sync/network'
 import { debounce } from '@/lib/utils'
 
 /**
@@ -23,7 +26,7 @@ export const useClientDocumentCheck = (documentNumber, { ignoreId } = {}) => {
     try {
       const found = await queryClient.fetchQuery({
         queryKey: clientKeys.byDocument(value),
-        queryFn: () => getClientByDocument(value),
+        queryFn: () => lookupClientByDocument(requireDb(), value, isOnline.value ? getClientByDocument : null),
         staleTime: 0,
         retry: false,
       })

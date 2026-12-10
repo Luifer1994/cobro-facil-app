@@ -1,6 +1,7 @@
 import { COMMAND, openCommands } from '@/sync/outbox'
 import { overlay, pendingOf, previewsFor } from '@/sync/projection'
 import { applyAllocations, loanStatusOn } from '@/lib/loan'
+import { localPage, matchesSearch } from '@/lib/query'
 
 /** La palabra del estado (las claves de loanStatus.js), igual que LoanResource. */
 const STATE = { pending: 'por-aprobar', rejected: 'rechazado', renewed: 'renovado', paid: 'pagado' }
@@ -39,4 +40,60 @@ export async function readLoan(db, id, { today, overdueAfter }) {
   if (!loan) return null
   const payments = previewsFor(pendingOf(commands, COMMAND.paymentCreate), 'payments').filter((payment) => payment.loan_id === id)
   return projectLoan(loan, payments, today, overdueAfter)
+}
+
+/** Igual que LoanRepository::getAll: "Activos" incluye atrasados y en mora. */
+const FILTER = {
+  all: () => true,
+  active: (loan) => loan.status === 'active',
+  late: (loan) => loan.status === 'active' && loan.state === 'atrasado',
+  mora: (loan) => loan.status === 'active' && loan.state === 'mora',
+  pending: (loan) => loan.status === 'pending',
+  paid: (loan) => loan.status === 'paid',
+  renewed: (loan) => loan.status === 'renewed',
+  rejected: (loan) => loan.status === 'rejected',
+}
+
+/** Créditos de la ruta por páginas como GET loans/get-all (los nuevos sin número primero, luego por número). */
+export async function readLoanPage(db, { search = '', filter = 'active', page = 1, limit = 10, today, overdueAfter }) {
+  const rows = (await readLoans(db, { today, overdueAfter }))
+    .filter(FILTER[filter] ?? FILTER.all)
+    .filter((loan) => matchesSearch(search, loan.code, loan.client?.name, loan.client?.document_number, loan.client?.phone))
+    .sort((a, b) => (b.number ?? Infinity) - (a.number ?? Infinity))
+  return localPage(rows, { page, limit })
+}
+
+/** Cifras de la cartera como GET loans/summary. */
+export async function readLoanSummary(db, { today, overdueAfter }) {
+  const loans = await readLoans(db, { today, overdueAfter })
+  const active = loans.filter((loan) => loan.status === 'active')
+  const delivered = loans.filter((loan) => ['active', 'paid', 'renewed'].includes(loan.status))
+  const byName = new Map()
+  for (const loan of delivered) {
+    for (const charge of loan.charges ?? []) {
+      const row = byName.get(charge.name) ?? { name: charge.name, amount: 0, loans: 0 }
+      row.amount += charge.amount
+      row.loans += 1
+      byName.set(charge.name, row)
+    }
+  }
+  return {
+    lent: active.reduce((sum, loan) => sum + loan.amount, 0),
+    outstanding: active.reduce((sum, loan) => sum + loan.balance, 0),
+    overdue: active.reduce((sum, loan) => sum + loan.overdue, 0),
+    active: active.length,
+    pending: loans.filter((loan) => loan.status === 'pending').length,
+    charges: delivered.reduce((sum, loan) => sum + (loan.charges_total ?? 0), 0),
+    charges_by_name: [...byName.values()].sort((a, b) => a.name.localeCompare(b.name)),
+  }
+}
+
+/** Créditos de un cliente en la ruta (los de otras rutas solo llegan del API). */
+export async function readLoansByClient(db, clientId, { today, overdueAfter }) {
+  return (await readLoans(db, { today, overdueAfter })).filter((loan) => loan.client_id === clientId).sort((a, b) => (b.number ?? Infinity) - (a.number ?? Infinity))
+}
+
+/** Lo que hay en la calle en la ruta (para el tope de cartera sin señal). */
+export async function readPortfolio(db, { today, overdueAfter }) {
+  return (await readLoans(db, { today, overdueAfter })).filter((loan) => loan.status === 'active').reduce((sum, loan) => sum + loan.balance, 0)
 }
