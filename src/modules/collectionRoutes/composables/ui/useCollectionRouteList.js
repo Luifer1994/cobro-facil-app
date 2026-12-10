@@ -7,6 +7,8 @@ import { validatePermissions } from '@/plugins/permissions'
 
 const colorDot = (key) => (ROUTE_COLORS.find((color) => color.value === key) ?? ROUTE_COLORS[0]).dot
 
+const capLabel = (value) => (value ? money(value) : 'Sin tope')
+
 const collectorsLabel = (collectors = []) => {
   if (!collectors.length) return 'Sin cobrador'
   if (collectors.length === 1) return collectors[0].name
@@ -24,7 +26,8 @@ export const useCollectionRouteList = () => {
     ...route,
     dot: colorDot(route.color),
     collectorsLabel: collectorsLabel(route.collectors),
-    goalLabel: money(route.daily_goal),
+    maxLoanLabel: capLabel(route.max_loan_amount),
+    maxPortfolioLabel: capLabel(route.max_portfolio),
     status: route.is_active ? ROUTE_STATUS.active : ROUTE_STATUS.inactive,
     editTo: { name: 'routes-edit', params: { id: route.id } },
   })))

@@ -12,7 +12,8 @@ export const ROUTE_COLORS = [
 export const ROUTE_COLUMNS = [
   { field: 'name', header: 'Ruta' },
   { field: 'collectorsLabel', header: 'Cobradores' },
-  { field: 'goalLabel', header: 'Meta diaria' },
+  { field: 'maxLoanLabel', header: 'Tope por crédito', hideMd: true },
+  { field: 'maxPortfolioLabel', header: 'Tope en la calle' },
   { field: 'status', header: 'Estado' },
   { field: 'actions', header: '', align: 'right' },
 ]

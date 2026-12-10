@@ -8,7 +8,7 @@ import { collectionRouteSchema } from '@/modules/collectionRoutes/validations'
 import { useZodForm } from '@/lib/validation'
 import { useBackNavigation } from '@/composables/navigation'
 
-const emptyRoute = () => ({ name: '', color: 'emerald', daily_goal: null, loan_limit: null, is_active: true, user_ids: [] })
+const emptyRoute = () => ({ name: '', color: 'emerald', max_loan_amount: null, max_portfolio: null, is_active: true, user_ids: [] })
 
 /** Crear y editar una ruta de cobro (la ruta del navegador trae `id` al editar): color, meta, tope y cobradores. */
 export const useCollectionRouteForm = () => {
@@ -27,8 +27,8 @@ export const useCollectionRouteForm = () => {
     form.reset({
       name: value.name,
       color: value.color,
-      daily_goal: value.daily_goal,
-      loan_limit: value.loan_limit,
+      max_loan_amount: value.max_loan_amount,
+      max_portfolio: value.max_portfolio,
       is_active: value.is_active,
       user_ids: (value.collectors ?? []).map((user) => user.id),
     })
@@ -48,12 +48,12 @@ export const useCollectionRouteForm = () => {
   return {
     loading: computed(() => editing.value && isLoading.value),
     title: computed(() => (editing.value ? 'Editar ruta' : 'Nueva ruta')),
-    description: computed(() => (editing.value ? 'Cambia su meta, sus cobradores o desactívala.' : 'Un grupo de clientes por zona que recorre uno o más cobradores.')),
+    description: computed(() => (editing.value ? 'Cambia sus topes, sus cobradores o desactívala.' : 'Un grupo de clientes por zona que recorre uno o más cobradores.')),
     submitLabel: computed(() => (editing.value ? 'Guardar cambios' : 'Crear ruta')),
     name: field('name'),
     color: field('color'),
-    dailyGoal: field('daily_goal'),
-    loanLimit: field('loan_limit'),
+    maxLoanAmount: field('max_loan_amount'),
+    maxPortfolio: field('max_portfolio'),
     isActive: field('is_active'),
     userIds: field('user_ids'),
     colorOptions: ROUTE_COLORS,

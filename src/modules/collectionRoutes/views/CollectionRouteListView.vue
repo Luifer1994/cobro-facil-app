@@ -13,7 +13,7 @@ const {
 </script>
 
 <template>
-  <AppPageHeader eyebrow="Cobro" title="Rutas" description="Zonas de cobro, su meta del día y quién las recorre." :action="headerAction" />
+  <AppPageHeader eyebrow="Cobro" title="Rutas" description="Zonas de cobro, cuánto se puede prestar en cada una y quién las recorre." :action="headerAction" />
 
   <AppDataView
     v-model:layout="layout"
@@ -55,7 +55,7 @@ const {
         <AppButtonIconEdit v-if="canUpdate" :to="item.editTo" size="sm" />
       </div>
       <div class="mt-3 flex items-center justify-between gap-3">
-        <span class="text-body-sm text-muted-foreground">Meta {{ item.goalLabel }}</span>
+        <span class="text-body-sm text-muted-foreground">En la calle: {{ item.maxPortfolioLabel }}</span>
         <AppBadge :label="item.status.label" :tone="item.status.tone" dot />
       </div>
     </template>

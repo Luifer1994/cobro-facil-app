@@ -8,7 +8,7 @@ import { CollectionRouteColorPicker } from '@/modules/collectionRoutes/component
 import { useCollectionRouteForm } from '@/modules/collectionRoutes/composables'
 
 const {
-  loading, title, description, submitLabel, name, color, dailyGoal, loanLimit, isActive, userIds,
+  loading, title, description, submitLabel, name, color, maxLoanAmount, maxPortfolio, isActive, userIds,
   colorOptions, collectorOptions, error, saving, save, cancel,
 } = useCollectionRouteForm()
 </script>
@@ -20,25 +20,30 @@ const {
 
   <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="save">
     <div class="grid gap-4 xl:grid-cols-2">
-      <AppCard title="Ruta" subtitle="Cómo se llama, su color en el mapa y cuánto debe cobrar al día.">
-        <div class="flex flex-col gap-4">
-          <AppField label="Nombre" name="route-name" required :error="error('name')">
-            <AppInput id="route-name" v-model="name" icon="icon-[solar--route-linear]" placeholder="Centro" />
-          </AppField>
-          <AppField label="Color" name="route-color" required :error="error('color')">
-            <CollectionRouteColorPicker v-model="color" :options="colorOptions" />
-          </AppField>
-          <div class="grid gap-4 sm:grid-cols-2">
-            <AppField label="Meta diaria" name="route-goal" required :error="error('daily_goal')">
-              <AppInputMoney id="route-goal" v-model="dailyGoal" />
+      <div class="flex flex-col gap-4">
+        <AppCard title="Ruta" subtitle="Cómo se llama y su color en el mapa.">
+          <div class="flex flex-col gap-4">
+            <AppField label="Nombre" name="route-name" required :error="error('name')">
+              <AppInput id="route-name" v-model="name" icon="icon-[solar--route-linear]" placeholder="Centro" />
             </AppField>
-            <AppField label="Tope de préstamos" name="route-limit" hint="Total prestado en la calle. Vacío = sin tope." :error="error('loan_limit')">
-              <AppInputMoney id="route-limit" v-model="loanLimit" />
+            <AppField label="Color" name="route-color" required :error="error('color')">
+              <CollectionRouteColorPicker v-model="color" :options="colorOptions" />
+            </AppField>
+            <AppSwitch v-model="isActive" name="route-active" label="Ruta activa" />
+          </div>
+        </AppCard>
+
+        <AppCard title="Topes para prestar" subtitle="Opcionales. Si los dejas vacíos, en esta ruta se presta sin límite.">
+          <div class="grid gap-4 sm:grid-cols-2">
+            <AppField label="Tope por crédito" name="route-max-loan" hint="Ningún crédito de la ruta puede pasar de este valor." :error="error('max_loan_amount')">
+              <AppInputMoney id="route-max-loan" v-model="maxLoanAmount" placeholder="Sin tope" />
+            </AppField>
+            <AppField label="Tope de dinero en la calle" name="route-max-portfolio" hint="Lo que falta por cobrar en la ruta. Al llegar aquí no se hacen más préstamos." :error="error('max_portfolio')">
+              <AppInputMoney id="route-max-portfolio" v-model="maxPortfolio" placeholder="Sin tope" />
             </AppField>
           </div>
-          <AppSwitch v-model="isActive" name="route-active" label="Ruta activa" />
-        </div>
-      </AppCard>
+        </AppCard>
+      </div>
 
       <AppCard title="Cobradores" subtitle="Quién recorre esta ruta. Un cobrador puede tener varias.">
         <AppField name="route-collectors" :error="error('user_ids')">
