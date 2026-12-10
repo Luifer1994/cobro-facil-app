@@ -90,12 +90,17 @@ function status(cuotas, hoy, moraDesde = 3) {
   return { vencido, vencidas, cuotaHoy, aCobrarHoy: vencido + cuotaHoy, saldo, pagado, diasAtraso, estado };
 }
 
-/** Reparte un pago: atrasadas → hoy → abono a las siguientes. No modifica el arreglo recibido. */
-function apply(cuotas, monto, hoy) {
+/**
+ * Reparte un pago: atrasadas y la de hoy (de la más vieja a la más nueva) y lo que sobra según `modo`:
+ * 'next' a las siguientes, 'last' a las últimas. No modifica el arreglo recibido. Igual que App\Support\PaymentAllocator.
+ */
+function apply(cuotas, monto, hoy, modo = 'next') {
   const h = key(parse(hoy)); let resto = Math.round(+monto || 0); const det = []; const next = cuotas.map(c => ({ ...c }));
-  for (const c of next) {
+  const pendientes = next.filter(c => c.valor - c.pagado > 0).sort((a, b) => a.n - b.n);
+  const luego = pendientes.filter(c => c.fecha > h);
+  for (const c of [...pendientes.filter(c => c.fecha <= h), ...(modo === 'last' ? luego.reverse() : luego)]) {
     if (resto <= 0) break;
-    const debe = c.valor - c.pagado; if (debe <= 0) continue;
+    const debe = c.valor - c.pagado;
     const a = Math.min(debe, resto); c.pagado += a; resto -= a;
     det.push({ n: c.n, fecha: c.fecha, aplica: a, completa: c.pagado >= c.valor, tipo: c.fecha < h ? 'atrasada' : c.fecha === h ? 'hoy' : 'adelanto' });
   }
