@@ -33,6 +33,8 @@ export const useAppShell = () => {
     if (!router.hasRoute(item.to)) return false
     if (item.requiresTenant && !auth.hasTenant) return false
     if (item.centralOnly && auth.hasTenant) return false
+    // Un atajo que sobra si ya ve el módulo completo (el cobrador solo registra gastos; la oficina ve la lista).
+    if (item.hideWith && validatePermissions(item.hideWith)) return false
     return !item.permission || validatePermissions(item.permission)
   }).map((item) => ({ ...item, needsConnection: sync.offline.value && !item.offline })))
   const groups = computed(() => groupItems(items.value))
