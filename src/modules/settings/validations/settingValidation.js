@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { loanChargesSchema } from '@/modules/loans/validations'
 
 const percent = z.number({ error: 'Escribe un porcentaje' }).min(0, 'Mínimo 0 %').max(100, 'Máximo 100 %')
 const time = z.string().regex(/^\d{2}:\d{2}$/, 'Elige una hora')
@@ -23,4 +24,5 @@ export const settingSchema = z.object({
   void_requires_approval: z.boolean(),
   offline_mode: z.boolean(),
   whatsapp_reminders: z.boolean(),
+  loan_charges: loanChargesSchema,
 }).refine((values) => values.route_ends_at > values.route_starts_at, { path: ['route_ends_at'], message: 'Debe terminar después de empezar' })

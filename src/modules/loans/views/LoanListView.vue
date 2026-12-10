@@ -15,7 +15,7 @@ const {
 <template>
   <AppPageHeader :eyebrow="eyebrow" title="Créditos" description="La cartera de la ruta en la que trabajas." :action="headerAction" />
 
-  <div v-if="kpis.length" class="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div v-if="kpis.length" class="mb-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
     <AppStatCard v-for="kpi in kpis" :key="kpi.label" :label="kpi.label" :value="kpi.value" />
   </div>
 

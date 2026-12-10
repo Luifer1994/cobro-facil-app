@@ -17,6 +17,15 @@ defineProps({ summary: { type: Object, default: null } })
         </div>
       </AppHeroCard>
 
+      <AppCard title="Cuenta de la entrega" subtitle="El cliente debe el préstamo completo con su interés.">
+        <dl class="flex flex-col divide-y divide-border text-body-sm tabular-nums">
+          <div v-for="line in summary.breakdown" :key="line.label" :class="['flex justify-between gap-3 py-2', line.strong && 'text-body font-bold']">
+            <dt>{{ line.label }}</dt>
+            <dd :class="line.strong ? '' : 'font-semibold'">{{ line.value }}</dd>
+          </div>
+        </dl>
+      </AppCard>
+
       <AppCard v-if="summary.skipped.length" title="Días que se saltan" subtitle="Ninguna cuota cae en estos días.">
         <div class="flex flex-wrap gap-1.5">
           <AppBadge v-for="skip in summary.skipped" :key="skip.key" :label="skip.label" />

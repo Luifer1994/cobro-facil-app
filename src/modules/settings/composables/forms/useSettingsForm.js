@@ -3,8 +3,11 @@ import { useGetHolidays, useGetSettings } from '@/modules/settings/composables/q
 import { useUpdateSettings } from '@/modules/settings/composables/mutations'
 import { settingSchema } from '@/modules/settings/validations'
 import { FREQUENCY_OPTIONS, MAX_INTEREST_OPTIONS, OVERPAYMENT_OPTIONS, ROUNDING_OPTIONS } from '@/modules/settings/constants'
+import { LOAN_CHARGE_TYPES, MAX_LOAN_CHARGES } from '@/modules/loans/constants'
+import { useEditableList } from '@/composables/data'
 import { useZodForm } from '@/lib/validation'
-import { addDays, festivos } from '@/lib/loan'
+import { addDays, festivos, loanCharges } from '@/lib/loan'
+import { money } from '@/lib/format'
 import { validatePermissions } from '@/plugins/permissions'
 
 const emptySettings = () => ({
@@ -27,6 +30,7 @@ const emptySettings = () => ({
   void_requires_approval: true,
   offline_mode: true,
   whatsapp_reminders: false,
+  loan_charges: [],
 })
 
 // El API guarda la hora como "HH:MM"; AppTimePicker trabaja con Date.
@@ -90,6 +94,9 @@ export const useSettingsForm = () => {
     if (form.values.value.default_interest === value) form.values.value.default_interest = form.values.value.interest_options[0]
   }
 
+  const charges = field('loan_charges')
+  const chargeList = useEditableList(charges)
+
   const save = () => form.submit((values) => update(values))
 
   return {
@@ -123,6 +130,21 @@ export const useSettingsForm = () => {
     frequencyOptions: FREQUENCY_OPTIONS,
     roundingOptions: ROUNDING_OPTIONS,
     overpaymentOptions: OVERPAYMENT_OPTIONS,
+    chargeItems: computed(() => charges.value.map((charge) => ({
+      ...charge,
+      amountLabel: charge.value ? `En 100 mil: ${money(loanCharges([charge], 100000)[0]?.amount ?? 0)}` : '',
+    }))),
+    chargeTypeOptions: LOAN_CHARGE_TYPES,
+    canAddCharge: computed(() => charges.value.length < MAX_LOAN_CHARGES),
+    chargesError: computed(() => form.groupError('loan_charges') || ''),
+    addCharge: () => chargeList.add({ name: '', type: 'percent', value: null }),
+    removeCharge: chargeList.remove,
+    updateCharge: chargeList.update,
+    roundingHint: computed(() => {
+      const unit = form.values.value.rounding || 100
+      const raw = 120000 / 23
+      return `La cuota sube al múltiplo de ${money(unit)} más cercano para no manejar monedas, y la última cuota es la que ajusta. Ej.: $ 120.000 en 23 cuotas = ${money(Math.round(raw))} → ${money(Math.ceil(raw / unit) * unit)}.`
+    }),
     error: (key) => form.fieldError(key) || '',
     saving: isPending,
     save,

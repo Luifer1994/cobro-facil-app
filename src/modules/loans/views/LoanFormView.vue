@@ -3,16 +3,17 @@ import { AppButton, AppButtonCancel } from '@/components/ui/buttons'
 import { AppCard, AppPageHeader } from '@/components/ui/display'
 import { AppAlert, AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
-import { AppOptionCard } from '@/components/ui/inputs'
 import { ClientDocumentLookup, ClientIdentity } from '@/modules/clients/components'
-import { LoanPlanSummary, LoanTermsFields } from '@/modules/loans/components'
+import { LoanChargeList, LoanDeliveryFields, LoanPlanSummary, LoanTermsFields } from '@/modules/loans/components'
 import { useLoanForm } from '@/modules/loans/composables'
 
 const {
   loading, eyebrow, lookupDocument, lookupSearching, lookupError, lookupMissing, searchDocument, canRegisterClient, registerClientTo,
   client, clientDetail, clientTo, changeClient, clientBlocker, openHereTo, openElsewhere, clientError,
-  amount, interestRate, installmentsCount, frequency, everyDays, offDays, skipHolidays, rounding, paymentMethodId,
-  interestOptions, canChangeInterest, frequencyOptions, roundingOptions, amountHint, paymentMethods,
+  amount, interestRate, installmentsCount, frequency, everyDays, offDays, skipHolidays, rounding,
+  interestOptions, canChangeInterest, frequencyOptions, roundingOptions, amountHint,
+  chargeItems, chargeTypeOptions, canEditCharges, canAddCharge, chargesError, addCharge, removeCharge, updateCharge,
+  deliveryRows, methodOptions, canSplit, addPart, removePart, updatePart, deliveryError,
   summary, blocker, notice, error, canSave, submitLabel, saving, save, cancel,
 } = useLoanForm()
 </script>
@@ -71,12 +72,26 @@ const {
         />
       </AppCard>
 
-      <AppCard title="3 · Entrega del dinero">
-        <AppField name="loan-payment-method" :error="error('payment_method_id')">
-          <div class="grid gap-2 sm:grid-cols-2">
-            <AppOptionCard v-for="method in paymentMethods" :key="method.id" v-model="paymentMethodId" :value="method.id" :title="method.name" :description="method.is_system ? 'De la base del cobrador' : 'Transferencia'" />
-          </div>
-        </AppField>
+      <AppCard title="3 · Entrega del dinero" subtitle="Los cargos se descuentan de lo que le das; el dinero puede salir por varios medios.">
+        <div class="flex flex-col gap-5">
+          <AppField label="Cargos" name="loan-charges" :hint="canEditCharges ? undefined : 'Los pone la configuración del negocio.'" :error="chargesError">
+            <LoanChargeList
+              :items="chargeItems"
+              :type-options="chargeTypeOptions"
+              :editable="canEditCharges"
+              renamable
+              :can-add="canAddCharge"
+              id-prefix="loan-charge"
+              empty-text="Este crédito no tiene cargos."
+              @add="addCharge"
+              @remove="removeCharge"
+              @update="updateCharge"
+            />
+          </AppField>
+          <AppField label="Cómo sale el dinero" name="loan-delivery" hint="La primera parte se ajusta sola con lo que falte." :error="deliveryError">
+            <LoanDeliveryFields :rows="deliveryRows" :method-options="methodOptions" :can-split="canSplit" @add="addPart" @remove="removePart" @update="updatePart" />
+          </AppField>
+        </div>
       </AppCard>
     </div>
 

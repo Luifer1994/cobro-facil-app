@@ -104,4 +104,16 @@ function apply(cuotas, monto, hoy) {
 
 const ESTADO = { 'al-dia': ['Al día', 'ok'], atrasado: ['Atrasado', 'late'], mora: ['En mora', 'mora'], pagado: ['Pagado', 'brand'] };
 
-export { festivos, setHolidays, holidayName, isWorkday, nextWorkday, schedule, status, apply, key as dateKey, parse as parseDate, addDays, FREQ, ESTADO };
+/**
+ * Cargos que se descuentan de lo que se entrega (seguro, papelería…); el cliente debe el monto completo.
+ * percent: porcentaje del monto redondeado al peso · fixed: valor fijo. Mismo cálculo que App\Support\LoanCharges del API.
+ */
+function loanCharges(list, monto) {
+  return (list || []).map((c) => {
+    const value = Math.max(0, +c.value || 0);
+    const amount = c.type === 'percent' ? Math.round((+monto || 0) * value / 100) : Math.round(value);
+    return { name: String(c.name || '').trim(), type: c.type, value, amount };
+  }).filter((c) => c.amount > 0 && c.name);
+}
+
+export { loanCharges, festivos, setHolidays, holidayName, isWorkday, nextWorkday, schedule, status, apply, key as dateKey, parse as parseDate, addDays, FREQ, ESTADO };

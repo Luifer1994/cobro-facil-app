@@ -3,14 +3,15 @@ import { AppButton, AppButtonCancel } from '@/components/ui/buttons'
 import { AppCard, AppPageHeader } from '@/components/ui/display'
 import { AppAlert, AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
-import { AppOptionCard } from '@/components/ui/inputs'
-import { LoanPlanSummary, LoanTermsFields } from '@/modules/loans/components'
+import { LoanChargeList, LoanDeliveryFields, LoanPlanSummary, LoanTermsFields } from '@/modules/loans/components'
 import { useRenewLoanForm } from '@/modules/loans/composables'
 
 const {
-  loading, notFound, eyebrow, notRenewable, balanceLabel, previousLabel, newAmountLabel, deliveredLabel,
-  amount, interestRate, installmentsCount, frequency, everyDays, offDays, skipHolidays, rounding, paymentMethodId,
-  interestOptions, canChangeInterest, frequencyOptions, roundingOptions, paymentMethods,
+  loading, notFound, eyebrow, notRenewable, balanceLabel,
+  amount, interestRate, installmentsCount, frequency, everyDays, offDays, skipHolidays, rounding,
+  interestOptions, canChangeInterest, frequencyOptions, roundingOptions,
+  chargeItems, chargeTypeOptions, canEditCharges, canAddCharge, chargesError, addCharge, removeCharge, updateCharge,
+  deliveryRows, methodOptions, canSplit, addPart, removePart, updatePart, deliveryError,
   summary, blocker, notice, error, canSave, submitLabel, saving, save, cancel,
 } = useRenewLoanForm()
 </script>
@@ -46,23 +47,30 @@ const {
         />
       </AppCard>
 
-      <AppCard title="Entrega del dinero">
-        <AppField name="loan-payment-method" :error="error('payment_method_id')">
-          <div class="grid gap-2 sm:grid-cols-2">
-            <AppOptionCard v-for="method in paymentMethods" :key="method.id" v-model="paymentMethodId" :value="method.id" :title="method.name" :description="method.is_system ? 'De la base del cobrador' : 'Transferencia'" />
-          </div>
-        </AppField>
+      <AppCard title="Entrega del dinero" subtitle="Los cargos se descuentan de lo que le das; el dinero puede salir por varios medios.">
+        <div class="flex flex-col gap-5">
+          <AppField label="Cargos" name="loan-charges" :hint="canEditCharges ? undefined : 'Los pone la configuración del negocio.'" :error="chargesError">
+            <LoanChargeList
+              :items="chargeItems"
+              :type-options="chargeTypeOptions"
+              :editable="canEditCharges"
+              renamable
+              :can-add="canAddCharge"
+              id-prefix="loan-charge"
+              empty-text="Este crédito no tiene cargos."
+              @add="addCharge"
+              @remove="removeCharge"
+              @update="updateCharge"
+            />
+          </AppField>
+          <AppField label="Cómo sale el dinero" name="loan-delivery" hint="La primera parte se ajusta sola con lo que falte." :error="deliveryError">
+            <LoanDeliveryFields :rows="deliveryRows" :method-options="methodOptions" :can-split="canSplit" @add="addPart" @remove="removePart" @update="updatePart" />
+          </AppField>
+        </div>
       </AppCard>
     </div>
 
     <aside class="flex flex-col gap-4 xl:sticky xl:top-4 xl:self-start">
-      <AppCard title="Cuenta de la renovación">
-        <dl class="flex flex-col divide-y divide-border text-body-sm tabular-nums">
-          <div class="flex justify-between gap-3 py-2"><dt>+ Nuevo préstamo</dt><dd class="font-semibold">{{ newAmountLabel }}</dd></div>
-          <div class="flex justify-between gap-3 py-2"><dt>− {{ previousLabel }}</dt><dd class="font-semibold">{{ balanceLabel }}</dd></div>
-          <div class="flex justify-between gap-3 py-2 text-body font-bold"><dt>= Le entregas en mano</dt><dd>{{ deliveredLabel }}</dd></div>
-        </dl>
-      </AppCard>
       <LoanPlanSummary :summary="summary">
         <AppAlert v-if="blocker" tone="danger" title="No se puede renovar">{{ blocker }}</AppAlert>
         <AppAlert v-else-if="notice" tone="warning" title="Necesita aprobación">{{ notice }}</AppAlert>

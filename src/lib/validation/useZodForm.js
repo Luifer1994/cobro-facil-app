@@ -13,6 +13,14 @@ export const useZodForm = (schema, initialValues) => {
     if (!submitted.value || validation.value.success) return null
     return zodErrorMap(validation.value.error)[path] ?? null
   }
+  /** El primer error de una lista (`charges` → charges.0.name, charges.1.value…). */
+  const groupError = (prefix) => {
+    const inGroup = ([key]) => key === prefix || key.startsWith(`${prefix}.`)
+    const fromApi = Object.entries(apiErrors.value ?? {}).find(inGroup)?.[1]
+    if (fromApi) return Array.isArray(fromApi) ? fromApi[0] : String(fromApi)
+    if (!submitted.value || validation.value.success) return null
+    return Object.entries(zodErrorMap(validation.value.error)).find(inGroup)?.[1] ?? null
+  }
   const submit = (onValid) => {
     submitted.value = true
     if (validation.value.success) onValid(validation.value.data)
@@ -22,5 +30,5 @@ export const useZodForm = (schema, initialValues) => {
     apiErrors.value = {}
     submitted.value = false
   }
-  return { values, apiErrors, submitted, validation, fieldError, submit, reset }
+  return { values, apiErrors, submitted, validation, fieldError, groupError, submit, reset }
 }

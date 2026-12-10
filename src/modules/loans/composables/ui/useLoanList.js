@@ -32,6 +32,7 @@ export const useLoanList = () => {
       { label: 'Capital prestado', value: moneyShort(value.lent) },
       { label: 'Por cobrar', value: moneyShort(value.outstanding) },
       { label: 'Vencido', value: moneyShort(value.overdue) },
+      { label: 'Seguros y cargos', value: moneyShort(value.charges ?? 0) },
       { label: 'Por aprobar', value: String(value.pending) },
     ]
   })

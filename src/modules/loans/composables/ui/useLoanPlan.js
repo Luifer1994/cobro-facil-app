@@ -2,7 +2,7 @@ import { computed, toValue } from 'vue'
 import { useGetHolidays } from '@/modules/settings/composables/queries'
 import { LOAN_FREQUENCY_PLURAL } from '@/modules/loans/constants'
 import { money } from '@/lib/format'
-import { parseDate, schedule } from '@/lib/loan'
+import { loanCharges, parseDate, schedule } from '@/lib/loan'
 
 const dateLabel = (key, withWeekday = true) => parseDate(key)
   .toLocaleDateString('es-CO', { ...(withWeekday && { weekday: 'short' }), day: 'numeric', month: 'short' })
@@ -11,7 +11,8 @@ const dateLabel = (key, withWeekday = true) => parseDate(key)
 /**
  * Plan de cuotas en vivo para nuevo crédito y renovar: el mismo cálculo que repite el API (src/lib/loan).
  * `values`: ref con las condiciones del formulario · `context`: ref de useGetLoanContext · `renewalBalance`: saldo que se descuenta.
- * `blocker` es el mensaje que impide guardar (tope de la ruta); `notice` avisa que va a quedar por aprobar.
+ * Se entrega el monto menos el saldo y menos los cargos (`summary.breakdown` arma esa cuenta).
+ * `blocker` es el mensaje que impide guardar (tope de la ruta, nada para entregar); `notice` avisa que va a quedar por aprobar.
  */
 export const useLoanPlan = (values, context, renewalBalance = 0) => {
   const { holidays } = useGetHolidays()
@@ -34,6 +35,9 @@ export const useLoanPlan = (values, context, renewalBalance = 0) => {
   })
 
   const balance = computed(() => toValue(renewalBalance) ?? 0)
+  const charges = computed(() => loanCharges(toValue(values).charges, plan.value?.monto ?? 0))
+  const chargesTotal = computed(() => charges.value.reduce((sum, charge) => sum + charge.amount, 0))
+  const delivered = computed(() => (plan.value?.monto ?? 0) - balance.value - chargesTotal.value)
 
   const summary = computed(() => {
     const value = plan.value
@@ -53,7 +57,13 @@ export const useLoanPlan = (values, context, renewalBalance = 0) => {
       daysLabel: `${value.diasPlazo} días`,
       skipped: value.saltos.map((skip) => ({ key: skip.fecha, label: `${dateLabel(skip.fecha, false)} · ${skip.motivo}` })),
       rows: value.cuotas.map((row) => ({ n: row.n, date: dateLabel(row.fecha), value: money(row.valor) })),
-      delivered: Math.max(0, value.monto - balance.value),
+      delivered: Math.max(0, delivered.value),
+      breakdown: [
+        { label: 'Préstamo', value: money(value.monto) },
+        ...(balance.value ? [{ label: 'Saldo que debe', value: `− ${money(balance.value)}` }] : []),
+        ...charges.value.map((charge) => ({ label: charge.type === 'percent' ? `${charge.name} (${String(charge.value).replace('.', ',')} %)` : charge.name, value: `− ${money(charge.amount)}` })),
+        { label: 'Le entregas', value: money(Math.max(0, delivered.value)), strong: true },
+      ],
     }
   })
 
@@ -66,6 +76,9 @@ export const useLoanPlan = (values, context, renewalBalance = 0) => {
     }
     if (balance.value && value.monto <= balance.value) {
       return `El nuevo monto tiene que ser mayor que el saldo que debe (${money(balance.value)}).`
+    }
+    if (delivered.value < 0 || (!balance.value && delivered.value === 0)) {
+      return `No queda nada para entregar: ${balance.value ? `el saldo (${money(balance.value)}) y ` : ''}los cargos (${money(chargesTotal.value)}) se comen el monto.`
     }
     if (route.max_portfolio && route.portfolio - balance.value + value.total > route.max_portfolio) {
       return `Con este crédito la ruta pasaría su tope de dinero en la calle (${money(route.max_portfolio)}). Hoy hay ${money(route.portfolio)} por cobrar.`

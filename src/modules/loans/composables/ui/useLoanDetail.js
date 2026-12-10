@@ -34,8 +34,10 @@ export const useLoanDetail = () => {
       { label: 'Total a pagar', value: money(value.total) },
       { label: 'Cuotas', value: `${value.installments_count} ${plural} de ${money(value.installment_amount)}` },
       { label: 'Días sin cobro', value: noCollect.length ? noCollect.join(', ').replace(/, ([^,]*)$/, ' y $1') : 'Ninguno' },
-      { label: 'Entregado por', value: [value.created_by, value.payment_method].filter(Boolean).join(' · ') || '—' },
-      ...(value.renewal_balance ? [{ label: 'Saldo descontado', value: `${money(value.renewal_balance)} · se entregó ${money(value.delivered_amount)}` }] : []),
+      ...(value.renewal_balance ? [{ label: 'Saldo descontado', value: money(value.renewal_balance) }] : []),
+      { label: 'Cargos', value: value.charges?.length ? value.charges.map((charge) => `${charge.name} ${money(charge.amount)}`).join(' · ') : 'Sin cargos' },
+      { label: 'Le entregó', value: [money(value.delivered_amount), value.disbursements?.map((part) => `${part.method} ${money(part.amount)}`).join(' + ')].filter(Boolean).join(' · ') },
+      { label: 'Lo entregó', value: value.created_by || '—' },
       { label: 'Ruta', value: value.route?.name ?? '—' },
     ]
   })

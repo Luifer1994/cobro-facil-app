@@ -5,6 +5,7 @@ import { AppCard, AppPageHeader } from '@/components/ui/display'
 import { AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
 import { AppCheckboxGroup, AppInputMoney, AppInputNumber, AppRadioGroup, AppSelectButton, AppTimePicker } from '@/components/ui/inputs'
+import { LoanChargeList } from '@/modules/loans/components'
 import { SettingsInterestOptions, SettingsSwitchRow } from '@/modules/settings/components'
 import { useSettingsForm } from '@/modules/settings/composables'
 
@@ -13,6 +14,7 @@ const {
   collectorsCanChangeInterest, showMonthlyRate, offDays, skipHolidays, holidays, frequencies, rounding,
   overpaymentMode, overdueAfter, lateFee, geofenceAlert, geofenceMeters, liveTracking, routeStartsAt, routeEndsAt,
   voidRequiresApproval, offlineMode, whatsappReminders, frequencyOptions, roundingOptions, overpaymentOptions,
+  chargeItems, chargeTypeOptions, canAddCharge, chargesError, addCharge, removeCharge, updateCharge, roundingHint,
   error, saving, save,
 } = useSettingsForm()
 </script>
@@ -45,10 +47,27 @@ const {
           <AppField label="Frecuencias permitidas" name="settings-frequencies" :error="error('frequencies')">
             <AppCheckboxGroup v-model="frequencies" :options="frequencyOptions" name="settings-frequencies" :columns="2" />
           </AppField>
-          <AppField label="Redondear las cuotas a" name="settings-rounding" :error="error('rounding')">
+          <AppField label="Redondear las cuotas a" name="settings-rounding" :hint="roundingHint" :error="error('rounding')">
             <AppSelectButton v-model="rounding" :options="roundingOptions" />
           </AppField>
         </div>
+      </AppCard>
+
+      <AppCard title="Cargos al prestar" subtitle="Seguro, papelería… Se descuentan de lo que se entrega; el cliente debe el préstamo completo. También se cobran al renovar.">
+        <AppField name="settings-charges" :error="chargesError">
+          <LoanChargeList
+            :items="chargeItems"
+            :type-options="chargeTypeOptions"
+            :editable="canEdit"
+            renamable
+            :can-add="canAddCharge"
+            id-prefix="settings-charge"
+            empty-text="Sin cargos: se entrega el préstamo completo."
+            @add="addCharge"
+            @remove="removeCharge"
+            @update="updateCharge"
+          />
+        </AppField>
       </AppCard>
 
       <AppCard title="Abonos y atrasos" subtitle="Qué pasa cuando el cliente paga de más o se atrasa.">

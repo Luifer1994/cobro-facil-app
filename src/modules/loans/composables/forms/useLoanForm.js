@@ -4,7 +4,7 @@ import { useGetClientById } from '@/modules/clients/composables/queries'
 import { useClientLookup } from '@/modules/clients/composables/ui'
 import { useGetLoanContext, useGetLoansByClient } from '@/modules/loans/composables/queries'
 import { useCreateLoan } from '@/modules/loans/composables/mutations'
-import { useLoanPlan } from '@/modules/loans/composables/ui'
+import { useLoanDelivery, useLoanPlan } from '@/modules/loans/composables/ui'
 import { FREQUENCY_OPTIONS, ROUNDING_OPTIONS } from '@/modules/settings/constants'
 import { loanSchema } from '@/modules/loans/validations'
 import { useZodForm } from '@/lib/validation'
@@ -22,13 +22,15 @@ const emptyLoan = () => ({
   off_days: [0],
   skip_holidays: true,
   rounding: 100,
-  payment_method_id: '',
+  charges: [],
+  disbursements: [],
 })
 
 const OPEN = ['active', 'pending']
 
 /**
- * Nuevo crédito en la ruta activa, en tres pasos: cliente (por cédula), condiciones con el plan en vivo y entrega.
+ * Nuevo crédito en la ruta activa, en tres pasos: cliente (por cédula), condiciones con el plan en vivo y entrega
+ * (cargos que se descuentan y uno o varios medios).
  * Si la cédula no existe se registra el cliente y se vuelve aquí con `?client=id`.
  */
 export const useLoanForm = () => {
@@ -59,23 +61,24 @@ export const useLoanForm = () => {
   const openHere = computed(() => clientLoans.value.find((loan) => loan.route?.id === routeId.value && OPEN.includes(loan.status)) ?? null)
   const openElsewhere = computed(() => clientLoans.value.filter((loan) => loan.route?.id !== routeId.value && OPEN.includes(loan.status)))
 
+  const { summary, blocker, notice } = useLoanPlan(form.values, context)
+  const delivery = useLoanDelivery(form, context, summary)
+
   let defaultsApplied = false
   watch(context, (value) => {
     if (!value || defaultsApplied) return
     defaultsApplied = true
-    const { settings, payment_methods: methods } = value
+    const { settings } = value
     Object.assign(form.values.value, {
       interest_rate: settings.default_interest,
       frequency: settings.frequencies.includes('diario') ? 'diario' : settings.frequencies[0],
       off_days: [...settings.off_days],
       skip_holidays: settings.skip_holidays,
       rounding: settings.rounding,
-      payment_method_id: (methods.find((method) => method.is_system) ?? methods[0])?.id ?? '',
+      ...delivery.defaults(settings),
     })
   }, { immediate: true })
   watch(errors, (value) => { form.apiErrors.value = { ...value } }, { deep: true })
-
-  const { summary, blocker, notice } = useLoanPlan(form.values, context)
 
   const field = (key) => computed({
     get: () => form.values.value[key],
@@ -90,8 +93,8 @@ export const useLoanForm = () => {
   })
 
   const save = () => {
-    if (clientBlocker.value || blocker.value) return
-    form.submit((values) => create({ ...values, every_days: values.frequency === 'cada' ? values.every_days : null }))
+    if (clientBlocker.value || blocker.value || delivery.deliveryError.value) return
+    form.submit((values) => create(delivery.payload(values)))
   }
 
   return {
@@ -122,7 +125,6 @@ export const useLoanForm = () => {
     offDays: field('off_days'),
     skipHolidays: field('skip_holidays'),
     rounding: field('rounding'),
-    paymentMethodId: field('payment_method_id'),
     interestOptions: computed(() => (context.value?.settings.interest_options ?? []).map((rate) => ({ label: `${rate} %`, value: Number(rate) }))),
     canChangeInterest: computed(() => !!context.value?.lender.can_change_interest),
     frequencyOptions: computed(() => FREQUENCY_OPTIONS.filter((option) => context.value?.settings.frequencies.includes(option.value))),
@@ -132,12 +134,26 @@ export const useLoanForm = () => {
       const limit = context.value?.lender?.loan_limit
       return [routeCap && `Tope de la ruta: ${money(routeCap)}`, limit && `tu tope sin aprobación: ${money(limit)}`].filter(Boolean).join(' · ')
     }),
-    paymentMethods: computed(() => context.value?.payment_methods ?? []),
+    chargeItems: delivery.chargeItems,
+    chargeTypeOptions: delivery.chargeTypeOptions,
+    canEditCharges: delivery.canEditCharges,
+    canAddCharge: delivery.canAddCharge,
+    chargesError: delivery.chargesError,
+    addCharge: delivery.addCharge,
+    removeCharge: delivery.removeCharge,
+    updateCharge: delivery.updateCharge,
+    deliveryRows: delivery.deliveryRows,
+    methodOptions: delivery.methodOptions,
+    canSplit: delivery.canSplit,
+    addPart: delivery.addPart,
+    removePart: delivery.removePart,
+    updatePart: delivery.updatePart,
+    deliveryError: delivery.deliveryError,
     summary,
     blocker,
     notice,
     error: (key) => form.fieldError(key) || '',
-    canSave: computed(() => !!client.value && !clientBlocker.value && !blocker.value),
+    canSave: computed(() => !!client.value && !clientBlocker.value && !blocker.value && !delivery.deliveryError.value),
     submitLabel: computed(() => (notice.value ? 'Enviar a aprobación' : summary.value ? `Crear y entregar ${money(summary.value.delivered)}` : 'Crear y entregar')),
     saving: isPending,
     save,

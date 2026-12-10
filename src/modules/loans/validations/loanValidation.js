@@ -1,5 +1,15 @@
 import { z } from 'zod'
 
+/** Un cargo al prestar (seguro, papelería…). Lo usan la configuración del negocio y el crédito. */
+export const loanChargeSchema = z.object({
+  name: z.string().trim().min(1, 'Escribe el nombre del cargo').max(40, 'Máximo 40 letras'),
+  type: z.enum(['percent', 'fixed']),
+  value: z.number({ error: 'Escribe el valor del cargo' }).positive('Escribe el valor del cargo'),
+}).refine((charge) => charge.type !== 'percent' || charge.value <= 50, { path: ['value'], message: 'Un cargo en porcentaje no pasa de 50 %' })
+
+export const loanChargesSchema = z.array(loanChargeSchema).max(5, 'Máximo 5 cargos')
+  .refine((charges) => new Set(charges.map((charge) => charge.name.trim().toLowerCase())).size === charges.length, 'No repitas el nombre de un cargo')
+
 /** Condiciones de un crédito (renovar). Nuevo crédito le suma el cliente. */
 export const loanTermsSchema = z.object({
   amount: z.number({ error: 'Escribe cuánto le prestas' }).int().min(1000, 'Presta por lo menos $ 1.000'),
@@ -10,7 +20,11 @@ export const loanTermsSchema = z.object({
   off_days: z.array(z.number().int().min(0).max(6)).max(6, 'Deja por lo menos un día de cobro'),
   skip_holidays: z.boolean(),
   rounding: z.number().int(),
-  payment_method_id: z.string({ error: 'Elige cómo entregas el dinero' }).min(1, 'Elige cómo entregas el dinero'),
+  charges: loanChargesSchema,
+  disbursements: z.array(z.object({
+    payment_method_id: z.string({ error: 'Elige el medio de cada parte' }).min(1, 'Elige el medio de cada parte'),
+    amount: z.number().int().min(0),
+  })).min(1, 'Elige cómo entregas el dinero'),
 }).refine((values) => values.frequency !== 'cada' || values.every_days, { path: ['every_days'], message: 'Escribe cada cuántos días paga' })
 
 export const loanSchema = loanTermsSchema.and(z.object({

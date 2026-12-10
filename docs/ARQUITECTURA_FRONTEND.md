@@ -216,6 +216,8 @@ Lo demás:
 - El plan en pantalla sale de `src/lib/loan` (`useLoanPlan`), con los festivos de `useGetHolidays`; el API lo recalcula igual con `LoanCalculator` y es el que manda. Si cambias el cálculo, cámbialo en los dos y regenera el fixture del API.
 - Nuevo crédito: primero la cédula (`ClientDocumentLookup` + `useClientLookup`). Si no existe, "Registrar cliente" abre `loans-client-create` (el mismo `ClientFormView`, dentro de Créditos) y, al guardar, vuelve a `loans-create?client=id` con el cliente puesto.
 - `loans/context` trae lo que el formulario necesita de una vez: configuración, topes de la ruta, tope de quien presta y medios de pago.
+- Entrega: `useLoanDelivery` arma los cargos (`LoanChargeList`, editables solo con `context.lender.can_edit_charges`) y las partes de la entrega (`LoanDeliveryFields`). La primera parte es lo que falte; `payload()` deja el cuerpo listo para el API. `useLoanPlan` descuenta saldo y cargos y da `summary.breakdown` para la "Cuenta de la entrega".
+- Listas editables de un formulario (cargos, partes): `useEditableList(campo)` con `add`, `remove`, `update(index, cambios)`; el error de todo el grupo con `form.groupError('prefijo')`.
 - `useSaveMutation` acepta `redirectTo` como función `(variables, data)` para ir al registro recién creado.
 
 ### Permisos por contexto
