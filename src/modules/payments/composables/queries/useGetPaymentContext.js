@@ -1,21 +1,23 @@
-import { computed, toValue } from 'vue'
-import { useQuery } from '@tanstack/vue-query'
-import { paymentKeys } from '@/modules/payments/cache'
-import { getPaymentContext } from '@/modules/payments/repositories'
+import { computed, ref, toValue, watch } from 'vue'
+import { useBusinessDay, useLocalQuery } from '@/sync/composables'
+import { readPaymentContext } from '@/modules/payments/local'
 
-/** Lo que necesita la pantalla de cobrar a un crédito (`loanId` ref o getter). Siempre fresco: el saldo cambia. */
+/**
+ * Lo que necesita la pantalla de cobrar a un crédito (`loanId` ref o getter), desde la base del celular: el crédito
+ * con lo cobrado sin señal ya aplicado, medios de pago, motivos y notas rápidas del "no pagó".
+ */
 export const useGetPaymentContext = (loanId) => {
-  const { data, isLoading, isError, error } = useQuery({
-    queryKey: computed(() => paymentKeys.context(toValue(loanId))),
-    queryFn: () => getPaymentContext(toValue(loanId)),
-    enabled: computed(() => Boolean(toValue(loanId))),
-    staleTime: 0,
-    retry: false,
-  })
+  const today = useBusinessDay()
+  const errorMessage = ref('')
+  const { data, isLoading, error } = useLocalQuery(
+    (db, args) => (args.loanId ? readPaymentContext(db, args.loanId, args) : null),
+    () => ({ loanId: toValue(loanId), today: today.value }),
+  )
+  watch(error, (value) => { errorMessage.value = value?.message ?? '' })
   return {
-    context: data,
+    context: computed(() => (error.value ? null : data.value)),
     isLoading,
-    isError,
-    errorMessage: computed(() => error.value?.response?.data?.message ?? error.value?.response?.data?.error ?? ''),
+    isError: computed(() => !!error.value),
+    errorMessage,
   }
 }

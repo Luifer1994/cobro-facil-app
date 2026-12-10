@@ -52,6 +52,8 @@ export const usePaymentDay = () => {
     amountLabel: item.visit.result === 'paid' ? money(item.visit.amount) : 'No pagó',
     detail: item.visit.result === 'paid' ? `${item.code} · pagó a las ${time(item.visit.at)}` : `${item.visit.reason} · ${time(item.visit.at)}`,
     showTo: validatePermissions('loans-show') ? { name: 'loans-show', params: { id: item.loan_id } } : null,
+    // Hecho sin señal (o con señal mala) y todavía en el celular.
+    syncLabel: item.visit.pending ? 'Sin subir' : '',
   })))
 
   return {

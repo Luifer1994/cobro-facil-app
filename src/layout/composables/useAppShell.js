@@ -5,6 +5,7 @@ import { useAuthStore } from '@/modules/auth/store'
 import { useLogout } from '@/modules/auth/composables'
 import { useTheme } from '@/composables/ui'
 import { validatePermissions } from '@/plugins/permissions'
+import { useOnlineOnly, useSyncStatus } from '@/sync/composables'
 
 const groupItems = (items) => items.reduce((groups, item) => {
   const last = groups.at(-1)
@@ -24,12 +25,15 @@ export const useAppShell = () => {
   const { logout, isPending } = useLogout()
   const { toggle } = useTheme()
 
+  const sync = useSyncStatus()
+  const { blocked: needsConnection } = useOnlineOnly()
+
   const items = computed(() => MENU.filter((item) => {
     if (!router.hasRoute(item.to)) return false
     if (item.requiresTenant && !auth.hasTenant) return false
     if (item.centralOnly && auth.hasTenant) return false
     return !item.permission || validatePermissions(item.permission)
-  }))
+  }).map((item) => ({ ...item, needsConnection: sync.offline.value && !item.offline })))
   const groups = computed(() => groupItems(items.value))
 
   // Dock del celular como en el diseño: dos accesos, el botón flotante (la acción principal de DOCK_ACTIONS) al centro,
@@ -73,5 +77,16 @@ export const useAppShell = () => {
   const backTo = computed(() => route.meta.back ?? null)
   const hideDock = computed(() => !!route.meta.hideBottomNav)
 
-  return { items, groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title, backTo, hideDock, home: 'dashboard', loggingOut: isPending }
+  // Sincronización (solo dentro de un negocio con ruta): píldora, banner y la pantalla "Necesitas conexión".
+  const syncPill = computed(() => (auth.hasTenant && auth.activeRouteId ? { label: sync.label.value, tone: sync.tone.value, busy: sync.syncing.value } : null))
+  const offlineBanner = computed(() => ({ offline: sync.offline.value, weak: sync.weakSignal.value }))
+  const fallback = computed(() => {
+    const item = items.value.find((candidate) => candidate.offline)
+    return item ? { to: { name: item.to }, label: `Ir a ${item.label}` } : null
+  })
+
+  return {
+    items, groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title, backTo, hideDock, home: 'dashboard', loggingOut: isPending,
+    syncPill, offlineBanner, needsConnection, fallback,
+  }
 }

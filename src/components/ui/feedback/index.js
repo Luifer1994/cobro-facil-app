@@ -10,3 +10,4 @@ export { default as AppBannerPreset } from '@/components/ui/feedback/AppBannerPr
 export { default as AppOfflineBanner } from '@/components/ui/feedback/AppOfflineBanner.vue';
 export { default as AppEmptyPreset } from '@/components/ui/feedback/AppEmptyPreset.vue';
 export { default as AppEmptySearch } from '@/components/ui/feedback/AppEmptySearch.vue';
+export { default as AppOnlineOnly } from '@/components/ui/feedback/AppOnlineOnly.vue';

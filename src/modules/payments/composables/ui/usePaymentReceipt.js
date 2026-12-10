@@ -50,6 +50,12 @@ export const usePaymentReceipt = () => {
     payment,
     receipt,
     voided: computed(() => payment.value?.status === 'voided'),
+    // Guardado en el celular y todavía sin subir (o rechazado por el servidor): el recibo lo dice.
+    syncNote: computed(() => {
+      if (payment.value?._sync === 'pending') return { tone: 'warning', title: 'Guardado en el celular', text: 'Sube solo apenas haya señal. El número del recibo es provisional.' }
+      if (payment.value?._sync === 'review') return { tone: 'danger', title: 'El servidor no lo aceptó', text: payment.value._error ?? 'Revísalo en Sincronización.' }
+      return null
+    }),
     voidedNote: computed(() => (payment.value?.status === 'voided' ? `Anulado por ${payment.value.voided_by ?? '—'}: "${payment.value.void_reason}"` : '')),
     title: computed(() => (payment.value?.status === 'voided' ? 'Pago anulado' : 'Pago registrado')),
     subtitle: computed(() => (payment.value ? `${money(payment.value.amount)} · ${payment.value.method?.name ?? ''}${payment.value.next_due_date ? ` · próxima cuota ${nextLabel(payment.value.next_due_date)}` : ''}` : '')),
@@ -69,7 +75,7 @@ export const usePaymentReceipt = () => {
     nextTo: computed(() => (nextClient.value ? { name: 'payments-collect', params: { loanId: nextClient.value.loan_id } } : canCollect ? { name: 'payments-day' } : null)),
     nextLabel: computed(() => (nextClient.value ? `Siguiente: ${nextClient.value.client.name.split(' ').slice(0, 2).join(' ')}` : 'Volver a la ruta')),
     loanTo: computed(() => (payment.value?.loan && validatePermissions('loans-show') ? { name: 'loans-show', params: { id: payment.value.loan.id } } : null)),
-    canVoid: computed(() => payment.value?.status === 'valid' && validatePermissions('payments-void')),
+    canVoid: computed(() => payment.value?.status === 'valid' && !payment.value?._sync && validatePermissions('payments-void')),
     voidOpen,
     voidReason,
     voidError: computed(() => (voidErrors.value?.reason ? [].concat(voidErrors.value.reason)[0] : '')),

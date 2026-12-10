@@ -14,6 +14,7 @@ export const emptyPresets = {
 
 export const bannerPresets = {
     offline: { tone: 'danger', icon: icons.offline, title: 'Sin conexión', message: 'Sigue cobrando: todo se guarda en el celular y sube solo.' },
+    weakSignal: { tone: 'warning', icon: icons.offline, title: 'Señal débil', message: 'Sigue trabajando: lo que hagas se guarda en el celular y sube cuando la señal alcance.' },
     location: { tone: 'warning', icon: icons.locate, title: 'Ubicación desactivada', message: 'Actívala para ordenar tu ruta y guardar dónde cobraste.' },
     update: { tone: 'info', icon: icons.refresh, title: 'Nueva versión', message: 'Actualiza para tener lo último.' },
     verify: { tone: 'accent', icon: icons.shield, title: 'Verifica tu cuenta', message: 'Confirma tu número para empezar a cobrar.' },

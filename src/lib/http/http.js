@@ -13,7 +13,7 @@ http.interceptors.request.use((config) => {
   const central = isCentralUrl(config.url ?? '')
   if (auth.tenantId && (!central || config.withTenant) && !config.skipTenant) {
     config.headers['X-Tenant-ID'] = auth.tenantId
-    if (auth.activeRouteId) config.headers['X-Route-ID'] = auth.activeRouteId
+    if (auth.activeRouteId && !config.headers['X-Route-ID']) config.headers['X-Route-ID'] = auth.activeRouteId
     config.baseURL = tenantBase()
   }
   return config
@@ -53,8 +53,9 @@ http.interceptors.response.use(
       request.headers.Authorization = `Bearer ${auth.token}`
       return http(request)
     } catch (refreshError) {
-      endSession()
-      return Promise.reject(refreshError)
+      // Sin señal no se cierra la sesión: lo pendiente sigue en el celular y se renueva al volver la conexión.
+      if (refreshError?.response) endSession()
+      return Promise.reject(refreshError?.response ? refreshError : error)
     }
   },
 )

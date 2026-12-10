@@ -23,12 +23,12 @@ export const usePaymentList = () => {
       payment.collected_by,
     ].filter(Boolean).join(' · '),
     place: [
-      payment.evidence_url ? 'Con foto' : 'Sin foto',
+      payment.evidence_url || payment.has_evidence ? 'Con foto' : 'Sin foto',
       payment.distance_meters !== null ? `a ${distance(payment.distance_meters)} de la casa` : null,
     ].filter(Boolean).join(' · '),
     far: (payment.distance_meters ?? 0) > 300,
-    statusLabel: payment.status === 'voided' ? 'Anulado' : 'Válido',
-    statusTone: payment.status === 'voided' ? 'danger' : 'success',
+    statusLabel: payment._sync === 'pending' ? 'Sin subir' : payment._sync === 'review' ? 'Para revisar' : payment.status === 'voided' ? 'Anulado' : 'Válido',
+    statusTone: payment._sync === 'pending' ? 'warning' : payment._sync === 'review' || payment.status === 'voided' ? 'danger' : 'success',
     showTo: { name: 'payments-receipt', params: { id: payment.id } },
   })))
 

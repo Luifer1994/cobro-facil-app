@@ -9,7 +9,7 @@ import { AppModal } from '@/components/ui/overlays'
 import { usePaymentReceipt } from '@/modules/payments/composables'
 
 const {
-  loading, notFound, payment, receipt, voided, voidedNote, title, subtitle, whatsapp, nextTo, nextLabel, loanTo,
+  loading, notFound, payment, receipt, voided, voidedNote, syncNote, title, subtitle, whatsapp, nextTo, nextLabel, loanTo,
   canVoid, voidOpen, voidReason, voidError, openVoid, closeVoid, submitVoid, voiding,
 } = usePaymentReceipt()
 </script>
@@ -25,6 +25,7 @@ const {
     <div class="grid gap-4 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)]">
       <div class="flex flex-col items-center gap-3">
         <AppAlert v-if="voided" tone="danger" title="Anulado" class="w-full">{{ voidedNote }}</AppAlert>
+        <AppAlert v-if="syncNote" :tone="syncNote.tone" :title="syncNote.title" class="w-full">{{ syncNote.text }}</AppAlert>
         <AppReceipt :receipt="receipt" :class="voided && 'opacity-60'" />
       </div>
 

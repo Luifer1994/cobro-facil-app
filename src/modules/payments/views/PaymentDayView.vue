@@ -50,7 +50,10 @@ const {
         <ul class="flex flex-col divide-y divide-border">
           <li v-for="item in done" :key="item.loan_id" class="flex items-center gap-3 py-2.5">
             <ClientIdentity :name="item.client.name" :photo="item.client.photo_url" :detail="item.detail" :to="item.showTo" class="min-w-0 flex-1" />
-            <AppBadge :label="item.amountLabel" :tone="item.paid ? 'success' : 'danger'" dot />
+            <div class="flex shrink-0 flex-col items-end gap-1">
+              <AppBadge :label="item.amountLabel" :tone="item.paid ? 'success' : 'danger'" dot />
+              <AppBadge v-if="item.syncLabel" :label="item.syncLabel" tone="warning" icon="icon-[solar--cloud-upload-linear]" />
+            </div>
           </li>
         </ul>
       </AppCard>

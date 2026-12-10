@@ -1,13 +1,14 @@
 // Navegación del panel. Un ítem se ve si su ruta existe y el usuario tiene el permiso (nunca por rol).
 // Íconos Solar (Linear). El dock del celular muestra los primeros visibles (3 con el botón flotante de DOCK_ACTIONS, 4 sin él) y "Más" con el resto; `group` arma los títulos de la barra de escritorio.
 // `requiresTenant`: solo dentro de un negocio · `centralOnly`: solo en el panel central.
+// `offline`: funciona sin señal (lee la base del celular). Sin señal, los demás se ven atenuados con "Necesita señal".
 export const MENU = [
   { label: 'Inicio', icon: 'icon-[solar--widget-5-linear]', to: 'dashboard', permission: 'dashboard-view', group: 'General' },
-  { label: 'Cobrar', icon: 'icon-[solar--wallet-money-linear]', to: 'payments-day', permission: 'payments-create', requiresTenant: true, group: 'Cobro' },
+  { label: 'Cobrar', icon: 'icon-[solar--wallet-money-linear]', to: 'payments-day', offline: true, permission: 'payments-create', requiresTenant: true, group: 'Cobro' },
   { label: 'Rutas', icon: 'icon-[solar--route-linear]', to: 'routes-list', permission: 'routes-list', requiresTenant: true, group: 'Cobro' },
-  { label: 'Clientes', icon: 'icon-[solar--users-group-rounded-linear]', to: 'clients-list', permission: 'clients-list', requiresTenant: true, group: 'Cobro' },
-  { label: 'Créditos', icon: 'icon-[solar--hand-money-linear]', to: 'loans-list', permission: 'loans-list', requiresTenant: true, group: 'Cobro' },
-  { label: 'Pagos', icon: 'icon-[solar--bill-list-linear]', to: 'payments-list', permission: 'payments-list', requiresTenant: true, group: 'Cobro' },
+  { label: 'Clientes', icon: 'icon-[solar--users-group-rounded-linear]', to: 'clients-list', offline: true, permission: 'clients-list', requiresTenant: true, group: 'Cobro' },
+  { label: 'Créditos', icon: 'icon-[solar--hand-money-linear]', to: 'loans-list', offline: true, permission: 'loans-list', requiresTenant: true, group: 'Cobro' },
+  { label: 'Pagos', icon: 'icon-[solar--bill-list-linear]', to: 'payments-list', offline: true, permission: 'payments-list', requiresTenant: true, group: 'Cobro' },
   { label: 'Negocios', icon: 'icon-[solar--shop-2-linear]', to: 'tenants-list', permission: 'tenants-list', centralOnly: true, group: 'Plataforma' },
   { label: 'Medios de pago', icon: 'icon-[solar--card-2-linear]', to: 'payment-methods-list', permission: 'payment-methods-list', requiresTenant: true, group: 'Ajustes' },
   { label: 'Usuarios', icon: 'icon-[solar--shield-user-linear]', to: 'users-list', permission: 'users-list', group: 'Ajustes' },

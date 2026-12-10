@@ -1,15 +1,14 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { useQueryClient } from '@tanstack/vue-query'
 import { useGetPaymentContext } from '@/modules/payments/composables/queries'
 import { useCreatePayment } from '@/modules/payments/composables/mutations'
-import { paymentKeys } from '@/modules/payments/cache'
 import { useSaveClientLocation } from '@/modules/clients/composables/mutations'
 import { useCurrentPosition } from '@/composables/device'
 import { useBackNavigation } from '@/composables/navigation'
 import { distance as distanceLabel, documentNumber, initials, money } from '@/lib/format'
 import { dateKey } from '@/lib/loan'
 import { distanceMeters } from '@/lib/utils'
+import { uuidv7 } from '@/sync/outbox'
 
 const HOUSE_MAX_ACCURACY = 100
 
@@ -25,14 +24,9 @@ export const usePaymentForm = () => {
   const { context, isLoading, isError, errorMessage } = useGetPaymentContext(loanId)
   const { create, isPending, errors } = useCreatePayment()
   const { position, denied, locate } = useCurrentPosition()
-  const queryClient = useQueryClient()
-  const { saveLocation, isPending: savingHouse } = useSaveClientLocation({
-    onSaved: (location) => {
-      queryClient.setQueryData(paymentKeys.context(loanId.value), (old) => (old ? { ...old, client_location: { lat: location.latitude, lng: location.longitude } } : old))
-      queryClient.invalidateQueries({ queryKey: paymentKeys.day() })
-    },
-  })
-  const paymentId = crypto.randomUUID()
+  // La pantalla lee la base del celular: al guardar la casa, el contexto y el mapa se actualizan solos.
+  const { saveLocation, isPending: savingHouse } = useSaveClientLocation()
+  const paymentId = uuidv7()
   const today = dateKey(new Date())
 
   const amount = ref(0)
@@ -65,14 +59,12 @@ export const usePaymentForm = () => {
     if (!amount.value || blocker.value || !methodId.value) return
     create({
       id: paymentId,
-      loan_id: loanId.value,
+      loanId: loanId.value,
       amount: amount.value,
-      payment_method_id: methodId.value,
+      methodId: methodId.value,
       evidence: evidence.value,
       note: note.value.trim() || null,
-      ...(position.value && !denied.value
-        ? { latitude: position.value.lat, longitude: position.value.lng, location_accuracy: position.value.accuracy ?? null }
-        : {}),
+      position: position.value && !denied.value ? position.value : null,
     })
   }
 

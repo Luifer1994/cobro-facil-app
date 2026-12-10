@@ -4,7 +4,7 @@ import { AppKeypad, AppLoanStatus, AppPayMethod, AppPaymentSplit } from '@/compo
 import { AppCard, AppPageHeader } from '@/components/ui/display'
 import { AppAlert, AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
-import { AppPhotoUpload, AppRadioGroup, AppTextarea } from '@/components/ui/inputs'
+import { AppChip, AppInput, AppPhotoUpload, AppRadioGroup, AppTextarea } from '@/components/ui/inputs'
 import { AppModal } from '@/components/ui/overlays'
 import { ClientIdentity } from '@/modules/clients/components'
 import { useNoPayForm, usePaymentForm } from '@/modules/payments/composables'
@@ -14,7 +14,8 @@ const {
   methodId, methods, evidence, note, locationNote, houseAction, savingHouse, saveHouse, farFromHouse, blocker, error, canSave, submitLabel, saving, save, cancel,
 } = usePaymentForm()
 const {
-  noPayOpen, openNoPay, closeNoPay, reasonOptions, reason, noPayNote, nextVisitLabel, noPayError, canSaveNoPay, savingNoPay, saveNoPay,
+  noPayOpen, openNoPay, closeNoPay, reasonOptions, reason, noPayNote, quickNotes, toggleQuickNote, addingNote, newNote, newNoteError, startNewNote,
+  cancelNewNote, saveNewNote, creatingNote, nextVisitLabel, noPayError, canSaveNoPay, savingNoPay, saveNoPay,
 } = useNoPayForm()
 </script>
 
@@ -100,8 +101,27 @@ const {
         <AppField label="¿Qué pasó?" name="no-pay-reason" required :error="noPayError">
           <AppRadioGroup v-model="reason" :options="reasonOptions" name="no-pay-reason" />
         </AppField>
-        <AppField label="Nota" name="no-pay-note" :required="reason === 'other'">
-          <AppTextarea id="no-pay-note" v-model="noPayNote" :maxlength="255" :rows="2" placeholder="Opcional" />
+        <AppField label="Nota" name="no-pay-note" :required="reason === 'other'" hint="Toca una nota rápida o escribe la tuya.">
+          <div class="flex flex-col gap-2.5">
+            <div class="flex flex-wrap gap-2">
+              <AppChip
+                v-for="quick in quickNotes"
+                :key="quick.id"
+                :label="quick.text"
+                :selected="quick.selected"
+                :icon="quick.pending ? 'icon-[solar--cloud-upload-linear]' : undefined"
+                @click="toggleQuickNote(quick)"
+              />
+              <AppChip v-if="!addingNote" label="Nueva nota" icon="icon-[solar--add-circle-linear]" @click="startNewNote" />
+            </div>
+            <div v-if="addingNote" class="flex items-start gap-2">
+              <AppInput id="no-pay-new-note" v-model="newNote" class="min-w-0 flex-1" :maxlength="80" placeholder="Ej.: Se fue de viaje" :invalid="!!newNoteError" @keydown.enter.prevent="saveNewNote" />
+              <AppButton type="button" label="Agregar" size="sm" :loading="creatingNote" :disabled="newNote.trim().length < 2" @click="saveNewNote" />
+              <AppButton type="button" label="Cancelar" size="sm" variant="ghost" @click="cancelNewNote" />
+            </div>
+            <p v-if="newNoteError" class="text-caption text-danger">{{ newNoteError }}</p>
+            <AppTextarea id="no-pay-note" v-model="noPayNote" :maxlength="255" :rows="2" placeholder="Opcional" />
+          </div>
         </AppField>
         <div class="flex justify-end gap-2">
           <AppButton type="button" label="Cancelar" variant="ghost" @click="closeNoPay" />

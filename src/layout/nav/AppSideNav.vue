@@ -31,11 +31,12 @@ defineProps({
             :href="href"
             :aria-label="item.label"
             :aria-current="isActive ? 'page' : undefined"
-            :class="['relative flex flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold transition xl:h-9 xl:flex-row xl:gap-2.5 xl:px-2.5 xl:py-0 xl:text-[13px]', isActive ? 'bg-primary-soft text-primary-soft-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground']"
+            :class="['relative flex flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[10px] font-semibold transition xl:h-9 xl:flex-row xl:gap-2.5 xl:px-2.5 xl:py-0 xl:text-[13px]', isActive ? 'bg-primary-soft text-primary-soft-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground', item.needsConnection && 'opacity-45']"
             @click="navigate"
           >
             <span :class="[item.icon, 'size-5 shrink-0 xl:size-[18px]']" aria-hidden="true" />
             <span class="truncate">{{ item.label }}</span>
+            <span v-if="item.needsConnection" class="icon-[solar--signal-zero-linear] hidden size-3.5 shrink-0 xl:ml-auto xl:block" aria-label="Necesita conexión" />
             <span v-if="item.countKey && counts[item.countKey]" class="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-extrabold text-accent-foreground tabular-nums xl:static xl:ml-auto">{{ counts[item.countKey] }}</span>
           </a>
         </RouterLink>

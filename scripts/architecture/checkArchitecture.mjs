@@ -16,6 +16,8 @@ const PRESENTATIONAL_FORBIDDEN = [
   [/^@\/lib\/(http|validation)$/, 'una vista no usa HTTP ni Zod: eso va en el composable'],
   [/^@\/modules\/[^/]+\/(repositories|store|validations)$/, 'una vista solo habla con composables'],
   [/^@\/plugins\//, 'los permisos se resuelven en el composable (canCreate, canUpdate…)'],
+  [/^@\/sync\/(db|outbox|engine|network)$/, 'una vista no toca la base del celular ni la bandeja: eso va en el composable'],
+  [/^@\/modules\/[^/]+\/(local|commands)$/, 'una vista no lee la base local ni guarda comandos: usa el composable del módulo'],
 ]
 
 const NAMING = [
@@ -33,6 +35,8 @@ const NAMING = [
   [/^modules\/[^/]+\/composables\/queries\/.+\.js$/, /^(index|useGet[A-Z]\w*)\.js$/, 'una consulta se llama useGet{Algo}.js (useGetAllUsers, useGetUserById)'],
   [/^modules\/[^/]+\/composables\/mutations\/.+\.js$/, /^(index|use(?!Get)[A-Z]\w*)\.js$/, 'una mutación se llama use{Verbo}{Entidad}.js (useCreateUser) y no empieza por useGet'],
   [/^modules\/[^/]+\/composables\/forms\/.+\.js$/, /^(index|use[A-Z]\w*Form)\.js$/, 'un formulario se llama use{Entidad}Form.js'],
+  [/^modules\/[^/]+\/local\/.+\.js$/, /^(index|[a-z]\w*Local)\.js$/, 'la lectura local de un módulo se llama {entidad}Local.js'],
+  [/^modules\/[^/]+\/commands\/.+\.js$/, /^(index|[a-z][A-Za-z]*)\.js$/, 'un comando se llama {verbo}{Entidad}.js (createPayment)'],
 ]
 
 const COMPOSABLE_KINDS = ['queries', 'mutations', 'forms', 'ui']
@@ -150,6 +154,12 @@ export function checkArchitecture(srcDir) {
       }
     }
 
+    const command = rel.match(/^modules\/[^/]+\/commands\/(.+)\.js$/)
+    if (command && name !== 'index.js') {
+      const exported = [...source.matchAll(EXPORTED_NAME)].map((match) => match[1]).filter((exportName) => /^[a-z]/.test(exportName))
+      if (exported.length !== 1 || exported[0] !== command[1]) add(file, 1, `${name} exporta [${exported.join(', ')}]: un comando por archivo, con el mismo nombre (${command[1]})`)
+    }
+
     const template = name.endsWith('.vue') && !rel.startsWith('components/ui/') ? templateOf(source) : null
     if (template) {
       const tag = /<([A-Z][A-Za-z0-9]*|[a-z]+(?:-[a-z]+)+)[\s/>]/g
@@ -184,6 +194,9 @@ export function checkArchitecture(srcDir) {
 
       if (/\/composables\//.test(`/${rel}`) && (spec === 'axios' || spec === '@/lib/http')) {
         add(file, line, `"${spec}": un composable llama al repository, nunca al cliente HTTP`)
+      }
+      if (/^modules\/[^/]+\/(local|commands)\//.test(rel) && (/^(vue|vue-router|pinia|@tanstack\/vue-query|axios)$/.test(spec) || spec === '@/lib/http' || /\/(store|composables|repositories)$/.test(spec))) {
+        add(file, line, `"${spec}": local/ y commands/ son lógica pura sobre la base del celular (sin Vue, stores ni HTTP): así se prueban solos`)
       }
       if (/\/repositories\//.test(rel) && /^(vue|vue-router|pinia|@tanstack\/vue-query)$/.test(spec)) {
         add(file, line, `"${spec}": un repository solo hace HTTP`)

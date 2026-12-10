@@ -1,16 +1,15 @@
-import { useQueryClient } from '@tanstack/vue-query'
 import { useSaveMutation } from '@/composables/query'
-import { loanKeys } from '@/modules/loans/cache'
-import { paymentKeys } from '@/modules/payments/cache'
-import { createPayment } from '@/modules/payments/repositories'
+import { useLocalSession } from '@/sync/composables'
+import { createPayment } from '@/modules/payments/commands'
 
-/** Registra el pago y abre su recibo. Refresca la ruta del día y los créditos (cambian saldo y estado). */
+/**
+ * Registra el pago en el celular (sube solo, con o sin señal) y abre su recibo. `create({ id, loanId, amount, methodId,
+ * evidence, note, position })`. La ruta del día y el crédito se actualizan solos porque leen la base local.
+ */
 export const useCreatePayment = () => {
-  const queryClient = useQueryClient()
+  const { db, session } = useLocalSession()
   const { mutate, isPending, errors } = useSaveMutation({
-    mutationFn: createPayment,
-    invalidate: paymentKeys.all,
-    onSaved: () => queryClient.invalidateQueries({ queryKey: loanKeys.all }),
+    mutationFn: (input) => createPayment(db(), input, session()),
     redirectTo: (_variables, payment) => ({ name: 'payments-receipt', params: { id: payment?.id } }),
   })
   return { create: mutate, isPending, errors }
