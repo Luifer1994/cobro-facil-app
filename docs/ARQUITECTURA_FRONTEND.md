@@ -107,7 +107,7 @@ Los tokens están en `src/assets/styles/main.css` (mismos valores que `docs/desi
 
 | Ancho | Navegación | Listados |
 |---|---|---|
-| < 1024 px | `AppBottomDock`: píldora flotante con la acción principal al centro (`DOCK_ACTIONS`: "Cobrar" con `payments-create`, si no "Nuevo crédito" con `loans-create`) y "Más" con todo el menú | Tarjetas o lista + "cargar más" |
+| < 1024 px | `AppBottomDock`: píldora flotante con la acción principal al centro (`DOCK_ACTIONS`: "Cobrar" con `payments-create`, si no "Nuevo crédito" con `loans-create`) y "Más" con todo el menú | Tarjetas o lista con scroll infinito (de a 10, acumulando páginas) |
 | 1024–1279 px | `AppSideNav` en riel de 88 px | Tabla |
 | ≥ 1280 px | `AppSideNav` de 264 px con el negocio y grupos | Tabla paginada |
 
@@ -187,7 +187,7 @@ Las piezas repetidas viven una sola vez en `src/composables/query`:
 
 | Composable | Para qué |
 |---|---|
-| `usePagedQuery({ queryKey, queryFn, params })` | listado paginado; deja ver la página anterior mientras llega la nueva |
+| `usePagedQuery({ queryKey, queryFn, params })` | listado paginado; deja ver la página anterior mientras llega la nueva. En celular junta las páginas (scroll infinito: `useListState.loadMore` pide la siguiente) y vuelve a empezar al cambiar un filtro |
 | `useDetailQuery({ queryKey, queryFn, id })` | un registro; sin id no consulta (el mismo formulario crea) |
 | `useCountQuery({ queryKey, queryFn, enabled })` | total para las tarjetas del inicio |
 | `useSaveMutation({ mutationFn, invalidate, redirectTo })` | crear o editar: errores por campo, aviso, invalida la caché y vuelve |
@@ -232,6 +232,8 @@ Lo demás:
 - Módulo `payments`: "Cobrar hoy" (`payments-day`, la ruta del día con lo cobrado, pendientes con llamar, WhatsApp y mapa, y visitados), registrar pago (`payments-collect/:loanId`), recibo (`payments-receipt`) y listado de pagos por día (`payments-list`).
 - `usePaymentForm`: el id del pago se genera con `crypto.randomUUID()` (reintentar no duplica). El reparto en pantalla es `AppPaymentSplit` con el `overpayment_mode` del negocio; el API reparte igual con `PaymentAllocator`.
 - La ubicación (`useCurrentPosition`) solo informa la distancia a la casa; no bloquea el cobro.
+- "Cobrar hoy" pinta los pendientes de a 20 con `AppInfiniteScroll` (el API manda todos para ordenar y sumar).
+- Mapa dentro de la app: `payments-map` (`MapLayout` + `AppMap`) con pines numerados en el orden de cobro, el cliente elegido en la hoja (cobrar, llamar, WhatsApp) y la lista completa en escritorio. Comparte la consulta del día. Solo "Cómo llegar" abre Google Maps, para la navegación paso a paso. `AppMap` acepta `selected`, `fit` y `focus`.
 - "No pagó" es un modal dentro del mismo formulario (`useNoPayForm`). El recibo se manda por WhatsApp como texto y "Siguiente cliente" abre el próximo pendiente.
 - Al cobrar o anular se invalidan las consultas de pagos y del crédito. El detalle del crédito muestra el botón "Cobrar" y los pagos en su historia.
 - Búsquedas sin tildes ni mayúsculas: `containsText` de `lib/utils`.

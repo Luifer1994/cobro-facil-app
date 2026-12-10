@@ -7,6 +7,7 @@ import { containsText } from '@/lib/utils'
 import { validatePermissions } from '@/plugins/permissions'
 
 const STATE_NOTE = { mora: 'En mora', atrasado: 'Atrasado', 'al-dia': 'Al día' }
+const STEP = 20
 
 /**
  * La ruta del día del cobrador: cuánto lleva cobrado de lo que toca, los pendientes (más cerca primero cuando hay GPS)
@@ -18,6 +19,8 @@ export const usePaymentDay = () => {
   const { day, isLoading, isFetching, refetch } = useGetPaymentDay(here)
   const tab = ref('pending')
   const search = ref('')
+  const shown = ref(STEP)
+  watch([search, tab], () => { shown.value = STEP })
 
   let located = false
   watch(here, (value) => {
@@ -39,8 +42,9 @@ export const usePaymentDay = () => {
     ].filter(Boolean).join(' · '),
     collectTo: { name: 'payments-collect', params: { loanId: item.loan_id } },
     whatsappMessage: `Hola ${item.client.name.split(' ')[0]}, hoy le toca su cuota de ${money(item.to_collect_today)}.`,
-    mapHref: item.client.latitude !== null ? `https://www.google.com/maps/dir/?api=1&destination=${item.client.latitude},${item.client.longitude}` : null,
+    mapTo: item.client.latitude !== null ? { name: 'payments-map', query: { loan: item.loan_id } } : null,
   })))
+  const visiblePending = computed(() => pending.value.slice(0, shown.value))
 
   const done = computed(() => (day.value?.done ?? []).filter(matches).map((item) => ({
     ...item,
@@ -76,7 +80,11 @@ export const usePaymentDay = () => {
     tabs: computed(() => PAYMENT_DAY_TABS.map((option) => ({ ...option, count: option.value === 'pending' ? day.value?.pending.length ?? 0 : day.value?.done.length ?? 0 }))),
     tab,
     search,
-    pending,
+    pending: visiblePending,
+    pendingTotal: computed(() => pending.value.length),
+    hasMorePending: computed(() => shown.value < pending.value.length),
+    showMorePending: () => { shown.value += STEP },
+    mapAction: computed(() => ((day.value?.pending ?? []).some((item) => item.client.latitude !== null) ? { label: 'Ver en el mapa', to: { name: 'payments-map' }, icon: 'icon-[solar--map-linear]' } : null)),
     done,
     emptyPending: computed(() => (search.value.trim()
       ? { title: 'Sin resultados', text: 'Nadie por cobrar con ese nombre.' }

@@ -21,7 +21,7 @@ defineProps({ item: { type: Object, required: true } })
     <div class="mt-3 flex items-center gap-2">
       <AppButtonIconCall v-if="item.client.phone" :phone="item.client.phone" size="sm" />
       <AppButtonIconWhatsApp v-if="item.client.phone" :phone="item.client.phone" :message="item.whatsappMessage" size="sm" />
-      <AppButtonIconNavigate v-if="item.mapHref" as="a" :href="item.mapHref" target="_blank" rel="noopener" size="sm" variant="muted" />
+      <AppButtonIconNavigate v-if="item.mapTo" :to="item.mapTo" label="Ver en el mapa" size="sm" variant="muted" />
       <AppButtonCollect :to="item.collectTo" size="sm" class="ml-auto" />
     </div>
   </AppCard>

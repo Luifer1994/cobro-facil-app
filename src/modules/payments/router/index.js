@@ -1,5 +1,11 @@
 export default [
   {
+    path: '/payments/map',
+    name: 'payments-map',
+    component: () => import('@/modules/payments/views/PaymentMapView.vue'),
+    meta: { requiresAuth: true, requiresTenant: true, title: 'Mi ruta en el mapa', permission: 'payments-create' },
+  },
+  {
     path: '/payments',
     component: () => import('@/layout/shells/AppLayout.vue'),
     meta: { requiresAuth: true, requiresTenant: true, title: 'Cobros' },

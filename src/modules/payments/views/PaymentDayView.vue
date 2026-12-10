@@ -3,6 +3,7 @@ import { AppButton, AppButtonIconRefresh } from '@/components/ui/buttons'
 import { AppHeroCard } from '@/components/ui/cobro'
 import { AppBadge, AppCard, AppPageHeader } from '@/components/ui/display'
 import { AppEmpty, AppLoading } from '@/components/ui/feedback'
+import { AppInfiniteScroll } from '@/components/ui/data'
 import { AppInputSearch } from '@/components/ui/inputs'
 import { AppTabs } from '@/components/ui/tabs'
 import { ClientIdentity } from '@/modules/clients/components'
@@ -10,12 +11,13 @@ import { PaymentDayItem } from '@/modules/payments/components'
 import { usePaymentDay } from '@/modules/payments/composables'
 
 const {
-  loading, refreshing, refresh, dateLabel, hero, noPayLabel, sortLabel, tabs, tab, search, pending, done, emptyPending, headerAction, listAction,
+  loading, refreshing, refresh, dateLabel, hero, noPayLabel, sortLabel, tabs, tab, search, pending, pendingTotal, hasMorePending, showMorePending, mapAction, done, emptyPending, headerAction, listAction,
 } = usePaymentDay()
 </script>
 
 <template>
   <AppPageHeader :eyebrow="dateLabel" title="Cobrar hoy" description="Lo vencido y la cuota de hoy de cada cliente de la ruta." :action="headerAction">
+    <AppButton v-if="mapAction" :label="mapAction.label" variant="outline" :to="mapAction.to" :icon="mapAction.icon" collapse />
     <AppButton v-if="listAction" :label="listAction.label" variant="outline" :to="listAction.to" :icon="listAction.icon" collapse />
   </AppPageHeader>
 
@@ -35,10 +37,11 @@ const {
 
     <template v-if="tab === 'pending'">
       <p class="text-caption text-muted-foreground">{{ sortLabel }}</p>
-      <AppEmpty v-if="!pending.length" icon="icon-[solar--check-circle-linear]" :title="emptyPending.title" :description="emptyPending.text" />
+      <AppEmpty v-if="!pendingTotal" icon="icon-[solar--check-circle-linear]" :title="emptyPending.title" :description="emptyPending.text" />
       <div v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <PaymentDayItem v-for="item in pending" :key="item.loan_id" :item="item" />
       </div>
+      <AppInfiniteScroll v-if="pendingTotal" :has-more="hasMorePending" :show-end="pendingTotal > 20" @load-more="showMorePending" />
     </template>
 
     <template v-else>
