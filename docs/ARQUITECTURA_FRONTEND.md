@@ -227,6 +227,15 @@ Lo demás:
 - `*-list` es tener el módulo en el menú. Lo que un flujo necesita de otro módulo se permite con el permiso del flujo: `meta.permission` acepta una lista (cualquiera sirve) y el API usa `permission:a|b`.
 - Ejemplo: quien tiene `loans-create` busca y registra clientes desde el crédito aunque no vea "Clientes". Los enlaces a otro módulo (ficha del cliente) solo aparecen si tiene ese permiso.
 
+### Cobros
+
+- Módulo `payments`: "Cobrar hoy" (`payments-day`, la ruta del día con lo cobrado, pendientes con llamar, WhatsApp y mapa, y visitados), registrar pago (`payments-collect/:loanId`), recibo (`payments-receipt`) y listado de pagos por día (`payments-list`).
+- `usePaymentForm`: el id del pago se genera con `crypto.randomUUID()` (reintentar no duplica). El reparto en pantalla es `AppPaymentSplit` con el `overpayment_mode` del negocio; el API reparte igual con `PaymentAllocator`.
+- La ubicación (`useCurrentPosition`) solo informa la distancia a la casa; no bloquea el cobro.
+- "No pagó" es un modal dentro del mismo formulario (`useNoPayForm`). El recibo se manda por WhatsApp como texto y "Siguiente cliente" abre el próximo pendiente.
+- Al cobrar o anular se invalidan las consultas de pagos y del crédito. El detalle del crédito muestra el botón "Cobrar" y los pagos en su historia.
+- Búsquedas sin tildes ni mayúsculas: `containsText` de `lib/utils`.
+
 ### Sesión al día y tiempo real
 
 - `useSessionSync` (montado una vez en `App.vue`) pide `auth/me` al abrir y volver a la app, cada 5 minutos, al recuperar la señal y cuando el API responde 403. Actualiza permisos, roles y rutas sin cerrar sesión y saca de la pantalla si ya no está permitida.

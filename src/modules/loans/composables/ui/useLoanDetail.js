@@ -3,6 +3,7 @@ import { useRoute } from 'vue-router'
 import { useGetLoanById } from '@/modules/loans/composables/queries'
 import { useApproveLoan, useRejectLoan } from '@/modules/loans/composables/mutations'
 import { LOAN_FREQUENCY_PLURAL, WEEKDAY_NAMES } from '@/modules/loans/constants'
+import { useGetPaymentsByLoan } from '@/modules/payments/composables/queries'
 import { useConfirmDialog } from '@/composables/feedback'
 import { money, shortDate } from '@/lib/format'
 import { dateKey, parseDate } from '@/lib/loan'
@@ -10,7 +11,7 @@ import { validatePermissions } from '@/plugins/permissions'
 
 const dateLabel = (key) => parseDate(key).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')
 
-/** Detalle del crédito: saldo, cuotas, condiciones y acciones (aprobar, rechazar, renovar). Los pagos llegan con el cobro. */
+/** Detalle del crédito: saldo, cuotas, condiciones, historia con los pagos y acciones (cobrar, aprobar, rechazar, renovar). */
 export const useLoanDetail = () => {
   const route = useRoute()
   const id = computed(() => String(route.params.id))
@@ -18,6 +19,7 @@ export const useLoanDetail = () => {
   const { approve, isPending: approving } = useApproveLoan()
   const { reject, isPending: rejecting, errors: rejectErrors } = useRejectLoan()
   const { confirm } = useConfirmDialog()
+  const { payments } = useGetPaymentsByLoan(id, { enabled: validatePermissions(['payments-list', 'loans-show']) })
 
   const today = dateKey(new Date())
   const installments = computed(() => (loan.value?.installments ?? []).map((row) => ({ n: row.number, fecha: row.due_date, valor: row.amount, pagado: row.paid })))
@@ -50,7 +52,11 @@ export const useLoanDetail = () => {
     if (value.status === 'rejected') items.push({ title: 'Rechazado', meta: `${value.reviewed_by ?? ''} · "${value.rejection_reason}"`, state: 'current', icon: 'icon-[solar--close-circle-linear]' })
     if (value.status === 'pending') items.push({ title: 'Esperando aprobación', meta: 'Pasa el tope por préstamo de quien lo pidió', state: 'current', icon: 'icon-[solar--hourglass-linear]' })
     if (value.status === 'renewed' && value.renewal) items.push({ title: `Renovado con ${value.renewal.code}`, state: 'current', icon: 'icon-[solar--refresh-linear]' })
-    if (value.status === 'active') items.push({ title: 'Los pagos aparecen aquí', meta: 'Llegan con el módulo de cobro', state: 'pending' })
+    ;[...payments.value].reverse().forEach((payment) => items.push(payment.status === 'voided'
+      ? { title: `Pago anulado · ${money(payment.amount)}`, meta: `${shortDate(payment.recorded_at)} · ${payment.receipt} · "${payment.void_reason}"`, state: 'done', icon: 'icon-[solar--close-circle-linear]' }
+      : { title: `Pagó ${money(payment.amount)}`, meta: `${shortDate(payment.recorded_at)} · ${payment.method?.name ?? ''} · ${payment.receipt}${payment.collected_by ? ` · ${payment.collected_by}` : ''}`, state: 'done' }))
+    if (value.status === 'paid') items.push({ title: 'Crédito pagado', state: 'current', icon: 'icon-[solar--check-circle-linear]' })
+    if (value.status === 'active' && !payments.value.length) items.push({ title: 'Aún no ha pagado', meta: 'Los pagos aparecen aquí apenas se cobren', state: 'pending' })
     return items
   })
 
@@ -97,6 +103,8 @@ export const useLoanDetail = () => {
     renewalTo: computed(() => (loan.value?.renewal ? { name: 'loans-show', params: { id: loan.value.renewal.id } } : null)),
     canRenew: computed(() => loan.value?.status === 'active' && !loan.value?.renewal && validatePermissions('loans-renew')),
     renewTo: computed(() => ({ name: 'loans-renew', params: { id: id.value } })),
+    canCollect: computed(() => loan.value?.status === 'active' && validatePermissions('payments-create')),
+    collectTo: computed(() => ({ name: 'payments-collect', params: { loanId: id.value } })),
     canReview: computed(() => loan.value?.status === 'pending' && validatePermissions('loans-approve')),
     approveLoan,
     approving,

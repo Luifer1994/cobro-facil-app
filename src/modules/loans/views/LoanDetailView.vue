@@ -1,5 +1,5 @@
 <script setup>
-import { AppButton, AppButtonApprove, AppButtonReject, AppButtonRenew } from '@/components/ui/buttons'
+import { AppButton, AppButtonApprove, AppButtonCollect, AppButtonReject, AppButtonRenew } from '@/components/ui/buttons'
 import { AppHeroCard, AppInstallments, AppLoanStatus } from '@/components/ui/cobro'
 import { AppCard, AppKeyValue, AppPageHeader, AppProgress, AppTimeline } from '@/components/ui/display'
 import { AppAlert, AppEmpty, AppLoading } from '@/components/ui/feedback'
@@ -11,7 +11,7 @@ import { useLoanDetail } from '@/modules/loans/composables'
 
 const {
   loading, notFound, loan, eyebrow, hero, installments, today, conditions, timeline, clientTo, renewedFromTo, renewalTo,
-  canRenew, renewTo, canReview, approveLoan, approving, rejectOpen, rejectReason, rejectError, openReject, closeReject, submitReject, rejecting,
+  canRenew, renewTo, canCollect, collectTo, canReview, approveLoan, approving, rejectOpen, rejectReason, rejectError, openReject, closeReject, submitReject, rejecting,
 } = useLoanDetail()
 </script>
 
@@ -22,7 +22,8 @@ const {
 
   <template v-else>
     <AppPageHeader :eyebrow="eyebrow" :title="loan.client?.name ?? loan.code">
-      <AppButtonRenew v-if="canRenew" :to="renewTo" />
+      <AppButtonRenew v-if="canRenew" :to="renewTo" variant="outline" />
+      <AppButtonCollect v-if="canCollect" :to="collectTo" />
       <template v-if="canReview">
         <AppButtonReject @click="openReject" />
         <AppButtonApprove :loading="approving" @click="approveLoan" />

@@ -3,11 +3,13 @@
 // `requiresTenant`: solo dentro de un negocio · `centralOnly`: solo en el panel central.
 export const MENU = [
   { label: 'Inicio', icon: 'icon-[solar--widget-5-linear]', to: 'dashboard', permission: 'dashboard-view', group: 'General' },
+  { label: 'Cobrar', icon: 'icon-[solar--wallet-money-linear]', to: 'payments-day', permission: 'payments-create', requiresTenant: true, group: 'Cobro' },
   { label: 'Rutas', icon: 'icon-[solar--route-linear]', to: 'routes-list', permission: 'routes-list', requiresTenant: true, group: 'Cobro' },
   { label: 'Clientes', icon: 'icon-[solar--users-group-rounded-linear]', to: 'clients-list', permission: 'clients-list', requiresTenant: true, group: 'Cobro' },
   { label: 'Créditos', icon: 'icon-[solar--hand-money-linear]', to: 'loans-list', permission: 'loans-list', requiresTenant: true, group: 'Cobro' },
+  { label: 'Pagos', icon: 'icon-[solar--bill-list-linear]', to: 'payments-list', permission: 'payments-list', requiresTenant: true, group: 'Cobro' },
   { label: 'Negocios', icon: 'icon-[solar--shop-2-linear]', to: 'tenants-list', permission: 'tenants-list', centralOnly: true, group: 'Plataforma' },
-  { label: 'Medios de pago', icon: 'icon-[solar--wallet-money-linear]', to: 'payment-methods-list', permission: 'payment-methods-list', requiresTenant: true, group: 'Ajustes' },
+  { label: 'Medios de pago', icon: 'icon-[solar--card-2-linear]', to: 'payment-methods-list', permission: 'payment-methods-list', requiresTenant: true, group: 'Ajustes' },
   { label: 'Usuarios', icon: 'icon-[solar--shield-user-linear]', to: 'users-list', permission: 'users-list', group: 'Ajustes' },
   { label: 'Roles', icon: 'icon-[solar--shield-check-linear]', to: 'roles-list', permission: 'roles-list', group: 'Ajustes' },
   { label: 'Configuración', icon: 'icon-[solar--settings-linear]', to: 'settings', permission: 'settings-show', requiresTenant: true, group: 'Ajustes' },

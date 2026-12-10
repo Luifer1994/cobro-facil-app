@@ -6,12 +6,7 @@ import { useCurrentPosition } from '@/composables/device'
 import { useBackNavigation } from '@/composables/navigation'
 import { distance as distanceLabel, documentNumber, initials, money } from '@/lib/format'
 import { dateKey } from '@/lib/loan'
-
-const meters = (a, b) => {
-  const rad = Math.PI / 180
-  const h = Math.sin(((b.lat - a.lat) * rad) / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(((b.lng - a.lng) * rad) / 2) ** 2
-  return Math.round(6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h)))
-}
+import { distanceMeters } from '@/lib/utils'
 
 /**
  * Cobrar a un crédito: lo de hoy (vencido + cuota del día) ya puesto, atajos, teclado, cómo pagó, foto y cómo se
@@ -44,7 +39,7 @@ export const usePaymentForm = () => {
   const distanceToHouse = computed(() => {
     const house = context.value?.client_location
     if (!house || !position.value || denied.value) return null
-    return meters(position.value, house)
+    return distanceMeters(position.value, house)
   })
 
   const blocker = computed(() => {
