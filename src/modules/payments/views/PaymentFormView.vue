@@ -11,7 +11,7 @@ import { useNoPayForm, usePaymentForm } from '@/modules/payments/composables'
 
 const {
   loading, failed, failedMessage, loan, clientDetail, figures, todayLabel, todayNote, amount, quick, installments, today, overpaymentMode,
-  methodId, methods, evidence, note, locationNote, farFromHouse, blocker, error, canSave, submitLabel, saving, save, cancel,
+  methodId, methods, evidence, note, locationNote, houseAction, savingHouse, saveHouse, farFromHouse, blocker, error, canSave, submitLabel, saving, save, cancel,
 } = usePaymentForm()
 const {
   noPayOpen, openNoPay, closeNoPay, reasonOptions, reason, noPayNote, nextVisitLabel, noPayError, canSaveNoPay, savingNoPay, saveNoPay,
@@ -55,7 +55,20 @@ const {
         <AppCard title="Evidencia" subtitle="Opcional: foto del billete, recibo o captura de la transferencia.">
           <div class="flex flex-col gap-3">
             <AppPhotoUpload v-model="evidence" title="Tomar foto" hint="Hasta 6 MB" accept="image/png,image/jpeg,image/webp" capture="environment" :invalid="!!error('evidence')" :error-text="error('evidence')" class="max-w-48" />
-            <AppAlert :tone="farFromHouse ? 'warning' : 'info'">{{ locationNote }}</AppAlert>
+            <AppAlert :tone="farFromHouse ? 'warning' : 'info'">
+              {{ locationNote }}
+              <span v-if="houseAction" class="mt-1 block text-caption opacity-80">{{ houseAction.hint }}</span>
+              <template v-if="houseAction" #action>
+                <AppButton
+                  :label="houseAction.label"
+                  :icon="houseAction.kind === 'save' ? 'icon-[solar--map-point-add-linear]' : 'icon-[solar--gps-linear]'"
+                  :variant="houseAction.kind === 'save' ? 'primary' : 'ghost'"
+                  size="sm"
+                  :loading="savingHouse"
+                  @click="saveHouse"
+                />
+              </template>
+            </AppAlert>
             <AppField label="Nota" name="payment-note" :error="error('note')">
               <AppTextarea id="payment-note" v-model="note" :maxlength="255" :rows="2" placeholder="Opcional" />
             </AppField>

@@ -14,3 +14,6 @@ export const createClient = (data) => http.post(`${prefix}/create`, toFormData(d
 
 // Por POST y multipart: puede llevar fotos.
 export const updateClient = ({ id, ...data }) => http.post(`${prefix}/update/${id}`, toFormData(data))
+
+/** Marca la casa con la ubicación del celular; solo si el cliente aún no tiene pin. */
+export const saveClientLocation = ({ id, ...location }) => http.post(`${prefix}/location/${id}`, location)

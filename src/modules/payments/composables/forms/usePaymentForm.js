@@ -1,16 +1,22 @@
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { useQueryClient } from '@tanstack/vue-query'
 import { useGetPaymentContext } from '@/modules/payments/composables/queries'
 import { useCreatePayment } from '@/modules/payments/composables/mutations'
+import { paymentKeys } from '@/modules/payments/cache'
+import { useSaveClientLocation } from '@/modules/clients/composables/mutations'
 import { useCurrentPosition } from '@/composables/device'
 import { useBackNavigation } from '@/composables/navigation'
 import { distance as distanceLabel, documentNumber, initials, money } from '@/lib/format'
 import { dateKey } from '@/lib/loan'
 import { distanceMeters } from '@/lib/utils'
 
+const HOUSE_MAX_ACCURACY = 100
+
 /**
  * Cobrar a un crédito: lo de hoy (vencido + cuota del día) ya puesto, atajos, teclado, cómo pagó, foto y cómo se
  * reparte en vivo (igual que el API). El id del pago se arma al abrir: si tocan dos veces "Registrar" no queda doble.
+ * Si el cliente no tiene el pin de la casa, deja guardar la ubicación del celular (con GPS preciso) para el mapa.
  */
 export const usePaymentForm = () => {
   const route = useRoute()
@@ -18,7 +24,14 @@ export const usePaymentForm = () => {
   const loanId = computed(() => String(route.params.loanId))
   const { context, isLoading, isError, errorMessage } = useGetPaymentContext(loanId)
   const { create, isPending, errors } = useCreatePayment()
-  const { position, denied } = useCurrentPosition()
+  const { position, denied, locate } = useCurrentPosition()
+  const queryClient = useQueryClient()
+  const { saveLocation, isPending: savingHouse } = useSaveClientLocation({
+    onSaved: (location) => {
+      queryClient.setQueryData(paymentKeys.context(loanId.value), (old) => (old ? { ...old, client_location: { lat: location.latitude, lng: location.longitude } } : old))
+      queryClient.invalidateQueries({ queryKey: paymentKeys.day() })
+    },
+  })
   const paymentId = crypto.randomUUID()
   const today = dateKey(new Date())
 
@@ -115,6 +128,19 @@ export const usePaymentForm = () => {
       if (distanceToHouse.value === null) return context.value?.client_location ? 'Buscando tu ubicación…' : 'El cliente no tiene el pin de la casa.'
       return `Estás a ${distanceLabel(distanceToHouse.value)} de la casa del cliente.`
     }),
+    houseAction: computed(() => {
+      if (!loan.value || context.value?.client_location || denied.value || !position.value) return null
+      const accuracy = position.value.accuracy ?? 0
+      return accuracy > HOUSE_MAX_ACCURACY
+        ? { kind: 'retry', label: `GPS impreciso (± ${accuracy} m): volver a leer`, hint: 'Sal a la puerta o espera unos segundos para que el GPS afine.' }
+        : { kind: 'save', label: 'Guardar esta ubicación como la casa', hint: `Si estás en la casa del cliente, guárdala (± ${accuracy} m): la próxima vez sale en el mapa.` }
+    }),
+    savingHouse,
+    saveHouse: () => {
+      if (!position.value || denied.value) return
+      if ((position.value.accuracy ?? 0) > HOUSE_MAX_ACCURACY) return locate()
+      saveLocation({ id: loan.value.client.id, latitude: position.value.lat, longitude: position.value.lng, location_accuracy: position.value.accuracy })
+    },
     farFromHouse: computed(() => (distanceToHouse.value ?? 0) > 300),
     blocker,
     error: (key) => apiError(key),

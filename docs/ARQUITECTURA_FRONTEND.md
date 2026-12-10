@@ -232,6 +232,7 @@ Lo demás:
 - Módulo `payments`: "Cobrar hoy" (`payments-day`, la ruta del día con lo cobrado, pendientes con llamar, WhatsApp y mapa, y visitados), registrar pago (`payments-collect/:loanId`), recibo (`payments-receipt`) y listado de pagos por día (`payments-list`).
 - `usePaymentForm`: el id del pago se genera con `crypto.randomUUID()` (reintentar no duplica). El reparto en pantalla es `AppPaymentSplit` con el `overpayment_mode` del negocio; el API reparte igual con `PaymentAllocator`.
 - La ubicación (`useCurrentPosition`) solo informa la distancia a la casa; no bloquea el cobro.
+- Si el cliente no tiene pin, el formulario de cobro ofrece "Guardar esta ubicación como la casa" (`useSaveClientLocation` de Clientes). Con el GPS impreciso (más de ± 100 m) el botón vuelve a leer el GPS. Al guardar, el contexto del cobro se actualiza en la caché y el cliente ya sale en el mapa.
 - "Cobrar hoy" pinta los pendientes de a 20 con `AppInfiniteScroll` (el API manda todos para ordenar y sumar).
 - Mapa dentro de la app: `payments-map` (`MapLayout` + `AppMap`) con pines numerados en el orden de cobro, el cliente elegido en la hoja (cobrar, llamar, WhatsApp) y la lista completa en escritorio. Comparte la consulta del día. Solo "Cómo llegar" abre Google Maps, para la navegación paso a paso. `AppMap` acepta `selected`, `fit` y `focus`.
 - "No pagó" es un modal dentro del mismo formulario (`useNoPayForm`). El recibo se manda por WhatsApp como texto y "Siguiente cliente" abre el próximo pendiente.
