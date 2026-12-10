@@ -107,7 +107,7 @@ Los tokens están en `src/assets/styles/main.css` (mismos valores que `docs/desi
 
 | Ancho | Navegación | Listados |
 |---|---|---|
-| < 1024 px | `AppBottomDock`: píldora flotante, máximo 5 ítems | Tarjetas o lista + "cargar más" |
+| < 1024 px | `AppBottomDock`: píldora flotante con el botón de nuevo crédito al centro (si tiene `loans-create`) y "Más" con todo el menú | Tarjetas o lista + "cargar más" |
 | 1024–1279 px | `AppSideNav` en riel de 88 px | Tabla |
 | ≥ 1280 px | `AppSideNav` de 264 px con el negocio y grupos | Tabla paginada |
 
@@ -231,7 +231,16 @@ Lo demás:
 
 - `useSessionSync` (montado una vez en `App.vue`) pide `auth/me` al abrir y volver a la app, cada 5 minutos, al recuperar la señal y cuando el API responde 403. Actualiza permisos, roles y rutas sin cerrar sesión y saca de la pantalla si ya no está permitida.
 - Tiempo real con Laravel Reverb (`src/lib/realtime`, Laravel Echo). Canales privados `tenant.{negocio}` y `tenant.{negocio}.user.{usuario}`, firmados por `auth/broadcasting`. El evento `.session.changed` hace volver a pedir `auth/me`. Variables: `VITE_REVERB_APP_KEY`, `VITE_REVERB_HOST`, `VITE_REVERB_PORT`, `VITE_REVERB_SCHEME`; sin llave la app sigue con las consultas normales.
-- Con la app cerrada no hay socket: esos avisos llegarán con notificaciones push (Firebase), más adelante.
+- Con la app cerrada no hay socket: los avisos llegan por notificaciones push (Firebase Cloud Messaging).
+
+### Notificaciones push (Firebase)
+
+- Proyecto de Firebase `cobro-facil-99ab8`, apps Android e iOS con el id `co.cobrofacil.app`. Mismo esquema que Blyfast.
+- Plugin `@capacitor-firebase/messaging`; todo pasa por `src/lib/push` (el resto de la app no conoce el plugin). Solo se activa en el celular y en las plataformas de `VITE_PUSH_PLATFORMS` (`android,ios`); en la web y en builds viejas sin el plugin (Live Update) queda apagado.
+- `usePushRegistration` (montado una vez en `App.vue`, en `modules/auth/composables/ui`) pide el permiso y registra el token en `POST auth/devices` al entrar a un negocio y cada vez que Firebase lo rota. Con la app abierta, un aviso refresca las consultas activas (TanStack) y en Android muestra un toast; al tocar la notificación abre `data.route` (p. ej. `/loans/{id}`).
+- Al cerrar sesión, `useLogout` primero quita el token (`POST auth/devices/remove`) y lo borra en Firebase: el siguiente que entre en ese celular no recibe avisos ajenos.
+- Configuración nativa: `android/app/google-services.json` y `ios/App/App/GoogleService-Info.plist` **no van en git** (igual que Blyfast); se bajan de la consola de Firebase → Configuración del proyecto → Tus apps. iOS lleva `App.entitlements` (`aps-environment`), `UIBackgroundModes: remote-notification` y el reenvío del token de APNs en `AppDelegate.swift`. Para que iOS reciba, la llave de APNs (.p8) se sube en Firebase → Cloud Messaging.
+- Android compila con AGP 9 (Capacitor 9), que trae Kotlin integrado y pide JDK 21. `@capawesome/capacitor-live-update` 8.x aplica Kotlin por su cuenta y rompía la build: `patches/` lo corrige y `postinstall` (patch-package) lo reaplica en cada `npm install`. Se quita cuando Capawesome publique la versión para Capacitor 9.
 
 ## 9. Carpetas
 

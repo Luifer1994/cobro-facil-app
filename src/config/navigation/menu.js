@@ -1,5 +1,5 @@
 // Navegación del panel. Un ítem se ve si su ruta existe y el usuario tiene el permiso (nunca por rol).
-// Íconos Solar (Linear). El dock del celular muestra los primeros 5 visibles; `group` arma los títulos de la barra de escritorio.
+// Íconos Solar (Linear). El dock del celular muestra los primeros visibles (3 con el botón flotante de nuevo crédito, 4 sin él) y "Más" con el resto; `group` arma los títulos de la barra de escritorio.
 // `requiresTenant`: solo dentro de un negocio · `centralOnly`: solo en el panel central.
 export const MENU = [
   { label: 'Inicio', icon: 'icon-[solar--widget-5-linear]', to: 'dashboard', permission: 'dashboard-view', group: 'General' },

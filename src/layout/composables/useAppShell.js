@@ -1,4 +1,4 @@
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { MENU } from '@/config/navigation'
 import { useAuthStore } from '@/modules/auth/store'
@@ -12,6 +12,9 @@ const groupItems = (items) => items.reduce((groups, item) => {
   else groups.push({ name: item.group ?? '', items: [item] })
   return groups
 }, [])
+
+const DOCK_SLOTS = 4
+const FAB = { label: 'Nuevo crédito', icon: 'icon-[solar--add-circle-linear]', to: 'loans-create', permission: 'loans-create' }
 
 const initialsOf = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase()
 
@@ -29,7 +32,31 @@ export const useAppShell = () => {
     return !item.permission || validatePermissions(item.permission)
   }))
   const groups = computed(() => groupItems(items.value))
-  const dockItems = computed(() => items.value.slice(0, 5))
+
+  // Dock del celular como en el diseño: dos accesos, el botón flotante (nuevo crédito) al centro, otro acceso y "Más"
+  // con todo el menú. Sin el botón flotante caben cinco. Si sobran ítems, el último lugar es "Más".
+  const isUnder = (item) => {
+    const base = router.resolve({ name: item.to }).path
+    return base === '/' ? route.path === '/' : route.path === base || route.path.startsWith(`${base}/`)
+  }
+  const fab = computed(() => (auth.hasTenant && router.hasRoute(FAB.to) && validatePermissions(FAB.permission) ? FAB : null))
+  const dockLinks = computed(() => {
+    const slots = fab.value ? DOCK_SLOTS : DOCK_SLOTS + 1
+    return items.value.length > slots ? items.value.slice(0, slots - 1) : items.value
+  })
+  const hasMore = computed(() => items.value.length > dockLinks.value.length)
+  const moreOpen = ref(false)
+  watch(() => route.fullPath, () => { moreOpen.value = false })
+  const moreActive = computed(() => hasMore.value && !dockLinks.value.some(isUnder) && items.value.some(isUnder))
+  const dockItems = computed(() => {
+    const links = dockLinks.value.map((item) => ({ ...item, kind: 'link', active: isUnder(item) }))
+    const tail = hasMore.value ? [{ kind: 'more', label: 'Más', icon: 'icon-[solar--hamburger-menu-linear]', to: 'more', active: moreActive.value || moreOpen.value }] : []
+    const all = [...links, ...tail]
+    if (!fab.value) return all
+    const middle = Math.min(2, all.length)
+    return [...all.slice(0, middle), { ...fab.value, kind: 'fab' }, ...all.slice(middle)]
+  })
+  const moreMenu = computed(() => items.value.map((item) => ({ ...item, active: isUnder(item) })))
 
   const workspace = computed(() => ({
     name: auth.tenant?.name || 'Panel central',
@@ -46,5 +73,5 @@ export const useAppShell = () => {
   const backTo = computed(() => route.meta.back ?? null)
   const hideDock = computed(() => !!route.meta.hideBottomNav)
 
-  return { items, groups, dockItems, workspace, user, userMenu, title, backTo, hideDock, home: 'dashboard', loggingOut: isPending }
+  return { items, groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title, backTo, hideDock, home: 'dashboard', loggingOut: isPending }
 }

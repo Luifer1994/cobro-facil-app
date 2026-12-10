@@ -1,23 +1,68 @@
 <script setup>
+import { AppModal } from '@/components/ui/overlays'
+
+// Dock del celular (< 1024 px) como en el diseño: píldora flotante, el activo en esmeralda suave y, al centro,
+// el botón flotante de la acción principal (`kind: 'fab'`). `kind: 'more'` abre "Todo Cobro Fácil" con el menú completo.
 defineProps({
   items: { type: Array, required: true },
+  menu: { type: Array, default: () => [] },
   counts: { type: Object, default: () => ({}) },
 })
+const moreOpen = defineModel('moreOpen', { type: Boolean, default: false })
 </script>
 
 <template>
-  <nav class="fixed inset-x-3 bottom-[calc(0.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md justify-between gap-1 rounded-full bg-card p-1 shadow-dock lg:hidden" aria-label="Navegación principal">
-    <RouterLink v-for="item in items" :key="item.to" v-slot="{ href, navigate, isActive }" :to="{ name: item.to }" custom>
-      <a
-        :href="href"
-        :aria-current="isActive ? 'page' : undefined"
-        :class="['relative flex h-12 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-full text-[10.5px] font-semibold transition', isActive ? 'bg-primary-soft text-primary-soft-foreground' : 'text-muted-foreground']"
-        @click="navigate"
+  <nav class="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex h-[70px] max-w-md items-center justify-around rounded-[26px] bg-card px-1.5 shadow-dock lg:hidden" aria-label="Navegación principal">
+    <template v-for="item in items" :key="item.to">
+      <RouterLink
+        v-if="item.kind === 'fab'"
+        :to="{ name: item.to }"
+        :aria-label="item.label"
+        :title="item.label"
+        class="-mt-[26px] grid size-[54px] flex-none place-items-center rounded-[20px] bg-primary text-primary-foreground shadow-[0_0_0_6px_var(--background)] transition active:scale-95"
       >
-        <span :class="[item.icon, 'size-5']" aria-hidden="true" />
+        <span class="icon-[solar--add-square-linear] size-[26px]" aria-hidden="true" />
+      </RouterLink>
+
+      <button
+        v-else-if="item.kind === 'more'"
+        type="button"
+        :aria-expanded="moreOpen"
+        :class="['flex min-w-0 flex-1 flex-col items-center gap-[3px] rounded-[18px] py-2 text-[11px] font-bold transition', item.active ? 'text-foreground' : 'text-muted-foreground']"
+        @click="moreOpen = true"
+      >
+        <span :class="['grid h-[30px] w-12 place-items-center rounded-full', item.active && 'bg-primary-soft text-primary-soft-foreground']">
+          <span :class="[item.icon, 'size-[22px]']" aria-hidden="true" />
+        </span>
         <span class="truncate">{{ item.label }}</span>
+      </button>
+
+      <RouterLink
+        v-else
+        :to="{ name: item.to }"
+        :aria-current="item.active ? 'page' : undefined"
+        :class="['relative flex min-w-0 flex-1 flex-col items-center gap-[3px] rounded-[18px] py-2 text-[11px] font-bold transition', item.active ? 'text-foreground' : 'text-muted-foreground']"
+      >
+        <span :class="['grid h-[30px] w-12 place-items-center rounded-full', item.active && 'bg-primary-soft text-primary-soft-foreground']">
+          <span :class="[item.icon, 'size-[22px]']" aria-hidden="true" />
+        </span>
+        <span class="max-w-full truncate px-0.5">{{ item.label }}</span>
         <span v-if="item.countKey && counts[item.countKey]" class="absolute right-[18%] top-0.5 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-foreground px-1 text-[10px] font-bold text-background tabular-nums">{{ counts[item.countKey] }}</span>
-      </a>
-    </RouterLink>
+      </RouterLink>
+    </template>
   </nav>
+
+  <AppModal v-model:visible="moreOpen" title="Todo Cobro Fácil">
+    <div class="grid grid-cols-3 gap-2 pb-2">
+      <RouterLink
+        v-for="item in menu"
+        :key="item.to"
+        :to="{ name: item.to }"
+        :class="['flex flex-col items-center gap-2 rounded-2xl px-2 py-3.5 text-center text-caption font-bold transition', item.active ? 'bg-primary-soft text-primary-soft-foreground' : 'bg-muted text-foreground active:bg-accent']"
+      >
+        <span :class="[item.icon, 'size-7']" aria-hidden="true" />
+        <span class="leading-tight">{{ item.label }}</span>
+      </RouterLink>
+    </div>
+  </AppModal>
 </template>

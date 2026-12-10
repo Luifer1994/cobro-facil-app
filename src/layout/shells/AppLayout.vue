@@ -4,7 +4,7 @@ import { AppBottomDock, AppSideNav, AppTopbar } from '@/layout/nav'
 import { useAppShell } from '@/layout/composables'
 import { CollectionRouteSwitcher } from '@/modules/collectionRoutes/components'
 
-const { groups, dockItems, workspace, user, userMenu, title, backTo, hideDock, home } = useAppShell()
+const { groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title, backTo, hideDock, home } = useAppShell()
 </script>
 
 <template>
@@ -14,11 +14,11 @@ const { groups, dockItems, workspace, user, userMenu, title, backTo, hideDock, h
       <AppTopbar :title="title" :back-to="backTo" :home="home" :user="user" :menu="userMenu">
         <template #context><CollectionRouteSwitcher /></template>
       </AppTopbar>
-      <main class="flex w-full flex-1 flex-col gap-4 px-3 pb-24 pt-1 sm:px-4 md:gap-5 md:px-6 lg:pb-8">
+      <main class="flex w-full flex-1 flex-col gap-4 px-3 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-1 sm:px-4 md:gap-5 md:px-6 lg:pb-8">
         <AppOfflineBanner />
         <RouterView />
       </main>
     </div>
-    <AppBottomDock v-if="!hideDock" :items="dockItems" />
+    <AppBottomDock v-if="!hideDock" v-model:more-open="moreOpen" :items="dockItems" :menu="moreMenu" />
   </div>
 </template>
