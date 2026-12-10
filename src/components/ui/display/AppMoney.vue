@@ -13,7 +13,7 @@ const props = defineProps({
     alwaysVisible: Boolean,
 });
 const ui = useUiStore();
-const sizes = { sm: 'text-body-sm', md: 'text-body', lg: 'text-heading-md', display: 'text-display-md font-light' };
+const sizes = { sm: 'text-body-sm', md: 'text-body', lg: 'text-heading-md', display: 'font-display text-display-md font-semibold' };
 const hidden = computed(() => ui.hideAmounts && !props.alwaysVisible);
 const text = computed(() => {
     const base = (props.short ? moneyShort : money)(Math.abs(props.value));

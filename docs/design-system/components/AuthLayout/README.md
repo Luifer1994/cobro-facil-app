@@ -27,7 +27,7 @@ Abre [preview.html](preview.html) (claro y oscuro) o la página del componente e
 ```vue
 <script setup>
 import { AppLogo } from '@/components/ui/display';
-import { AppLanguageSelect, AppThemeToggle } from '@/components/ui/navigation';
+import { AppThemeToggle } from '@/components/ui/navigation';
 
 // Bienvenida, login y registro del negocio.
 // Celular: arriba la bóveda esmeralda con el claim; abajo el formulario.
@@ -38,7 +38,7 @@ import { AppLanguageSelect, AppThemeToggle } from '@/components/ui/navigation';
     <main class="grid min-h-dvh bg-background text-foreground lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
         <section class="relative flex min-h-70 flex-col justify-between gap-5 overflow-hidden bg-hero p-6 pt-[calc(1.5rem+env(safe-area-inset-top))] text-hero-foreground lg:sticky lg:top-0 lg:h-dvh lg:p-10" aria-label="Cobro Fácil">
             <span class="pointer-events-none absolute -right-24 -top-20 size-80 rounded-full border-[34px] border-accent opacity-[.12]" aria-hidden="true" />
-            <div class="flex items-center justify-between gap-3"><AppLogo variant="white" /><div class="flex items-center gap-2"><AppLanguageSelect /><AppThemeToggle /></div></div>
+            <div class="flex items-center justify-between gap-3"><AppLogo variant="white" /><AppThemeToggle /></div>
             <p class="max-w-xl font-display text-[clamp(30px,4vw,44px)] font-bold leading-[1.06] tracking-tight text-balance">
                 Tu cartera al día, <span class="text-accent">cobro por cobro.</span>
             </p>

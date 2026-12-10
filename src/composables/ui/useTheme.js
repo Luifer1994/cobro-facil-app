@@ -1,19 +1,16 @@
-import { computed, ref, watch } from 'vue'
+import { computed, watch } from 'vue'
 import { storeToRefs } from 'pinia'
 import { useUiStore } from '@/store'
 import { syncNativeStatusBar } from '@/lib/native'
 
 const THEME_COLOR = { light: '#f2f4f1', dark: '#08110d' }
-const media = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null
-const systemDark = ref(media ? media.matches : false)
-media?.addEventListener?.('change', (event) => { systemDark.value = event.matches })
 
 let applied = false
 
 export function useTheme() {
   const ui = useUiStore()
   const { themeMode: mode } = storeToRefs(ui)
-  const isDark = computed(() => mode.value === 'dark' || (mode.value === 'system' && systemDark.value))
+  const isDark = computed(() => mode.value === 'dark')
 
   if (!applied) {
     applied = true

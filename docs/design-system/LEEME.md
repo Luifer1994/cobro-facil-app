@@ -235,7 +235,6 @@ Las 39 pantallas del prototipo se pasan a módulos de `src/modules` a medida que
 
 - `AppAccordion` · Preguntas frecuentes y secciones plegables. items: [{ title, content, icon? }] · slot #item-<index> para contenido rico.
 - `AppBreadcrumb` · Migas de pan para el panel de administración. items: [{ label, to? }]; el último es la página actual.
-- `AppLanguageSelect` · Idioma: globo + código activo (ES ▾). Va siempre junto al tema y al avatar, también en login. Guarda la preferencia en uiStore.locale; conecta aquí vue-i18n cua
 - `AppStepper` · Pasos numerados con etiqueta (asistentes largos). current empieza en 1. Para progreso compacto en barras usa AppSteps. orientation: horizontal | vertical
 - `AppTabs` · Pestañas de página sobre Tabs + TabList + Tab. tabs: [{ value, label, count? }]. Los paneles los pone la vista según v-model (v-if / v-show).
 - `AppThemeToggle` · Luna/sol. Va siempre junto al avatar (también en login).
@@ -247,7 +246,7 @@ Las 39 pantallas del prototipo se pasan a módulos de `src/modules` a medida que
 - `AppBottomDock` · Dock flotante inferior (< 1024px): pill bg-card con sombra, máximo 5 ítems, respeta safe-area. El activo va en esmeralda suave.
 - `AppLayout` · 
 - `AppSideNav` · Navegación lateral: riel de 88px (1024–1279px) y barra completa de 264px (≥ 1280px) con el negocio y grupos. En celular y tablet vertical la reemplaza AppBottom
-- `AppTopbar` · Header alineado con el contenido: a la izquierda logo (celular) o título (escritorio) y volver; a la derecha, siempre en este orden: notificaciones · idioma · t
+- `AppTopbar` · Header alineado con el contenido: a la izquierda logo (celular) o título (escritorio) y volver; a la derecha, siempre en este orden: notificaciones · tema · avatar.
 - `AuthLayout` · Bienvenida, login y registro del negocio. Celular: arriba la bóveda esmeralda con el claim; abajo el formulario. Escritorio: la bóveda ocupa el panel izquierdo;
 - `MapLayout` · Pantallas sobre el mapa (Mi ruta del cobrador, cobradores en vivo, zonas de las rutas). #map         el mapa (AppMap real o MapPreview), ocupa el fondo #top    
 

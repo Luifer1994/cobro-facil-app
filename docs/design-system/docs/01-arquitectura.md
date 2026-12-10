@@ -8,7 +8,7 @@ Vue 3 en JavaScript (sin TypeScript), organizado en módulos por dominio. Es la 
 - **Vistas delgadas.** Una vista orquesta: llama composables y compone componentes. Sin `http`, sin reglas de validación y sin calcular cuotas a mano (eso es `lib/loan.js`).
 - **TanStack Query es el único estado del servidor.** Nunca se copia data del servidor a Pinia.
 - **Zod valida.** Un esquema por acción en `validations/`; el backend repite la validación.
-- **Pinia solo para estado del cliente:** sesión y negocio activo (`authStore`), tema, idioma y "ocultar montos" (`uiStore`).
+- **Pinia solo para estado del cliente:** sesión y negocio activo (`authStore`), tema y "ocultar montos" (`uiStore`).
 - **Toda la UI base envuelve a PrimeVue** y vive en `components/ui/*` con prefijo `App`. Las vistas nunca usan PrimeVue directamente.
 - **Lo del cobrador funciona sin señal.** Todo lo que escribe en la calle pasa por `offline/syncQueue.js`.
 
@@ -50,7 +50,7 @@ src/
 │   │   │              AppEmptyPreset, AppEmptySearch, AppError, AppLoading, AppSkeleton, AppSpinner
 │   │   ├── overlays/  AppModal, AppDrawer, AppConfirmDialog, AppBottomSheet, AppPopover, AppActionsMenu
 │   │   ├── data/      AppDataView, AppTable, AppPaginator, AppViewToggle, AppSortSelect, AppInfiniteScroll
-│   │   ├── navigation/ AppThemeToggle, AppLanguageSelect, AppUserMenu, AppStepper, AppBreadcrumb, AppAccordion
+│   │   ├── navigation/ AppThemeToggle, AppUserMenu, AppStepper, AppBreadcrumb, AppAccordion
 │   │   └── tabs/      AppTabs
 │   └── map/           AppMap (MapLibre) · MapPreview + mapScene (misma API) · AppLocationPicker
 ├── modules/<módulo>/  router · views · components (SIN prefijo App) · composables · repositories · validations

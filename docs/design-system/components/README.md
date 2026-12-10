@@ -191,7 +191,6 @@
 
 - [AppAccordion](AppAccordion/README.md) · Preguntas frecuentes y secciones plegables. items: [{ title, content, icon? }] · slot #item-<index> para contenido rico.
 - [AppBreadcrumb](AppBreadcrumb/README.md) · Migas de pan para el panel de administración. items: [{ label, to? }]; el último es la página actual.
-- [AppLanguageSelect](AppLanguageSelect/README.md) · Idioma: globo + código activo (ES ▾). Va siempre junto al tema y al avatar, también en login. Guarda la preferencia en uiStore.locale; conec
 - [AppStepper](AppStepper/README.md) · Pasos numerados con etiqueta (asistentes largos). current empieza en 1. Para progreso compacto en barras usa AppSteps. orientation: horizont
 - [AppTabs](AppTabs/README.md) · Pestañas de página sobre Tabs + TabList + Tab. tabs: [{ value, label, count? }]. Los paneles los pone la vista según v-model (v-if / v-show)
 - [AppThemeToggle](AppThemeToggle/README.md) · Luna/sol. Va siempre junto al avatar (también en login).

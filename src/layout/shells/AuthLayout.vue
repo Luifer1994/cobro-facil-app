@@ -1,6 +1,6 @@
 <script setup>
 import { AppLogo } from '@/components/ui/display'
-import { AppLanguageSelect, AppThemeToggle } from '@/components/ui/navigation'
+import { AppThemeToggle } from '@/components/ui/navigation'
 </script>
 
 <template>
@@ -9,7 +9,7 @@ import { AppLanguageSelect, AppThemeToggle } from '@/components/ui/navigation'
       <span class="pointer-events-none absolute -right-24 -top-20 size-80 rounded-full border-[34px] border-accent opacity-[.12]" aria-hidden="true" />
       <div class="flex items-center justify-between gap-3">
         <AppLogo variant="white" />
-        <div class="flex items-center gap-2"><AppLanguageSelect /><AppThemeToggle /></div>
+        <AppThemeToggle />
       </div>
       <p class="max-w-xl font-display text-[clamp(30px,4vw,44px)] font-bold leading-[1.06] tracking-tight text-balance">
         Tu cartera al día, <span class="text-accent">cobro por cobro.</span>

@@ -8,7 +8,7 @@ const props = defineProps({
     unit: { type: String, default: undefined },
     size: { type: String, default: 'md' },
 });
-const sizes = { sm: 'text-body-sm', md: 'text-body', lg: 'text-heading-md', display: 'text-display-md font-light' };
+const sizes = { sm: 'text-body-sm', md: 'text-body', lg: 'text-heading-md', display: 'font-display text-display-md font-semibold' };
 const text = computed(() => number(props.value));
 </script>
 

@@ -1,6 +1,6 @@
 # AppTopbar
 
-Header alineado con el contenido: a la izquierda logo (celular) o título (escritorio) y volver; a la derecha, siempre en este orden: notificaciones · idioma · tema · avatar (discos de 48px). `meta.topbarMenu` (Inicio) cambia el logo por el disco de menú. Solo navega a rutas que existen (el starter no trae el módulo de perfil).
+Header alineado con el contenido: a la izquierda logo (celular) o título (escritorio) y volver; a la derecha, siempre en este orden: notificaciones · tema · avatar (discos de 48px). `meta.topbarMenu` (Inicio) cambia el logo por el disco de menú. Solo navega a rutas que existen (el starter no trae el módulo de perfil).
 
 **Archivo:** `starter/src/layout/AppTopbar.vue` · **Grupo:** Layouts
 
@@ -36,14 +36,14 @@ import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { AppButtonIconBack, AppButtonIconMenu, AppButtonIconNotifications } from '@/components/ui/buttons';
 import { AppLogo } from '@/components/ui/display';
-import { AppLanguageSelect, AppThemeToggle, AppUserMenu } from '@/components/ui/navigation';
+import { AppThemeToggle, AppUserMenu } from '@/components/ui/navigation';
 import { useTheme } from '@/composables';
 import { useAuthStore } from '@/modules/auth/store';
 import { useLogout } from '@/modules/auth/composables';
 import { AppSyncPill } from '@/components/ui/cobro';
 
 // Header alineado con el contenido: a la izquierda logo (celular) o título (escritorio) y volver;
-// a la derecha, siempre en este orden: notificaciones · idioma · tema · avatar (discos de 48px).
+// a la derecha, siempre en este orden: notificaciones · tema · avatar (discos de 48px).
 // `meta.topbarMenu` (Inicio) cambia el logo por el disco de menú.
 defineProps({ home: { type: String, default: 'home' } });
 const route = useRoute();
@@ -70,7 +70,6 @@ const menu = computed(() => [
         <div class="ml-auto flex shrink-0 items-center gap-2">
             <AppSyncPill v-if="auth.hasPermission('collect-operate')" />
             <AppButtonIconNotifications dot />
-            <AppLanguageSelect class="hidden sm:inline-flex" />
             <AppThemeToggle />
             <AppUserMenu v-if="auth.user" :name="auth.user.name" :src="auth.user.photo_url" :items="menu" />
         </div>

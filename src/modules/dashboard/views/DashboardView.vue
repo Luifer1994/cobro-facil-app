@@ -1,9 +1,8 @@
 <script setup>
 import { AppBadge, AppCard, AppListItem, AppPageHeader, AppSection, AppStatCard } from '@/components/ui/display'
-import { AppEmpty } from '@/components/ui/feedback'
 import { useDashboard } from '@/modules/dashboard/composables'
 
-const { greeting, today, subtitle, stats, shortcuts, roleLabel, isCentral } = useDashboard()
+const { greeting, today, subtitle, stats, shortcuts, roleLabel } = useDashboard()
 </script>
 
 <template>
@@ -24,10 +23,4 @@ const { greeting, today, subtitle, stats, shortcuts, roleLabel, isCentral } = us
       </ul>
     </AppCard>
   </AppSection>
-
-  <AppCard v-if="isCentral">
-    <AppEmpty icon="icon-[solar--shop-2-linear]" title="Crea tu primer negocio" description="Cobro Fácil no tiene registro público todavía. Cada negocio se crea desde la consola y recibe su propia base de datos.">
-      <code class="rounded-2xl bg-muted px-4 py-3 text-body-sm">php artisan tenant:create "Mi negocio" admin@correo.com clave</code>
-    </AppEmpty>
-  </AppCard>
 </template>

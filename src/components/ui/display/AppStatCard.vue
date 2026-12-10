@@ -21,7 +21,7 @@ defineProps({
                 <span :class="[icon, 'size-5']" aria-hidden="true" />
             </span>
         </div>
-        <span class="text-display-md tabular-nums">{{ value }}</span>
+        <span class="font-display text-display-sm font-semibold tabular-nums whitespace-nowrap">{{ value }}</span>
         <AppTrendChip v-if="trend !== undefined" :value="trend" :text="trendText" class="self-start" />
         <slot />
     </div>

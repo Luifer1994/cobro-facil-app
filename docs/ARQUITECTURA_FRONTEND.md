@@ -79,7 +79,7 @@ cobro/       piezas del negocio de cobro diario · loanStatus.js
 feedback/    avisos, vacíos, errores, carga · feedbackPresets.js
 overlays/    modal, panel, hoja inferior, popover, menú de acciones
 data/        AppDataView (tabla/tarjetas/lista), AppTable, AppPaginator, AppInfiniteScroll
-navigation/  tema, idioma, menú de usuario, migas, pasos, acordeón
+navigation/  tema, menú de usuario, migas, pasos, acordeón
 tabs/        AppTabs
 icons/       icons.js (registro único por significado) · AppIcon
 global/      AppToast, AppConfirmDialog, useNotify, useConfirmDialog (se montan una vez en App.vue)
@@ -114,7 +114,9 @@ Shells (`layout/shells`): `AppLayout` (panel), `AuthLayout` (bóveda + columna d
 
 Cada ruta declara su shell en el router del módulo. `meta.title` va en la barra; `meta.back` cambia el logo por el disco "volver"; `meta.hideBottomNav` oculta el dock.
 
-El menú está en `config/navigation/menu.js`: `{ label, icon, to, permission, group, requiresTenant?, devOnly? }`. Un ítem se ve si la ruta existe y el usuario tiene el permiso.
+El menú está en `config/navigation/menu.js`: `{ label, icon, to, permission, group, requiresTenant?, centralOnly?, devOnly? }`. Un ítem se ve si la ruta existe y el usuario tiene el permiso. `requiresTenant` es solo para quien entró a un negocio; `centralOnly`, solo para el dueño de la plataforma (Negocios).
+
+La app es solo en español y arranca en tema claro: no hay i18n ni selector de idioma, y el oscuro solo se activa si la persona lo elige.
 
 ## 5. Cero lógica en vistas y layouts
 
@@ -158,7 +160,7 @@ Columnas: `{ field, header, align?, sortable?, hideMd? }`. En celular nunca hay 
 - Un composable, una preocupación. Llama al repository, nunca a Axios ni a `@/lib/http`.
 - Mutación: `{ create | update, isPending, errors }`. Limpia errores, invalida `userKeys.all`, muestra el mensaje y vuelve.
 - Repository: funciones planas; lecturas con `dataOf`; sin `vue`, router, Pinia ni TanStack Query.
-- Estado del servidor: TanStack Query. Estado del cliente: Pinia. `authStore` (sesión) en su módulo y `uiStore` en `src/store` (tema, idioma, "ocultar montos"; persiste en `cf:ui`).
+- Estado del servidor: TanStack Query. Estado del cliente: Pinia. `authStore` (sesión) en su módulo y `uiStore` en `src/store` (tema claro u oscuro, claro por defecto, y "ocultar montos"; persiste en `cf:ui`).
 - Avisos: `useNotify()` y `useConfirmDialog()` desde `@/composables/feedback`.
 
 ## 9. Carpetas

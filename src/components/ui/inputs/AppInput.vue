@@ -18,6 +18,11 @@ const props = defineProps({
 const model = defineModel();
 const attrs = useAttrs();
 const inputId = computed(() => attrs.id ?? attrs.name);
+// Password pone $attrs en su contenedor: sin quitar el id, la etiqueta apunta al div y no al input.
+const passwordAttrs = computed(() => {
+    const { id, ...rest } = attrs;
+    return rest;
+});
 const count = computed(() => String(model.value ?? '').length);
 </script>
 
@@ -37,7 +42,7 @@ const count = computed(() => String(model.value ?? '').length);
         />
         <Password
             v-else-if="type === 'password'"
-            v-bind="$attrs"
+            v-bind="passwordAttrs"
             v-model="model"
             :input-id="inputId"
             :invalid="invalid"

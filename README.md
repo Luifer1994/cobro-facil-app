@@ -2,6 +2,8 @@
 
 App de Cobro Fácil: Vue 3, PrimeVue 4, Tailwind 4, TanStack Query, Zod, Pinia y Capacitor. Arranca del [esqueleto](https://github.com/Luifer1994/skeleton-app) y usa el **sistema de diseño de Cobro Fácil**, que vive en [`docs/design-system`](docs/design-system/LEEME.md): marca, tokens, 172 componentes `App*`, guías del negocio y prototipo de pantallas.
 
+- Solo en español y en tema claro por defecto (el oscuro, si la persona lo elige).
+- No hay registro público: el dueño de la plataforma registra los negocios en "Negocios".
 - Catálogo vivo de componentes: `/design-system` (solo en desarrollo, menú "Diseño").
 - Documentación navegable del sistema: `docs/design-system/index.html`.
 

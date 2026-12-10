@@ -13,7 +13,7 @@ import {
   AppCheckbox, AppCheckboxGroup, AppChip, AppDatePicker, AppInput, AppInputDocument, AppInputEmail, AppInputMoney, AppInputNumber,
   AppInputOtp, AppInputPassword, AppInputQuantity, AppInputSearch, AppInputTel, AppOptionCard, AppRadioGroup, AppSelect,
   AppSelectButton, AppSlider, AppSwitch, AppTextarea, AppTimePicker,
-  AppAccordion, AppBreadcrumb, AppLanguageSelect, AppStepper, AppThemeToggle, AppUserMenu,
+  AppAccordion, AppBreadcrumb, AppStepper, AppThemeToggle, AppUserMenu,
   AppActionsMenu, AppBottomSheet, AppDrawer, AppModal, AppPopover,
   AppTabs,
 } from '@/components/ui'
@@ -283,7 +283,7 @@ const {
     <AppSection title="Navegación">
       <div class="grid gap-4 xl:grid-cols-2">
         <AppCard title="Migas y pasos"><div class="flex flex-col gap-5"><AppBreadcrumb :items="BREADCRUMB" /><AppStepper :steps="STEPS" :current="2" /></div></AppCard>
-        <AppCard title="Barra superior"><div class="flex items-center gap-2"><AppLanguageSelect /><AppThemeToggle /><AppUserMenu name="Jhon Mercado" :items="actionsMenu" /></div></AppCard>
+        <AppCard title="Barra superior"><div class="flex items-center gap-2"><AppThemeToggle /><AppUserMenu name="Jhon Mercado" :items="actionsMenu" /></div></AppCard>
         <AppCard title="Preguntas" class="xl:col-span-2"><AppAccordion :items="FAQS" /></AppCard>
         <AppCard title="Agregar"><AppButtonAdd label="Nuevo cliente" /></AppCard>
       </div>
