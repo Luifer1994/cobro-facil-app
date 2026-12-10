@@ -1,0 +1,15 @@
+<script setup>
+import { computed } from 'vue';
+import AppButton from '@/components/ui/buttons/AppButton.vue';
+import { buttonPresets } from '@/components/ui/buttons/buttonPresets';
+import { whatsappHref } from '@/lib/format';
+
+// Abre WhatsApp con el número (+57) y un mensaje opcional.
+defineOptions({ inheritAttrs: false });
+const props = defineProps({ phone: { type: String, required: true }, message: { type: String, default: '' } });
+const href = computed(() => whatsappHref(props.phone, props.message));
+</script>
+
+<template>
+    <AppButton v-bind="{ ...buttonPresets.whatsapp, ...$attrs }" as="a" :href="href" target="_blank" rel="noopener" />
+</template>

@@ -4,16 +4,20 @@ import piniaPluginPersistedstate from 'pinia-plugin-persistedstate'
 import { VueQueryPlugin } from '@tanstack/vue-query'
 import PrimeVue from 'primevue/config'
 import ToastService from 'primevue/toastservice'
-import '@fontsource-variable/inter'
-import 'primeicons/primeicons.css'
+import ConfirmationService from 'primevue/confirmationservice'
+import Tooltip from 'primevue/tooltip'
+import '@fontsource-variable/plus-jakarta-sans'
+import '@fontsource-variable/sora'
 import '@/assets/styles/main.css'
 import App from '@/App.vue'
 import { router } from '@/router'
 import { vueQueryConfig } from '@/config/query'
-import { appPreset } from '@/config/theme'
+import { cobroFacilPreset, primeLocale } from '@/config/theme'
 import { PermissionPlugin } from '@/plugins/permissions'
 import { useTheme } from '@/composables/ui'
 import { hideNativeSplash, hideSplash, initNativeShell } from '@/lib/native'
+
+hideNativeSplash()
 
 const pinia = createPinia()
 pinia.use(piniaPluginPersistedstate)
@@ -22,11 +26,18 @@ const app = createApp(App)
 app.use(pinia)
 app.use(router)
 app.use(VueQueryPlugin, vueQueryConfig)
-app.use(PrimeVue, { theme: { preset: appPreset, options: { darkModeSelector: '.dark', cssLayer: false } } })
+app.use(PrimeVue, {
+  theme: {
+    preset: cobroFacilPreset,
+    options: { darkModeSelector: '.dark', cssLayer: { name: 'primevue', order: 'theme, base, primevue' } },
+  },
+  locale: primeLocale,
+})
 app.use(ToastService)
+app.use(ConfirmationService)
+app.directive('tooltip', Tooltip)
 app.use(PermissionPlugin)
 useTheme()
-hideNativeSplash()
 app.mount('#app')
 initNativeShell(router)
 router.isReady().then(() => hideSplash())

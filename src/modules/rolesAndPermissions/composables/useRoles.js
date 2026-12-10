@@ -4,15 +4,16 @@ import { useRouter } from 'vue-router'
 import { createQueryKeys, toPage } from '@/lib/query'
 import { createRole, getAllRoles, getPermissions, getRoleById, updateRole } from '@/modules/rolesAndPermissions/repositories'
 import { useApiErrors, useApiSuccess } from '@/composables/api'
+import { useListState } from '@/composables/data'
 import { validatePermissions } from '@/plugins/permissions'
 
 export const roleKeys = createQueryKeys('roles')
 export const permissionKeys = createQueryKeys('permissions')
 
 const ROLE_COLUMNS = [
-  { key: 'name', label: 'Rol' },
-  { key: 'permissions', label: 'Permisos' },
-  { key: 'actions', label: '', align: 'right', width: '4rem' },
+  { field: 'name', header: 'Rol' },
+  { field: 'permissionsLabel', header: 'Permisos' },
+  { field: 'actions', header: '', align: 'right' },
 ]
 
 export const useGetAllRoles = () => {
@@ -28,11 +29,12 @@ export const useGetAllRoles = () => {
   const lastPage = computed(() => query.data.value?.lastPage ?? 1)
   const prev = () => { if (page.value > 1) filters.page -= 1 }
   const next = () => { if (page.value < lastPage.value) filters.page += 1 }
-  return { filters, roles: query.data, isLoading: query.isLoading, isError: query.isError, page, lastPage, prev, next }
+  return { filters, roles: query.data, isLoading: query.isLoading, isFetching: query.isFetching, isError: query.isError, page, lastPage, prev, next }
 }
 
 export const useRoleList = () => {
   const list = useGetAllRoles()
+  const state = useListState(list.filters, list.roles)
   const canCreate = computed(() => validatePermissions('roles-create'))
   const canUpdate = computed(() => validatePermissions('roles-update'))
   const rows = computed(() => (list.roles.value?.items ?? []).map((role) => {
@@ -44,11 +46,9 @@ export const useRoleList = () => {
       editTo: { name: 'roles-edit', params: { id: role.id } },
     }
   }))
-  const total = computed(() => list.roles.value?.total ?? 0)
-  const perPage = computed(() => list.roles.value?.perPage ?? list.filters.limit)
-  const summary = computed(() => (total.value === 1 ? '1 rol' : `${total.value} roles`))
+  const summary = computed(() => (state.total.value === 1 ? '1 rol' : `${state.total.value} roles`))
 
-  return { ...list, columns: ROLE_COLUMNS, rows, total, perPage, summary, canCreate, canUpdate, createTo: { name: 'roles-create' } }
+  return { ...list, ...state, columns: ROLE_COLUMNS, rows, summary, canCreate, canUpdate, createTo: { name: 'roles-create' } }
 }
 
 export const useCountRoles = (enabled) => {

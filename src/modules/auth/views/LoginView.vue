@@ -1,69 +1,52 @@
 <script setup>
-import { AppButton, AppForm, AppFormField, AppInput, AppOptionCard, AppPassword } from '@/components/ui'
+import { AppButton, AppButtonNext } from '@/components/ui/buttons'
+import { AppListItem } from '@/components/ui/display'
+import { AppField } from '@/components/ui/forms'
+import { AppInputEmail, AppInputPassword } from '@/components/ui/inputs'
 import { useLoginFlow } from '@/modules/auth/composables'
 
 const {
-  step, title, subtitle, email, password, emailError, passwordError, tenantOptions, destination,
-  isAdmin, lookingUp, isPending, canGoBack, chooseTenant, submit, back,
+  step, copy, email, password, emailError, passwordError, tenantOptions, destination,
+  lookingUp, isPending, canGoBack, chooseTenant, submit, back,
 } = useLoginFlow()
 </script>
 
 <template>
-  <div class="login">
-    <header class="login__head">
-      <AppButton v-if="canGoBack" icon="pi pi-arrow-left" text severity="secondary" size="small" aria-label="Volver" class="login__back" @click="back" />
-      <h1>{{ title }}</h1>
-      <p v-if="subtitle">{{ subtitle }}</p>
+  <div class="flex flex-col gap-6">
+    <header class="flex flex-col gap-2">
+      <AppButton v-if="canGoBack" label="Volver" variant="ghost" size="sm" icon="icon-[solar--alt-arrow-left-linear]" class="-ml-3 self-start" @click="back" />
+      <p class="text-[11.5px] font-bold uppercase tracking-[.08em] text-muted-foreground">{{ copy.eyebrow }}</p>
+      <h1 class="font-display text-display-sm font-bold">{{ copy.title }}</h1>
+      <p v-if="copy.subtitle" class="text-body-sm text-muted-foreground">{{ copy.subtitle }}</p>
     </header>
 
-    <AppForm v-if="step === 'email'" @submit="submit">
-      <AppFormField label="Correo" :error="emailError">
-        <AppInput v-model="email" icon="pi pi-envelope" type="email" autocomplete="username" placeholder="tu@correo.com" autofocus />
-      </AppFormField>
-      <AppButton type="submit" label="Continuar" icon="pi pi-arrow-right" icon-pos="right" :loading="lookingUp" fluid />
-    </AppForm>
+    <form v-if="step === 'email'" class="flex flex-col gap-5" novalidate @submit.prevent="submit">
+      <AppField label="Correo" name="login-email" :error="emailError">
+        <AppInputEmail id="login-email" v-model="email" placeholder="tu@correo.com" autofocus />
+      </AppField>
+      <AppButtonNext type="submit" block :loading="lookingUp" />
+    </form>
 
-    <div v-else-if="step === 'tenant'" class="login__options">
-      <AppOptionCard
-        v-for="tenant in tenantOptions"
-        :key="tenant.id"
-        :title="tenant.name"
-        :description="tenant.description"
-        :avatar="tenant.name"
-        @select="chooseTenant(tenant.id)"
-      />
-      <AppOptionCard v-if="isAdmin" title="Panel central" description="Administra la plataforma" icon="pi pi-cog" @select="chooseTenant(null)" />
-    </div>
+    <ul v-else-if="step === 'tenant'" class="flex flex-col gap-2">
+      <li v-for="option in tenantOptions" :key="option.id ?? 'central'">
+        <AppListItem :title="option.title" :subtitle="option.subtitle" :icon="option.icon" icon-tone="accent" clickable class="rounded-2xl bg-card px-4" @click="chooseTenant(option.id)" />
+      </li>
+    </ul>
 
-    <AppForm v-else @submit="submit">
-      <div class="login__who">
-        <i class="pi pi-user" aria-hidden="true" />
-        <span>
-          <strong>{{ email }}</strong>
-          <small>Entrando a {{ destination }}</small>
+    <form v-else class="flex flex-col gap-5" novalidate @submit.prevent="submit">
+      <div class="flex items-center gap-3 rounded-2xl bg-muted p-3">
+        <span class="grid size-10 place-items-center rounded-full bg-primary-soft text-primary-soft-foreground"><span class="icon-[solar--user-rounded-linear] size-5" aria-hidden="true" /></span>
+        <span class="min-w-0">
+          <b class="block truncate text-body-sm">{{ email }}</b>
+          <span class="block truncate text-caption text-muted-foreground">Entrando a {{ destination }}</span>
         </span>
       </div>
-      <AppFormField label="Contraseña" :error="passwordError">
-        <AppPassword v-model="password" autocomplete="current-password" placeholder="••••••••" autofocus />
-      </AppFormField>
-      <AppButton type="submit" label="Entrar" :loading="isPending" fluid />
-    </AppForm>
+      <AppField label="Contraseña" name="login-password" :error="passwordError">
+        <AppInputPassword id="login-password" v-model="password" autocomplete="current-password" autofocus />
+      </AppField>
+      <AppButton type="submit" label="Entrar" icon="icon-[solar--login-3-linear]" block :loading="isPending" />
+    </form>
 
-    <p class="login__foot">¿No tienes acceso? Pídeselo al administrador de tu negocio.</p>
+    <p class="text-center text-caption text-muted-foreground">¿No tienes acceso? Pídeselo al administrador de tu negocio.</p>
   </div>
 </template>
-
-<style scoped>
-.login { display: grid; gap: 1.5rem; }
-.login__head { display: grid; gap: 0.4rem; }
-.login__back { justify-self: start; margin: 0 0 0.25rem -0.5rem; }
-.login__head h1 { font-size: 1.75rem; letter-spacing: -0.04em; font-weight: 700; }
-.login__head p { color: var(--muted); }
-.login__options { display: grid; gap: 0.6rem; }
-.login__who { display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem 0.9rem; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
-.login__who i { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 999px; background: var(--brand-soft); color: var(--brand); }
-.login__who span { display: grid; min-width: 0; line-height: 1.3; }
-.login__who strong { font-size: 0.9rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-.login__who small { color: var(--muted); font-size: 0.8rem; }
-.login__foot { color: var(--subtle); font-size: 0.82rem; text-align: center; }
-</style>

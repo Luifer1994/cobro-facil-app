@@ -5,15 +5,16 @@ import { createQueryKeys, toPage } from '@/lib/query'
 import { debounce } from '@/lib/utils'
 import { createUser, getAllUsers, getUserById, updateUser } from '@/modules/users/repositories'
 import { useApiErrors, useApiSuccess } from '@/composables/api'
+import { useListState } from '@/composables/data'
 import { validatePermissions } from '@/plugins/permissions'
 
 export const userKeys = createQueryKeys('users')
 
 const USER_COLUMNS = [
-  { key: 'name', label: 'Usuario' },
-  { key: 'role', label: 'Rol' },
-  { key: 'status', label: 'Estado' },
-  { key: 'actions', label: '', align: 'right', width: '4rem' },
+  { field: 'name', header: 'Usuario' },
+  { field: 'roleName', header: 'Rol' },
+  { field: 'status', header: 'Estado' },
+  { field: 'actions', header: '', align: 'right' },
 ]
 
 export const useGetAllUsers = () => {
@@ -34,27 +35,48 @@ export const useGetAllUsers = () => {
   const prev = () => { if (page.value > 1) filters.page -= 1 }
   const next = () => { if (page.value < lastPage.value) filters.page += 1 }
 
-  return { filters, search, users: query.data, isLoading: query.isLoading, isError: query.isError, refetch: query.refetch, page, lastPage, prev, next }
+  return {
+    filters,
+    search,
+    users: query.data,
+    isLoading: query.isLoading,
+    isFetching: query.isFetching,
+    isError: query.isError,
+    refetch: query.refetch,
+    page,
+    lastPage,
+    prev,
+    next,
+  }
 }
 
 export const useUserList = () => {
   const list = useGetAllUsers()
+  const state = useListState(list.filters, list.users)
   const canCreate = computed(() => validatePermissions('users-create'))
   const canUpdate = computed(() => validatePermissions('users-update'))
   const rows = computed(() => (list.users.value?.items ?? []).map((user) => ({
     ...user,
     roleName: user.roles?.[0]?.name ?? 'Sin rol',
-    status: user.is_active ? { label: 'Activo', severity: 'success' } : { label: 'Inactivo', severity: 'secondary' },
+    status: user.is_active ? { label: 'Activo', tone: 'success' } : { label: 'Inactivo', tone: 'neutral' },
     editTo: { name: 'users-edit', params: { id: user.id } },
   })))
-  const total = computed(() => list.users.value?.total ?? 0)
-  const perPage = computed(() => list.users.value?.perPage ?? list.filters.limit)
-  const summary = computed(() => (total.value === 1 ? '1 usuario' : `${total.value} usuarios`))
+  const summary = computed(() => (state.total.value === 1 ? '1 usuario' : `${state.total.value} usuarios`))
   const empty = computed(() => (list.filters.search
     ? { title: 'Sin resultados', text: `Ningún usuario coincide con “${list.filters.search}”.` }
     : { title: 'Aún no hay usuarios', text: 'Crea el primero para darle acceso a este negocio.' }))
 
-  return { ...list, columns: USER_COLUMNS, rows, total, perPage, summary, empty, canCreate, canUpdate, createTo: { name: 'users-create' } }
+  return {
+    ...list,
+    ...state,
+    columns: USER_COLUMNS,
+    rows,
+    summary,
+    empty,
+    canCreate,
+    canUpdate,
+    createTo: { name: 'users-create' },
+  }
 }
 
 export const useCountUsers = (enabled) => {

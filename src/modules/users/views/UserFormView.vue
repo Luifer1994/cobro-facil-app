@@ -1,43 +1,51 @@
 <script setup>
-import { AppButton, AppForm, AppFormField, AppFormSection, AppInput, AppPageHeader, AppPassword, AppSelect, AppSwitch } from '@/components/ui'
+import { AppButtonCancel, AppButtonGroup, AppButtonSave } from '@/components/ui/buttons'
+import { AppCard, AppPageHeader } from '@/components/ui/display'
+import { AppLoading } from '@/components/ui/feedback'
+import { AppField } from '@/components/ui/forms'
+import { AppInput, AppInputEmail, AppInputPassword, AppSelect, AppSwitch } from '@/components/ui/inputs'
 import { useUserForm } from '@/modules/users/composables'
 
 const {
-  title, description, passwordHint, submitLabel, editing,
+  loading, title, description, passwordHint, submitLabel, editing,
   name, email, password, roleId, isActive, roleOptions, error, saving, save, cancel,
 } = useUserForm()
 </script>
 
 <template>
-  <div class="page-stack">
-    <AppPageHeader :title="title" :description="description" />
+  <AppPageHeader eyebrow="Usuarios" :title="title" :description="description" />
 
-    <AppForm @submit="save">
-      <AppFormSection title="Datos" description="Cómo aparece y con qué correo inicia sesión.">
-        <AppFormField label="Nombre" required :error="error('name')">
-          <AppInput v-model="name" autocomplete="name" placeholder="Ana Pérez" />
-        </AppFormField>
-        <AppFormField label="Correo" required :error="error('email')">
-          <AppInput v-model="email" type="email" icon="pi pi-envelope" autocomplete="email" placeholder="ana@correo.com" />
-        </AppFormField>
-      </AppFormSection>
+  <AppLoading v-if="loading" variant="cards" :rows="2" />
 
-      <AppFormSection title="Acceso" description="La contraseña y el rol definen qué puede hacer.">
-        <AppFormField label="Contraseña" :required="!editing" :hint="passwordHint" :error="error('password')">
-          <AppPassword v-model="password" autocomplete="new-password" />
-        </AppFormField>
-        <AppFormField label="Rol" required :error="error('role_id')">
-          <AppSelect v-model="roleId" :options="roleOptions" option-label="label" option-value="value" placeholder="Elige un rol" />
-        </AppFormField>
-        <AppFormField label="Usuario activo" hint="Si lo apagas, no podrá iniciar sesión." inline>
-          <AppSwitch v-model="isActive" />
-        </AppFormField>
-      </AppFormSection>
+  <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="save">
+    <div class="grid gap-4 xl:grid-cols-2">
+      <AppCard title="Datos" subtitle="Cómo aparece y con qué correo inicia sesión.">
+        <div class="flex flex-col gap-5">
+          <AppField label="Nombre completo" name="user-name" required :error="error('name')">
+            <AppInput id="user-name" v-model="name" icon="icon-[solar--user-linear]" autocomplete="name" placeholder="María Fernanda Ospino" />
+          </AppField>
+          <AppField label="Correo" name="user-email" required :error="error('email')">
+            <AppInputEmail id="user-email" v-model="email" placeholder="maria@correo.com" />
+          </AppField>
+        </div>
+      </AppCard>
 
-      <template #actions>
-        <AppButton type="button" label="Cancelar" text severity="secondary" @click="cancel" />
-        <AppButton type="submit" :label="submitLabel" icon="pi pi-check" :loading="saving" />
-      </template>
-    </AppForm>
-  </div>
+      <AppCard title="Acceso" subtitle="La contraseña y el rol definen qué puede hacer.">
+        <div class="flex flex-col gap-5">
+          <AppField label="Contraseña" name="user-password" :required="!editing" :hint="passwordHint" :error="error('password')">
+            <AppInputPassword id="user-password" v-model="password" autocomplete="new-password" strength />
+          </AppField>
+          <AppField label="Rol" name="user-role" required :error="error('role_id')">
+            <AppSelect id="user-role" v-model="roleId" :options="roleOptions" placeholder="Elige un rol" />
+          </AppField>
+          <AppSwitch v-model="isActive" name="user-active" label="Puede iniciar sesión" />
+        </div>
+      </AppCard>
+    </div>
+
+    <AppButtonGroup>
+      <AppButtonCancel type="button" @click="cancel" />
+      <AppButtonSave type="submit" :label="submitLabel" :loading="saving" />
+    </AppButtonGroup>
+  </form>
 </template>

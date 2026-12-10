@@ -1,0 +1,292 @@
+@layer theme, base, primevue;
+@import "tailwindcss";
+@plugin "@iconify/tailwind4";
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+
+/* ==========================================================================
+   Cobro Fácil · tokens (mismo contenido que tokens.json)
+   Nombres al estilo Tailwind/shadcn. Cada token existe en claro y oscuro con
+   el mismo nombre: los componentes nunca escriben `dark:` ni un hex.
+   ========================================================================== */
+/* Inspirado en la referencia: oscuro azul-negro con superficies anidadas
+   (fondo → tarjeta → contenedor → píldora interna) y lima como protagonista.
+   El claro es la traducción fiel: mismas capas, mismos nombres. */
+/* Cobro Fácil: esmeralda (la plata que entra), oro (la moneda) y papel. Plano: sin sombras en botones ni tarjetas. */
+:root,
+[data-theme="light"] {
+  /* superficies */
+  --background: #f2f4f1;
+  --card: #ffffff;
+  --muted: #e8ece7;
+  --field: #ffffff;
+  --border: #dfe5de;
+  --input: #c9d2ca;
+  --foreground: #0e1a15;
+  --muted-foreground: #5b6a62;
+  /* marca: esmeralda (la plata que entra) y oro (la moneda) */
+  --primary: #0b6e4f;
+  --primary-hover: #095c42;
+  --primary-foreground: #ffffff;
+  --primary-soft: #dcf0e5;
+  --primary-soft-foreground: #0a5a40;
+  --accent: #f2b231;
+  --accent-foreground: #241a00;
+  --accent-soft: #fbf0d2;
+  --accent-soft-foreground: #6b4a00;
+  /* tarjeta héroe (caja del día, saldo) */
+  --hero: #0c3a2b;
+  --hero-foreground: #f2f7f4;
+  --hero-muted: #9fc0b1;
+  --hero-line: #1d5541;
+  /* semánticos (estado de cuota y crédito: siempre con palabra) */
+  --success: #1d7a3a;
+  --success-soft: #e0f2e3;
+  --warning: #b45309;
+  --warning-soft: #fdecd6;
+  --danger: #c22f2b;
+  --danger-soft: #fbe5e3;
+  --info: #1e5bb8;
+  --info-soft: #e3ecfa;
+  --ring: #0b6e4f;
+  --overlay: rgba(6, 14, 10, 0.55);
+  /* gráficos */
+  --chart-1: #0b6e4f;
+  --chart-2: #f2b231;
+  --chart-3: #6fb596;
+  --chart-4: #c22f2b;
+  --chart-idle: #e3e8e2;
+  --chart-grid: #e6ebe5;
+  /* mapa ilustrado (MapPreview) */
+  --map-ground: #e9eee7;
+  --map-block: #f6f8f4;
+  --map-road: #ffffff;
+  --map-road-edge: #d6ddd4;
+  --map-avenue: #fff7df;
+  --map-water: #cfe3e6;
+  --map-park: #d5e8cd;
+  --map-label: #6e7b73;
+  --map-route: #0b6e4f;
+  --map-done: #a9b6ae;
+  --shadow-pop: 0 14px 36px rgba(8, 30, 20, 0.14), 0 2px 6px rgba(8, 30, 20, 0.06);
+  --font-display: "Sora", "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
+  --radius-card: 20px;
+  --radius-field: 14px;
+  color-scheme: light;
+  /* nombres compartidos con Voy Pa Esa y Blyfast (los usan los App* base) */
+  --destructive: var(--danger);
+  --destructive-foreground: #ffffff;
+  --info-foreground: #ffffff;
+  --rating: #e0a800;
+  --plate: var(--foreground);
+  --plate-foreground: var(--card);
+  --mark-arrow: var(--accent);
+  --chart-active: var(--primary);
+  --map-street: var(--map-road);
+  --map-poi: var(--foreground);
+  --map-route-casing: var(--card);
+  --shadow-card: none;
+  --shadow-dock: var(--shadow-pop);
+}
+
+.dark,
+[data-theme="dark"] {
+  --background: #08110d;
+  --card: #111c17;
+  --muted: #1b2822;
+  --field: #0c1612;
+  --border: #22322a;
+  --input: #34463d;
+  --foreground: #eef3f0;
+  --muted-foreground: #93a39a;
+  --primary: #2fbf85;
+  --primary-hover: #4ad39a;
+  --primary-foreground: #04140d;
+  --primary-soft: #133528;
+  --primary-soft-foreground: #84e2b8;
+  --accent: #f5c04f;
+  --accent-foreground: #1e1600;
+  --accent-soft: #2e2611;
+  --accent-soft-foreground: #f5c04f;
+  --hero: #0f2e23;
+  --hero-foreground: #eef7f2;
+  --hero-muted: #8fb5a4;
+  --hero-line: #1f4a3a;
+  --success: #5ccb7b;
+  --success-soft: #13291b;
+  --warning: #f0a35a;
+  --warning-soft: #2f2010;
+  --danger: #ff7a72;
+  --danger-soft: #33171a;
+  --info: #84abff;
+  --info-soft: #142240;
+  --ring: #2fbf85;
+  --overlay: rgba(0, 0, 0, 0.6);
+  --chart-1: #2fbf85;
+  --chart-2: #f5c04f;
+  --chart-3: #2b7a5b;
+  --chart-4: #ff7a72;
+  --chart-idle: #1f2d26;
+  --chart-grid: #1a2620;
+  --map-ground: #0d1712;
+  --map-block: #13201a;
+  --map-road: #1c2b24;
+  --map-road-edge: #0d1712;
+  --map-avenue: #2a2a1c;
+  --map-water: #0f2a33;
+  --map-park: #12291c;
+  --map-label: #7d8f86;
+  --map-route: #2fbf85;
+  --map-done: #3b4d44;
+  --shadow-pop: 0 14px 36px rgba(0, 0, 0, 0.5), 0 2px 6px rgba(0, 0, 0, 0.3);
+  color-scheme: dark;
+  --info-foreground: #04140d;
+}
+
+/* Tailwind lee las variables: bg-card, text-muted-foreground, ring-ring… */
+@theme inline {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, monospace;
+  --font-display: "Sora", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --color-hero: var(--hero);
+  --color-hero-foreground: var(--hero-foreground);
+  --color-hero-muted: var(--hero-muted);
+  --color-hero-line: var(--hero-line);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+
+  --color-background: var(--background);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-field: var(--field);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+  --color-mark-arrow: var(--mark-arrow);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-info-soft: var(--info-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-overlay: var(--overlay);
+  --color-rating: var(--rating);
+  --color-plate: var(--plate);
+  --color-plate-foreground: var(--plate-foreground);
+  --color-chart-idle: var(--chart-idle);
+  --color-chart-active: var(--chart-active);
+  --color-map-ground: var(--map-ground);
+
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-2xl: 36px;
+  --radius-pill: 9999px;
+
+  --shadow-card: var(--shadow-card);
+  --shadow-pop: var(--shadow-pop);
+  --shadow-dock: var(--shadow-dock);
+
+  --text-display-xl: 48px;
+  --text-display-xl--line-height: 52px;
+  --text-display-xl--letter-spacing: -0.035em;
+  --text-display-xl--font-weight: 400;
+  --text-display-lg: 40px;
+  --text-display-lg--line-height: 48px;
+  --text-display-lg--letter-spacing: -0.03em;
+  --text-display-lg--font-weight: 400;
+  --text-display-md: 32px;
+  --text-display-md--line-height: 40px;
+  --text-display-md--letter-spacing: -0.02em;
+  --text-display-md--font-weight: 400;
+  --text-display-sm: 28px;
+  --text-display-sm--line-height: 36px;
+  --text-display-sm--letter-spacing: -0.02em;
+  --text-display-sm--font-weight: 500;
+  --text-heading-lg: 24px;
+  --text-heading-lg--line-height: 32px;
+  --text-heading-lg--letter-spacing: -0.01em;
+  --text-heading-lg--font-weight: 500;
+  --text-heading-md: 20px;
+  --text-heading-md--line-height: 28px;
+  --text-heading-md--font-weight: 500;
+  --text-heading-sm: 16px;
+  --text-heading-sm--line-height: 24px;
+  --text-heading-sm--font-weight: 600;
+  --text-body: 15px;
+  --text-body--line-height: 24px;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-label: 14px;
+  --text-label--line-height: 20px;
+  --text-label--font-weight: 600;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+
+  --animate-wave: wave 3s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  --animate-sos-pulse: sos-pulse 1.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+  --animate-countdown: countdown linear forwards;
+
+  @keyframes wave {
+    0% { transform: scale(0.2); opacity: 0.9; }
+    100% { transform: scale(1); opacity: 0; }
+  }
+  @keyframes sos-pulse {
+    0% { box-shadow: 0 0 0 0 var(--destructive); }
+    100% { box-shadow: 0 0 0 18px transparent; }
+  }
+  @keyframes countdown {
+    from { width: 100%; }
+    to { width: 0%; }
+  }
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-size: 15px;
+    line-height: 24px;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

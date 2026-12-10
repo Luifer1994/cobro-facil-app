@@ -4,9 +4,9 @@ import { loginEmailSchema, loginPasswordSchema } from '@/modules/auth/validation
 import { useZodForm } from '@/lib/validation'
 
 const COPY = {
-  email: { title: 'Inicia sesión', subtitle: 'Escribe tu correo y te mostramos a dónde puedes entrar.' },
-  tenant: { title: 'Elige un negocio', subtitle: 'Tu correo tiene acceso a más de un negocio.' },
-  password: { title: 'Escribe tu contraseña', subtitle: '' },
+  email: { eyebrow: 'Bienvenido', title: 'Entra a tu negocio', subtitle: 'Escribe tu correo y te mostramos a dónde puedes entrar.' },
+  tenant: { eyebrow: 'Paso 2 de 3', title: '¿Dónde vas a trabajar hoy?', subtitle: 'Tu correo tiene acceso a más de un negocio.' },
+  password: { eyebrow: 'Último paso', title: 'Escribe tu contraseña', subtitle: '' },
 }
 
 export const useLoginFlow = () => {
@@ -28,24 +28,19 @@ export const useLoginFlow = () => {
   const emailError = computed(() => emailForm.fieldError('email') || '')
   const passwordError = computed(() => passwordForm.fieldError('password') || '')
 
-  const tenantOptions = computed(() => tenants.value.map((tenant) => ({
-    id: tenant.id,
-    name: tenant.name,
-    description: tenant.slug,
-  })))
-  const destination = computed(() => {
-    const tenant = tenants.value.find((item) => item.id === selectedTenantId.value)
-    return tenant?.name ?? 'Panel central'
-  })
-  const title = computed(() => COPY[step.value].title)
-  const subtitle = computed(() => COPY[step.value].subtitle)
+  const tenantOptions = computed(() => [
+    ...tenants.value.map((tenant) => ({ id: tenant.id, title: tenant.name, subtitle: `Negocio · ${tenant.slug}`, icon: 'icon-[solar--shop-2-linear]' })),
+    ...(isAdmin.value ? [{ id: null, title: 'Panel central', subtitle: 'Administra la plataforma', icon: 'icon-[solar--settings-linear]' }] : []),
+  ])
+  const destination = computed(() => tenants.value.find((item) => item.id === selectedTenantId.value)?.name ?? 'Panel central')
+  const copy = computed(() => COPY[step.value])
   const canGoBack = computed(() => step.value !== 'email')
 
   const continueEmail = () => {
     emailForm.submit((values) => {
       validateEmail(values.email, {
         onSuccess: () => {
-          if (tenants.value.length > 1) step.value = 'tenant'
+          if (tenantOptions.value.length > 1) step.value = 'tenant'
           else {
             selectedTenantId.value = tenants.value[0]?.id ?? null
             step.value = 'password'
@@ -62,11 +57,7 @@ export const useLoginFlow = () => {
 
   const submitPassword = () => {
     passwordForm.submit((values) => {
-      login({
-        email: emailForm.values.value.email,
-        password: values.password,
-        tenant_id: selectedTenantId.value,
-      })
+      login({ email: emailForm.values.value.email, password: values.password, tenant_id: selectedTenantId.value })
     })
   }
 
@@ -77,20 +68,18 @@ export const useLoginFlow = () => {
 
   const back = () => {
     passwordForm.reset()
-    step.value = step.value === 'password' && tenants.value.length > 1 ? 'tenant' : 'email'
+    step.value = step.value === 'password' && tenantOptions.value.length > 1 ? 'tenant' : 'email'
   }
 
   return {
     step,
-    title,
-    subtitle,
+    copy,
     email,
     password,
     emailError,
     passwordError,
     tenantOptions,
     destination,
-    isAdmin,
     lookingUp,
     isPending,
     canGoBack,

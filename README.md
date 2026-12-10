@@ -1,21 +1,25 @@
 # cobro-facil-app
 
-App de Cobro Fácil. Arranca del [esqueleto](https://github.com/Luifer1994/skeleton-app). Vue 3, PrimeVue 4, TanStack Query, Zod, Pinia y Capacitor. Misma forma de carpetas que Blyfast: cada módulo con composables, repositories, validations, views y router.
+App de Cobro Fácil: Vue 3, PrimeVue 4, Tailwind 4, TanStack Query, Zod, Pinia y Capacitor. Arranca del [esqueleto](https://github.com/Luifer1994/skeleton-app) y usa el **sistema de diseño de Cobro Fácil**, que vive en [`docs/design-system`](docs/design-system/LEEME.md): marca, tokens, 172 componentes `App*`, guías del negocio y prototipo de pantallas.
+
+- Catálogo vivo de componentes: `/design-system` (solo en desarrollo, menú "Diseño").
+- Documentación navegable del sistema: `docs/design-system/index.html`.
 
 Las reglas están en [docs/ARQUITECTURA_FRONTEND.md](docs/ARQUITECTURA_FRONTEND.md) y se comprueban solas:
 
 - Todo import usa `@/` y entra por el `index.js` de la carpeta.
-- PrimeVue solo se importa dentro de `src/components/ui`, en componentes `App*`.
+- PrimeVue solo vive dentro de `src/components/ui`, en componentes `App*`: ni con `import` ni con la etiqueta en otra plantilla.
 - Vistas y layouts sin lógica: solo `App*` y su composable.
+- Solo tokens de color: nada de hex ni `dark:` en vistas, layouts y componentes de módulo.
 
 `npm run dev` muestra el error encima de la app si rompes una, `npm run build` falla y `npm run lint:arch` la revisa a mano.
 
-`src/lib` trae lo reutilizable de la plataforma: HTTP, query keys, Zod, fechas, almacenamiento, descargas y native (safe area, splash, status bar, botón atrás, archivos, enlaces externos, badge y live update). Mapas y geolocalización no vienen: son de cada producto.
+`src/lib` trae lo reutilizable: HTTP, query keys, Zod, formato de pesos y fechas, cuotas y festivos (`loan`), geo, almacenamiento, descargas y native (safe area, splash, status bar, botón atrás, archivos, enlaces externos, badge y live update).
 
 ```bash
 cp .env.example .env
 npm install
-npm run dev
+npm run dev   # http://localhost:3012, la API en http://localhost:8010
 ```
 
 App nativa, cuando toque:
@@ -26,4 +30,4 @@ npx cap add android
 npx cap sync
 ```
 
-Live update queda apagado hasta definir `VITE_CAPAWESOME_APP_ID`.
+Los íconos, splash y colores nativos están en `docs/design-system/brand` (ver `docs/design-system/docs/18-splash-screen.md`). Live update queda apagado hasta definir `VITE_CAPAWESOME_APP_ID`.

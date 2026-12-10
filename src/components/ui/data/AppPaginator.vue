@@ -1,37 +1,25 @@
 <script setup>
-import { computed } from 'vue'
-import { AppButton } from '@/components/ui/buttons'
-
-const props = defineProps({
-  page: { type: Number, default: 1 },
-  lastPage: { type: Number, default: 1 },
-  perPage: { type: Number, default: 0 },
-  total: { type: Number, default: 0 },
-})
-defineEmits(['prev', 'next'])
-
-const range = computed(() => {
-  if (!props.total) return ''
-  const from = (props.page - 1) * props.perPage + 1
-  const to = Math.min(props.page * props.perPage, props.total)
-  return `${from}–${to} de ${props.total}`
-})
+// Paginador en pills sobre Paginator. API simple: page (1-based), limit, total → @update:page.
+defineOptions({ inheritAttrs: false });
+const props = defineProps({ page: { type: Number, default: 1 }, limit: { type: Number, default: 10 }, total: { type: Number, default: 0 } });
+const emit = defineEmits(['update:page']);
+const onPage = (event) => emit('update:page', event.page + 1);
 </script>
 
 <template>
-  <nav v-if="total" class="pager" aria-label="Paginación">
-    <span class="pager__range">{{ range }}</span>
-    <span class="pager__actions">
-      <AppButton icon="pi pi-chevron-left" text size="small" aria-label="Página anterior" :disabled="page <= 1" @click="$emit('prev')" />
-      <span class="pager__page">{{ page }} / {{ lastPage }}</span>
-      <AppButton icon="pi pi-chevron-right" text size="small" aria-label="Página siguiente" :disabled="page >= lastPage" @click="$emit('next')" />
-    </span>
-  </nav>
+    <div class="flex flex-wrap items-center justify-between gap-3 px-1">
+        <span class="text-caption text-muted-foreground tabular-nums">
+            {{ total ? (page - 1) * limit + 1 : 0 }}–{{ Math.min(total, page * limit) }} de {{ total }}
+        </span>
+        <Paginator
+            v-bind="$attrs"
+            :first="(props.page - 1) * props.limit"
+            :rows="limit"
+            :total-records="total"
+            template="PrevPageLink PageLinks NextPageLink"
+            :page-link-size="5"
+            :pt="{ root: { class: '!bg-transparent !p-0' }, page: ({ context }) => ({ class: ['!size-9 !min-w-9 tabular-nums', context.active && '!bg-primary !text-primary-foreground'] }) }"
+            @page="onPage"
+        />
+    </div>
 </template>
-
-<style scoped>
-.pager { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.65rem 1rem; border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem; }
-.pager__range { font-variant-numeric: tabular-nums; }
-.pager__actions { display: flex; align-items: center; gap: 0.35rem; }
-.pager__page { min-width: 3.5rem; text-align: center; font-variant-numeric: tabular-nums; }
-</style>

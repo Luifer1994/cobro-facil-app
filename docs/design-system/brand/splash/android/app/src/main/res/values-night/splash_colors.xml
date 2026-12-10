@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cobro Fácil · colores del splash (oscuro). -->
+<resources>
+    <color name="cf_splash_background">#08110D</color>
+    <color name="cf_splash_arc">#2FBF85</color>
+    <color name="cf_splash_check">#F5C04F</color>
+</resources>

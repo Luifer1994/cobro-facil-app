@@ -2,6 +2,8 @@ import { fileURLToPath, URL } from 'node:url'
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
+import Components from 'unplugin-vue-components/vite'
+import { PrimeVueResolver } from '@primevue/auto-import-resolver'
 import { architectureGuard } from './scripts/architecture/vitePlugin.mjs'
 
 const APP_BUILD = Date.now().toString(36)
@@ -22,7 +24,14 @@ function nativeDevGeneration() {
 }
 
 export default defineConfig({
-  plugins: [architectureGuard(), vue(), tailwindcss(), nativeDevGeneration()],
+  plugins: [
+    architectureGuard(),
+    vue(),
+    tailwindcss(),
+    // Solo para los App* de src/components/ui: el guardián rechaza etiquetas de PrimeVue en cualquier otro lado.
+    Components({ dirs: [], dts: false, resolvers: [PrimeVueResolver()] }),
+    nativeDevGeneration(),
+  ],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   define: { 'import.meta.env.VITE_APP_BUILD': JSON.stringify(APP_BUILD) },
   server: {

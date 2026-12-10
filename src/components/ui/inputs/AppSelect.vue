@@ -1,21 +1,24 @@
 <script setup>
-import { computed, useAttrs } from 'vue'
-import Select from 'primevue/select'
+import { computed, useAttrs } from 'vue';
 
-defineOptions({ inheritAttrs: false })
-
-const attrs = useAttrs()
-const showClear = computed(() => attrs.showClear ?? attrs['show-clear'] ?? false)
-const forwarded = computed(() => {
-  const { showClear: _showClear, 'show-clear': _kebab, ...rest } = attrs
-  return rest
-})
+// size="md": select de formulario (44px, borde). size="sm": compacto (36px, fondo suave) para filtros.
+defineOptions({ inheritAttrs: false });
+defineProps({ options: { type: Array, default: () => [] }, size: { type: String, default: 'md' }, invalid: Boolean });
+const attrs = useAttrs();
+const labelId = computed(() => attrs.id ?? attrs.name);
 </script>
 
 <template>
-  <Select v-bind="forwarded" fluid :show-clear="showClear">
-    <template v-for="(_, name) in $slots" :key="name" #[name]="scope">
-      <slot :name="name" v-bind="scope || {}" />
-    </template>
-  </Select>
+    <Select
+        v-bind="$attrs"
+        :label-id="labelId"
+        :options="options"
+        option-label="label"
+        option-value="value"
+        :invalid="invalid"
+        :fluid="size === 'md'"
+        :class="size === 'sm' ? '!h-9 !border-0 !bg-muted text-[13px] font-medium' : '!h-11 items-center'"
+    >
+        <template v-for="(_, name) in $slots" #[name]="slotData"><slot :name="name" v-bind="slotData ?? {}" /></template>
+    </Select>
 </template>

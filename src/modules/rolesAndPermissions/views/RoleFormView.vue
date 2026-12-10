@@ -1,56 +1,55 @@
 <script setup>
-import { AppButton, AppCheckbox, AppForm, AppFormField, AppFormSection, AppInput, AppPageHeader } from '@/components/ui'
+import { AppButtonCancel, AppButtonGroup, AppButtonSave } from '@/components/ui/buttons'
+import { AppBadge, AppCard, AppPageHeader } from '@/components/ui/display'
+import { AppLoading } from '@/components/ui/feedback'
+import { AppField } from '@/components/ui/forms'
+import { AppCheckbox, AppInput } from '@/components/ui/inputs'
 import { useRoleForm } from '@/modules/rolesAndPermissions/composables'
 
-const { title, description, submitLabel, name, permissionGroups, selectionLabel, toggle, toggleGroup, error, saving, save, cancel } = useRoleForm()
+const { loading, title, description, submitLabel, name, permissionGroups, selectionLabel, toggle, toggleGroup, error, saving, save, cancel } = useRoleForm()
 </script>
 
 <template>
-  <div class="page-stack">
-    <AppPageHeader :title="title" :description="description" />
+  <AppPageHeader eyebrow="Roles" :title="title" :description="description" />
 
-    <AppForm @submit="save">
-      <AppFormSection title="Rol" description="Un nombre que el equipo reconozca.">
-        <AppFormField label="Nombre" required :error="error('name')">
-          <AppInput v-model="name" placeholder="Ej. Cajero" />
-        </AppFormField>
-      </AppFormSection>
+  <AppLoading v-if="loading" variant="cards" :rows="3" />
 
-      <AppFormSection title="Permisos" :description="`Marca lo que puede hacer. ${selectionLabel}.`">
-        <div class="perms">
-          <article v-for="group in permissionGroups" :key="group.key" class="perms__group">
-            <header class="perms__head">
-              <AppCheckbox :label="group.label" :model-value="group.all" :indeterminate="group.some" @update:model-value="toggleGroup(group.key, $event)" />
-              <span class="perms__counter">{{ group.counter }}</span>
-            </header>
-            <div class="perms__list">
+  <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="save">
+    <AppCard title="Rol" subtitle="Un nombre que el equipo reconozca.">
+      <AppField label="Nombre" name="role-name" required :error="error('name')">
+        <AppInput id="role-name" v-model="name" icon="icon-[solar--shield-check-linear]" placeholder="Ej. Cobrador" />
+      </AppField>
+    </AppCard>
+
+    <AppCard title="Permisos" subtitle="Marca lo que puede hacer quien tenga este rol.">
+      <template #actions><AppBadge :label="selectionLabel" tone="success" dot /></template>
+      <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <AppCard v-for="group in permissionGroups" :key="group.key" tone="muted" padding="sm">
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-3">
+              <AppCheckbox :model-value="group.all" :indeterminate="group.some" :label="group.label" class="font-semibold" @update:model-value="toggleGroup(group.key, $event)" />
+              <span class="text-caption text-muted-foreground tabular-nums">{{ group.counter }}</span>
+            </div>
+            <div class="flex flex-col gap-2.5 border-t border-border pt-3">
               <AppCheckbox
                 v-for="permission in group.permissions"
                 :key="permission.id"
-                :label="permission.label"
-                :description="permission.name"
                 :model-value="permission.checked"
+                :label="permission.label"
                 @update:model-value="toggle(permission.id, $event)"
               />
             </div>
-          </article>
-        </div>
-        <small v-if="error('permission_ids')" class="perms__error"><i class="pi pi-exclamation-circle" aria-hidden="true" /> {{ error('permission_ids') }}</small>
-      </AppFormSection>
+          </div>
+        </AppCard>
+      </div>
+      <p v-if="error('permission_ids')" class="mt-3 flex items-center gap-1.5 text-caption font-semibold text-danger" role="alert">
+        <span class="icon-[solar--danger-circle-linear] size-4" aria-hidden="true" />{{ error('permission_ids') }}
+      </p>
+    </AppCard>
 
-      <template #actions>
-        <AppButton type="button" label="Cancelar" text severity="secondary" @click="cancel" />
-        <AppButton type="submit" :label="submitLabel" icon="pi pi-check" :loading="saving" />
-      </template>
-    </AppForm>
-  </div>
+    <AppButtonGroup>
+      <AppButtonCancel type="button" @click="cancel" />
+      <AppButtonSave type="submit" :label="submitLabel" :loading="saving" />
+    </AppButtonGroup>
+  </form>
 </template>
-
-<style scoped>
-.perms { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); }
-.perms__group { border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
-.perms__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.55rem 0.85rem; border-bottom: 1px solid var(--line); font-weight: 600; }
-.perms__counter { color: var(--muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
-.perms__list { display: grid; gap: 0.1rem; padding: 0.5rem 0.85rem 0.65rem; }
-.perms__error { display: flex; align-items: center; gap: 0.35rem; color: var(--danger); font-size: 0.8rem; }
-</style>

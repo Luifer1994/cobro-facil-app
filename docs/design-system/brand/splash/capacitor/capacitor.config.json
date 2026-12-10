@@ -1,0 +1,21 @@
+{
+  "appId": "co.cobrofacil.app",
+  "appName": "Cobro Fácil",
+  "webDir": "dist",
+  "plugins": {
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "launchFadeOutDuration": 0,
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false,
+      "splashFullScreen": false,
+      "splashImmersive": false
+    }
+  },
+  "ios": {
+    "backgroundColor": "#0C3A2B"
+  },
+  "android": {
+    "backgroundColor": "#0C3A2B"
+  }
+}

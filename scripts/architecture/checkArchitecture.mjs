@@ -20,7 +20,8 @@ const PRESENTATIONAL_FORBIDDEN = [
 
 const NAMING = [
   [/^components\/ui\/.+\.vue$/, /^App[A-Z]\w*\.vue$/, 'un componente del design system se llama App{Nombre}.vue'],
-  [/^components\/ui\/.+\.js$/, /^(index|use[A-Z]\w*)\.js$/, 'en el design system solo hay componentes App*, barrels y composables use*'],
+  [/^components\/ui\/.+\.js$/, /^(index|use[A-Z]\w*|[a-z][A-Za-z]*)\.js$/, 'en el design system solo hay componentes App*, barrels, composables use* y catálogos en camelCase (buttonPresets.js)'],
+  [/^modules\/[^/]+\/components\/.+\.vue$/, /^(?!App)[A-Z]\w*\.vue$/, 'un componente de módulo es de negocio: {Entidad}{Propósito}.vue, sin el prefijo App'],
   [/^layout\/nav\/.+\.vue$/, /^App[A-Z]\w*\.vue$/, 'un componente de navegación se llama App{Nombre}.vue'],
   [/^layout\/shells\/.+\.vue$/, /^[A-Z]\w*Layout\.vue$/, 'un shell se llama {Nombre}Layout.vue'],
   [/(^|\/)views\/.+\.vue$/, /^[A-Z]\w*View\.vue$/, 'una vista se llama {Entidad}{Acción}View.vue'],
@@ -31,6 +32,25 @@ const NAMING = [
 ]
 
 const toPosix = (path) => path.split(sep).join('/')
+
+const COMMENTS = /\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm
+const REEXPORT = /export\s+(?:\*(?:\s+as\s+\w+)?|\{[^}]*\})\s+from\s+['"][^'"]+['"]\s*;?/g
+
+function primeVueTags(srcDir) {
+  const tags = new Set(['form', 'formfield'])
+  const dir = join(srcDir, '..', 'node_modules', 'primevue')
+  if (!existsSync(dir)) return tags
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.isDirectory() && /^[a-z]+$/.test(entry.name)) tags.add(entry.name)
+  }
+  return tags
+}
+
+function templateOf(source) {
+  const start = source.indexOf('<template')
+  const end = source.lastIndexOf('</template>')
+  return start === -1 || end === -1 ? null : { body: source.slice(start, end), offset: start }
+}
 
 function walk(dir, files = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -71,6 +91,7 @@ export function checkArchitecture(srcDir) {
   const violations = []
   const add = (file, line, message) => violations.push({ file: toPosix(relative(srcDir, file)), line, message })
   const files = walk(srcDir).filter((file) => !toPosix(relative(srcDir, file)).startsWith('assets/'))
+  const primeTags = primeVueTags(srcDir)
 
   const byDir = new Map()
   for (const file of files) {
@@ -89,10 +110,8 @@ export function checkArchitecture(srcDir) {
     }
     if (isRouterFile(toPosix(relative(srcDir, indexPath)))) continue
     const index = readFileSync(indexPath, 'utf8')
-    index.split('\n').forEach((text, i) => {
-      const line = text.trim()
-      if (line && !line.startsWith('//') && !line.startsWith('export ')) add(indexPath, i + 1, 'un index.js solo reexporta: nada de lógica en el barrel')
-    })
+    const leftover = index.replace(COMMENTS, '').replace(REEXPORT, '').trim()
+    if (leftover) add(indexPath, lineOf(index, index.indexOf(leftover.split('\n')[0])), 'un index.js solo reexporta: nada de lógica en el barrel')
     for (const file of dirFiles) {
       if (file === indexPath) continue
       const name = basename(file)
@@ -108,6 +127,22 @@ export function checkArchitecture(srcDir) {
 
     for (const [scope, pattern, message] of NAMING) {
       if (scope.test(rel) && !pattern.test(name)) add(file, 1, message)
+    }
+
+    const template = name.endsWith('.vue') && !rel.startsWith('components/ui/') ? templateOf(source) : null
+    if (template) {
+      const tag = /<([A-Z][A-Za-z0-9]*|[a-z]+(?:-[a-z]+)+)[\s/>]/g
+      let match
+      while ((match = tag.exec(template.body))) {
+        const key = match[1].replace(/-/g, '').toLowerCase()
+        if (primeTags.has(key)) add(file, lineOf(source, template.offset + match.index), `<${match[1]}> es PrimeVue: usa su App* de src/components/ui`)
+      }
+      if (isPresentational(rel)) {
+        const color = /\bdark:[a-z!-]|#[0-9a-fA-F]{3,8}\b/g
+        while ((match = color.exec(template.body))) {
+          add(file, lineOf(source, template.offset + match.index), `"${match[0]}": solo tokens (bg-card, text-primary…), nunca un hex ni dark:`)
+        }
+      }
     }
 
     for (const { spec, kind, line } of collectImports(source)) {

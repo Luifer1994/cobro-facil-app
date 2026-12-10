@@ -1,59 +1,68 @@
 <script setup>
-import { AppAvatar, AppBadge, AppButton, AppCard, AppPageHeader, AppPaginator, AppSearch, AppTable } from '@/components/ui'
+import { AppButtonAdd, AppButtonIconEdit } from '@/components/ui/buttons'
+import { AppAvatar, AppBadge, AppPageHeader } from '@/components/ui/display'
+import { AppDataView } from '@/components/ui/data'
+import { AppInputSearch } from '@/components/ui/inputs'
 import { useUserList } from '@/modules/users/composables'
 
 const {
-  search, rows, columns, total, perPage, summary, empty, isLoading, isError,
-  page, lastPage, prev, next, canCreate, canUpdate, createTo,
+  search, rows, columns, layout, pagination, setPage, hasMore, loadMore, summary, empty,
+  isLoading, isFetching, canCreate, canUpdate, createTo,
 } = useUserList()
 </script>
 
 <template>
-  <div class="page-stack">
-    <AppPageHeader title="Usuarios" description="Quién entra a este negocio y con qué rol.">
-      <template #actions>
-        <AppButton v-if="canCreate" :to="createTo" label="Nuevo usuario" icon="pi pi-plus" />
-      </template>
-    </AppPageHeader>
+  <AppPageHeader eyebrow="Ajustes" title="Usuarios" :description="`Quién entra a este negocio y con qué rol · ${summary}`">
+    <AppButtonAdd v-if="canCreate" :to="createTo" label="Nuevo usuario" />
+  </AppPageHeader>
 
-    <AppCard flush>
-      <template #header>
-        <div class="list-search"><AppSearch v-model="search" placeholder="Buscar por nombre o correo" /></div>
-        <span class="muted list-count">{{ summary }}</span>
-      </template>
+  <AppDataView
+    v-model:layout="layout"
+    :items="rows"
+    :columns="columns"
+    :pagination="pagination"
+    :loading="isLoading"
+    :fetching="isFetching"
+    :has-more="hasMore"
+    :fetching-more="isFetching"
+    :empty-title="empty.title"
+    :empty-description="empty.text"
+    @page-change="setPage"
+    @load-more="loadMore"
+  >
+    <template #toolbar>
+      <AppInputSearch v-model="search" placeholder="Buscar por nombre o correo" class="w-full sm:max-w-sm" />
+    </template>
 
-      <AppTable :columns="columns" :rows="rows" :loading="isLoading" :error="isError" :empty-title="empty.title" :empty-text="empty.text" empty-icon="pi pi-users">
-        <template #name="{ row }">
-          <span class="person">
-            <AppAvatar :name="row.name" size="sm" />
-            <span class="person__text">
-              <strong>{{ row.name }}</strong>
-              <small>{{ row.email }}</small>
-            </span>
-          </span>
-        </template>
-        <template #role="{ row }">{{ row.roleName }}</template>
-        <template #status="{ row }">
-          <AppBadge :value="row.status.label" :severity="row.status.severity" />
-        </template>
-        <template #actions="{ row }">
-          <AppButton v-if="canUpdate" :to="row.editTo" icon="pi pi-pencil" text severity="secondary" size="small" :aria-label="`Editar ${row.name}`" />
-        </template>
-        <template #empty>
-          <AppButton v-if="canCreate" :to="createTo" label="Nuevo usuario" icon="pi pi-plus" outlined />
-        </template>
-      </AppTable>
+    <template #cell-name="{ data }">
+      <span class="flex min-w-0 items-center gap-3">
+        <AppAvatar :name="data.name" size="sm" />
+        <span class="min-w-0">
+          <b class="block truncate font-semibold">{{ data.name }}</b>
+          <span class="block truncate text-caption text-muted-foreground">{{ data.email }}</span>
+        </span>
+      </span>
+    </template>
+    <template #cell-status="{ data }">
+      <AppBadge :label="data.status.label" :tone="data.status.tone" dot />
+    </template>
+    <template #cell-actions="{ data }">
+      <AppButtonIconEdit v-if="canUpdate" :to="data.editTo" size="sm" />
+    </template>
 
-      <AppPaginator :page="page" :last-page="lastPage" :per-page="perPage" :total="total" @prev="prev" @next="next" />
-    </AppCard>
-  </div>
+    <template #card="{ item }">
+      <div class="flex items-center gap-3">
+        <AppAvatar :name="item.name" />
+        <span class="min-w-0 flex-1">
+          <b class="block truncate text-body font-semibold">{{ item.name }}</b>
+          <span class="block truncate text-caption text-muted-foreground">{{ item.email }}</span>
+        </span>
+        <AppButtonIconEdit v-if="canUpdate" :to="item.editTo" size="sm" />
+      </div>
+      <div class="mt-4 flex items-center justify-between gap-3">
+        <span class="text-body-sm text-muted-foreground">{{ item.roleName }}</span>
+        <AppBadge :label="item.status.label" :tone="item.status.tone" dot />
+      </div>
+    </template>
+  </AppDataView>
 </template>
-
-<style scoped>
-.list-search { flex: 1; max-width: 22rem; }
-.list-count { font-size: 0.85rem; }
-.person { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
-.person__text { display: grid; min-width: 0; line-height: 1.3; }
-.person__text strong { font-weight: 600; }
-.person__text small { color: var(--muted); font-size: 0.8rem; overflow: hidden; text-overflow: ellipsis; }
-</style>

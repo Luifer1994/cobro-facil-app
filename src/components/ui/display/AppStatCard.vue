@@ -1,40 +1,28 @@
 <script setup>
-import AppSkeleton from '@/components/ui/display/AppSkeleton.vue'
+import AppTrendChip from '@/components/ui/display/AppTrendChip.vue';
 
+// Cifra de resumen: etiqueta (body-sm, muted) + valor (display) + tendencia o ícono.
+// tone: card | primary (la cifra protagonista de la fila)
 defineProps({
-  label: { type: String, required: true },
-  value: { type: [String, Number], default: '' },
-  hint: { type: String, default: '' },
-  icon: { type: String, default: '' },
-  loading: { type: Boolean, default: false },
-})
+    label: { type: String, required: true },
+    value: { type: [String, Number], required: true },
+    icon: { type: String, default: undefined },
+    trend: { type: Number, default: undefined },
+    trendText: { type: String, default: undefined },
+    tone: { type: String, default: 'card' },
+});
 </script>
 
 <template>
-  <article class="stat">
-    <header class="stat__head">
-      <span class="stat__label">{{ label }}</span>
-      <span v-if="icon" class="stat__icon"><i :class="icon" aria-hidden="true" /></span>
-    </header>
-    <AppSkeleton v-if="loading" width="4rem" height="2rem" border-radius="10px" />
-    <strong v-else class="stat__value">{{ value }}</strong>
-    <p v-if="hint" class="stat__hint">{{ hint }}</p>
-  </article>
+    <div :class="['flex min-w-0 flex-col gap-3 rounded-xl p-5 shadow-card', tone === 'primary' ? 'bg-primary text-primary-foreground' : 'bg-card']">
+        <div class="flex items-center justify-between gap-2">
+            <span :class="['truncate text-body-sm', tone === 'primary' ? 'opacity-75' : 'text-muted-foreground']">{{ label }}</span>
+            <span v-if="icon" :class="['grid size-10 shrink-0 place-items-center rounded-full', tone === 'primary' ? 'bg-primary-foreground text-primary' : 'bg-muted']">
+                <span :class="[icon, 'size-5']" aria-hidden="true" />
+            </span>
+        </div>
+        <span class="text-display-md tabular-nums">{{ value }}</span>
+        <AppTrendChip v-if="trend !== undefined" :value="trend" :text="trendText" class="self-start" />
+        <slot />
+    </div>
 </template>
-
-<style scoped>
-.stat {
-  display: grid;
-  gap: 0.45rem;
-  padding: 1.15rem 1.2rem;
-  border: 1px solid var(--line);
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  box-shadow: var(--shadow-md);
-}
-.stat__head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-.stat__label { color: var(--muted); font-size: 0.85rem; font-weight: 550; }
-.stat__icon { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; border-radius: 11px; background: var(--brand-soft); color: var(--brand); }
-.stat__value { font-size: 1.9rem; font-weight: 700; letter-spacing: -0.035em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.stat__hint { color: var(--subtle); font-size: 0.8rem; }
-</style>

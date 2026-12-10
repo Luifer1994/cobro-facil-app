@@ -1,1 +1,1 @@
-export { useNotify } from '@/components/ui/feedback'
+export { useConfirmDialog, useNotify } from '@/components/ui/global'

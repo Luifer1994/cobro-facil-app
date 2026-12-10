@@ -1,59 +1,26 @@
 <script setup>
-import { AppButton, AppLogo } from '@/components/ui'
+import { AppButtonIconBack } from '@/components/ui/buttons'
+import { AppLogo } from '@/components/ui/display'
+import { AppLanguageSelect, AppThemeToggle, AppUserMenu } from '@/components/ui/navigation'
 
 defineProps({
-  workspace: { type: Object, required: true },
-  crumbs: { type: Array, default: () => [] },
-  canGoBack: { type: Boolean, default: false },
-  themeIcon: { type: String, required: true },
-  themeLabel: { type: String, required: true },
-  loggingOut: { type: Boolean, default: false },
+  title: { type: String, default: '' },
+  backTo: { type: [String, Object], default: null },
+  home: { type: String, default: 'dashboard' },
+  user: { type: Object, required: true },
+  menu: { type: Array, default: () => [] },
 })
-defineEmits(['back', 'theme', 'logout'])
 </script>
 
 <template>
-  <header class="topbar">
-    <div class="topbar__start">
-      <AppButton v-if="canGoBack" icon="pi pi-arrow-left" text severity="secondary" aria-label="Volver" @click="$emit('back')" />
-      <span class="topbar__brand"><AppLogo :name="workspace.name" :caption="workspace.kind" /></span>
-      <ol class="topbar__crumbs" aria-label="Ruta">
-        <li>{{ workspace.name }}</li>
-        <li v-for="crumb in crumbs" :key="crumb">{{ crumb }}</li>
-      </ol>
-    </div>
-    <div class="topbar__end">
-      <AppButton :icon="themeIcon" text severity="secondary" :aria-label="themeLabel" @click="$emit('theme')" />
-      <span class="topbar__logout">
-        <AppButton icon="pi pi-sign-out" text severity="secondary" aria-label="Cerrar sesión" :loading="loggingOut" @click="$emit('logout')" />
-      </span>
+  <header class="sticky top-0 z-20 flex h-19 items-center gap-2.5 bg-background/85 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md md:px-6 lg:px-8">
+    <AppButtonIconBack v-if="backTo" :to="backTo" />
+    <RouterLink v-else :to="{ name: home }" class="lg:hidden" aria-label="Cobro Fácil, inicio"><AppLogo size="sm" /></RouterLink>
+    <h1 :class="['min-w-0 flex-1 truncate text-heading-md', backTo ? 'block' : 'hidden lg:block']">{{ title }}</h1>
+    <div class="ml-auto flex shrink-0 items-center gap-2">
+      <span class="hidden sm:inline-flex"><AppLanguageSelect /></span>
+      <AppThemeToggle />
+      <AppUserMenu v-if="user.name" :name="user.name" :items="menu" />
     </div>
   </header>
 </template>
-
-<style scoped>
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  min-height: calc(var(--topbar-h) + var(--safe-top));
-  padding: var(--safe-top) 1rem 0;
-  border-bottom: 1px solid var(--line);
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: blur(14px);
-}
-.topbar__start, .topbar__end { display: flex; align-items: center; gap: 0.35rem; min-width: 0; }
-.topbar__crumbs { display: none; margin: 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.88rem; }
-.topbar__crumbs li { display: inline; }
-.topbar__crumbs li + li::before { content: '/'; margin: 0 0.5rem; color: var(--line-strong); }
-.topbar__crumbs li:last-child { color: var(--ink); font-weight: 600; }
-@media (min-width: 900px) {
-  .topbar { padding-inline: 1.75rem; }
-  .topbar__brand, .topbar__logout { display: none; }
-  .topbar__crumbs { display: block; }
-}
-</style>

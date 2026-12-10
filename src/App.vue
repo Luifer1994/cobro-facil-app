@@ -1,8 +1,9 @@
 <script setup>
-import { AppToast } from '@/components/ui/feedback'
+import { AppConfirmDialog, AppToast } from '@/components/ui/global'
 </script>
 
 <template>
   <RouterView />
   <AppToast />
+  <AppConfirmDialog />
 </template>

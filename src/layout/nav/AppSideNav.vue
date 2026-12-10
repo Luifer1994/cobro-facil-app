@@ -1,0 +1,45 @@
+<script setup>
+import { AppLogo, AppMark } from '@/components/ui/display'
+
+defineProps({
+  groups: { type: Array, required: true },
+  workspace: { type: Object, required: true },
+  home: { type: String, default: 'dashboard' },
+  counts: { type: Object, default: () => ({}) },
+})
+</script>
+
+<template>
+  <aside class="sticky top-0 hidden h-dvh w-22 shrink-0 flex-col gap-4 overflow-y-auto bg-card px-2.5 py-5 [scrollbar-width:none] lg:flex xl:w-66 xl:px-3.5" aria-label="Navegación principal">
+    <RouterLink :to="{ name: home }" aria-label="Cobro Fácil, inicio" class="flex justify-center px-1.5 xl:justify-start">
+      <AppMark class="h-9 xl:hidden" />
+      <span class="hidden xl:inline-flex"><AppLogo size="sm" /></span>
+    </RouterLink>
+    <div class="hidden items-center gap-2.5 rounded-2xl bg-muted p-2.5 xl:flex">
+      <span class="grid size-9 place-items-center rounded-[11px] bg-hero font-display font-extrabold text-accent">{{ workspace.short }}</span>
+      <span class="min-w-0">
+        <b class="block truncate text-sm">{{ workspace.name }}</b>
+        <span class="block truncate text-xs text-muted-foreground">{{ workspace.kind }}</span>
+      </span>
+    </div>
+    <nav class="flex flex-col gap-0.5">
+      <template v-for="group in groups" :key="group.name">
+        <p v-if="group.name" class="hidden px-3 pb-1.5 pt-3 text-[11px] font-bold uppercase tracking-[.08em] text-muted-foreground xl:block">{{ group.name }}</p>
+        <RouterLink v-for="item in group.items" :key="item.to" v-slot="{ href, navigate, isActive }" :to="{ name: item.to }" custom>
+          <a
+            v-tooltip.right="item.label"
+            :href="href"
+            :aria-label="item.label"
+            :aria-current="isActive ? 'page' : undefined"
+            :class="['relative flex flex-col items-center gap-1 rounded-2xl px-1 py-2 text-[10.5px] font-semibold transition xl:h-10.5 xl:flex-row xl:gap-3 xl:px-3 xl:py-0 xl:text-sm', isActive ? 'bg-primary-soft text-primary-soft-foreground' : 'text-muted-foreground hover:bg-muted hover:text-foreground']"
+            @click="navigate"
+          >
+            <span :class="[item.icon, 'size-5.5 shrink-0 xl:size-5']" aria-hidden="true" />
+            <span class="truncate">{{ item.label }}</span>
+            <span v-if="item.countKey && counts[item.countKey]" class="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-extrabold text-accent-foreground tabular-nums xl:static xl:ml-auto">{{ counts[item.countKey] }}</span>
+          </a>
+        </RouterLink>
+      </template>
+    </nav>
+  </aside>
+</template>
