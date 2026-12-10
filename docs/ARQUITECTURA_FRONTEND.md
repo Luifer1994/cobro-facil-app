@@ -128,26 +128,35 @@ Los componentes de un módulo van en `modules/<módulo>/components` **sin** el p
 
 ## 6. Listados
 
-Todo listado usa `AppDataView` con su composable `use<Entidad>List`, que suma `useListState` (`@/composables/data`):
+Todos los listados tienen la misma forma, en este orden:
+
+1. **Encabezado** (`AppPageHeader`): eyebrow, título y descripción a la izquierda; la acción principal (Nuevo, Registrar…) **siempre arriba a la derecha, en la misma fila**. Se pasa como `:action="headerAction"` (`{ label, to, icon? }`, `null` sin permiso): en celular queda solo el ícono, desde `md` con texto. El conteo no va en la descripción.
+2. **Búsqueda y filtros** (`#toolbar` y `#filters` de `AppDataView`): el buscador toma el ancho que haya (nunca se corta el placeholder) y los filtros son `AppSelect size="sm"` con "Todos…" como `null`. En celular bajan a una fila con scroll horizontal; en escritorio van al lado del buscador. Un filtro nuevo es una línea más en `#filters`.
+3. **Sobre los datos**: el conteo (`summary`) y "Limpiar filtros" (`filtered`, `@clear-filters`) a la izquierda; orden y vista (tabla, tarjetas, lista) a la derecha, pegados a los datos.
 
 ```js
+// modules/users/composables/ui/useUserList.js
 export const useUserList = () => {
-  const list = useGetAllUsers()
-  const state = useListState(list.filters, list.users) // layout, pagination, setPage, hasMore, loadMore, total
-  const rows = computed(() => …)                         // filas listas para pintar
-  return { ...list, ...state, columns, rows, … }
+  const { filters, search, filtered, clearFilters } = useListFilters({ role_id: null, active: null })
+  const { page, isLoading, isFetching } = useGetAllUsers(filters)    // queries/useGetAllUsers.js
+  const state = useListState(filters, page)                          // layout, pagination, setPage, hasMore, loadMore, total
+  return { ...state, filters, search, filtered, clearFilters, rows, columns: USER_COLUMNS, summary, headerAction, … }
 }
 ```
 
 ```vue
-<AppDataView v-model:layout="layout" :items="rows" :columns="columns" :pagination="pagination"
-  :loading="isLoading" :has-more="hasMore" @page-change="setPage" @load-more="loadMore">
-  <template #toolbar><AppInputSearch v-model="search" /></template>
-  <template #cell-status="{ data }"><AppBadge :label="data.status.label" :tone="data.status.tone" dot /></template>
+<AppPageHeader eyebrow="Ajustes" title="Usuarios" description="…" :action="headerAction" />
+<AppDataView v-model:layout="layout" :items="rows" :columns="columns" :pagination="pagination" :summary="summary"
+  :filtered="filtered" :loading="isLoading" :has-more="hasMore" @page-change="setPage" @load-more="loadMore" @clear-filters="clearFilters">
+  <template #toolbar><AppInputSearch v-model="search" placeholder="Buscar por nombre o correo" /></template>
+  <template #filters><AppSelect v-model="filters.role_id" :options="roleOptions" size="sm" aria-label="Filtrar por rol" /></template>
+  <template #cell-name="{ data }"><UserIdentity :name="data.name" :detail="data.email" /></template>
 </AppDataView>
 ```
 
-Columnas: `{ field, header, align?, sortable?, hideMd? }`. En celular nunca hay tabla.
+`useListFilters(extra)` es dueño de `filters` ({ page, limit, search, ...extra }), del buscador con espera y de "Limpiar filtros". Estados: `statusFilterOptions('Activos', 'Inactivos')` y "Todos…" con `withAllOption()`, de `@/lib/query`; el API recibe `active=1|0`. Filtros actuales: usuarios (rol y estado), negocios (estado), roles (solo búsqueda).
+
+Columnas: `{ field, header, align?, sortable?, hideMd? }`. En celular nunca hay tabla. Las vistas `#card` y `#list` también se arman a mano para que muestren lo importante y la acción de editar.
 
 ## 7. Formularios
 
@@ -155,12 +164,50 @@ Columnas: `{ field, header, align?, sortable?, hideMd? }`. En celular nunca hay 
 
 `AppForm` (sobre `@primevue/forms`) está disponible para formularios que validan campos que no son de PrimeVue.
 
-## 8. Composables, repositories y estado
+## 8. Módulos: un archivo por acción
 
-- Un composable, una preocupación. Llama al repository, nunca a Axios ni a `@/lib/http`.
-- Mutación: `{ create | update, isPending, errors }`. Limpia errores, invalida `userKeys.all`, muestra el mensaje y vuelve.
-- Repository: funciones planas; lecturas con `dataOf`; sin `vue`, router, Pinia ni TanStack Query.
-- Estado del servidor: TanStack Query. Estado del cliente: Pinia. `authStore` (sesión) en su módulo y `uiStore` en `src/store` (tema claro u oscuro, claro por defecto, y "ocultar montos"; persiste en `cf:ui`).
+Cada módulo tiene la misma forma (la de Voypaesa). Nada de un archivo con todo el CRUD: **un composable por acción, con el mismo nombre del archivo**. El guardián lo revisa.
+
+```
+modules/users/
+  cache/userKeys.js                 query keys: createQueryKeys('users') → all · list(filtros) · detail(id)
+  repositories/userRepository.js    HTTP plano: getAllUsers · getUserById · createUser · updateUser({ id, ... })
+  composables/
+    queries/   useGetAllUsers · useGetUserById · useGetUsersCount        (useGet…: leen, con caché)
+    mutations/ useCreateUser · useUpdateUser                             (escriben e invalidan userKeys.all)
+    forms/     useUserForm                                               (Zod, errores del API, crear o editar)
+    ui/        useUserList                                               (lo que pinta una vista: filas, filtros, acción)
+  constants/userList.js             columnas, opciones de filtro, estados con palabra y tono
+  components/list/UserIdentity.vue  piezas del módulo, sin prefijo App, agrupadas por tema
+  validations/ · views/ · router/
+```
+
+Las piezas repetidas viven una sola vez en `src/composables/query`:
+
+| Composable | Para qué |
+|---|---|
+| `usePagedQuery({ queryKey, queryFn, params })` | listado paginado; deja ver la página anterior mientras llega la nueva |
+| `useDetailQuery({ queryKey, queryFn, id })` | un registro; sin id no consulta (el mismo formulario crea) |
+| `useCountQuery({ queryKey, queryFn, enabled })` | total para las tarjetas del inicio |
+| `useSaveMutation({ mutationFn, invalidate, redirectTo })` | crear o editar: errores por campo, aviso, invalida la caché y vuelve |
+
+```js
+// queries/useGetAllUsers.js
+export const useGetAllUsers = (params) => usePagedQuery({ queryKey: userKeys.list, queryFn: getAllUsers, params })
+// mutations/useCreateUser.js
+export const useCreateUser = () => {
+  const { mutate, isPending, errors } = useSaveMutation({ mutationFn: createUser, invalidate: userKeys.all, redirectTo: { name: 'users-list' } })
+  return { create: mutate, isPending, errors }
+}
+```
+
+Reglas del guardián: los composables de un módulo solo viven en `queries/`, `mutations/`, `forms/` o `ui/`; cada archivo exporta un solo composable con su nombre; las consultas se llaman `useGet…`, las mutaciones no; los formularios `use{Entidad}Form`; las keys `cache/{entidad}Keys.js`.
+
+Lo demás:
+
+- Un composable llama al repository, nunca a Axios ni a `@/lib/http`. Un repository no importa `vue`, router, Pinia ni TanStack Query.
+- Un módulo usa a otro por su barrel (`useGetRoleOptions` de `@/modules/rolesAndPermissions/composables`).
+- Estado del servidor: TanStack Query. Estado del cliente: Pinia. `authStore` (sesión) en su módulo y `uiStore` en `src/store` (tema claro u oscuro, claro por defecto, y "ocultar montos"; persiste en `cf:ui`). Cerrar sesión vacía la caché.
 - Avisos: `useNotify()` y `useConfirmDialog()` desde `@/composables/feedback`.
 
 ## 9. Carpetas
@@ -170,11 +217,11 @@ src/
   assets/styles/main.css   tokens + Tailwind 4 + íconos Solar
   components/ui/           design system (ver §2)
   components/map/          mapa real y mapa ilustrado
-  composables/             api · data (useListState) · device (ubicación) · feedback · navigation · ui (tema, breakpoints, timers)
+  composables/             api · data (useListFilters, useListState) · query (usePagedQuery, useDetailQuery, useCountQuery, useSaveMutation) · device · feedback · navigation · ui
   config/                  menú · TanStack Query · tema y locale de PrimeVue
   layout/                  composables · nav · shells
   lib/                     format (pesos, fechas) · loan (cuotas, festivos, reparto) · geo · http · native · query · storage · utils · validation
-  modules/<módulo>/        composables · constants · repositories · router · store · validations · views · components
+  modules/<módulo>/        cache · components · composables (queries · mutations · forms · ui) · constants · repositories · router · store · validations · views
   offline/                 cola sin conexión (IndexedDB + Idempotency-Key)
   plugins/                 permisos
   router/                  router raíz y guardas
@@ -182,7 +229,7 @@ src/
   views/                   NotFoundView
 ```
 
-Nombres revisados por el guardián: `App{Nombre}.vue` en `components/ui` y `layout/nav`; `{Nombre}Layout.vue` en `layout/shells`; `{Entidad}{Acción}View.vue`; `use{Verbo}{Sustantivo}.js`; `{entidad}Repository.js`; `{entidad}Validation.js`; `{nombre}Store.js`.
+Nombres revisados por el guardián: `App{Nombre}.vue` en `components/ui` y `layout/nav`; `{Nombre}Layout.vue` en `layout/shells`; `{Entidad}{Acción}View.vue`; `use{Verbo}{Sustantivo}.js` (`useGet…` en queries, `use…Form` en forms); `{entidad}Keys.js` en cache; `{entidad}Repository.js`; `{entidad}Validation.js`; `{nombre}Store.js`.
 
 ## 10. Rutas y permisos
 
@@ -193,10 +240,10 @@ Sin sesión, la guarda manda a `/login?redirect=…`. Sin permiso, al inicio. El
 ## 11. Checklist de una pantalla nueva
 
 1. Revisa en `docs/design-system` si la pantalla o el componente ya está diseñado (pantallas en `preview/pantallas.html`).
-2. Repository con la llamada HTTP, en su `index.js`.
-3. Composable de la acción. La vista no calcula nada.
-4. Esquema Zod si hay formulario.
-5. Vista con `App*` y el composable, exportada en `views/index.js`. Solo tokens.
+2. Repository con la llamada HTTP y sus keys en `cache/{entidad}Keys.js`.
+3. Un composable por acción: `queries/useGet…`, `mutations/use{Verbo}{Entidad}`, `forms/use{Entidad}Form`, `ui/use{Entidad}List`. La vista no calcula nada.
+4. Esquema Zod si hay formulario; columnas y opciones en `constants/`.
+5. Vista con `App*`, componentes del módulo y el composable, exportada en `views/index.js`. Solo tokens.
 6. Ruta con `title`, el shell y el mismo `permission` del backend; ítem en `config/navigation/menu.js` si va al menú.
 7. Si falta un control, se crea el `App*` en su categoría, con su línea en el barrel.
 8. `npm run lint:arch` en verde.

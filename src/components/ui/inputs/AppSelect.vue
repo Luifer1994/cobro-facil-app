@@ -6,6 +6,10 @@ defineOptions({ inheritAttrs: false });
 defineProps({ options: { type: Array, default: () => [] }, size: { type: String, default: 'md' }, invalid: Boolean });
 const attrs = useAttrs();
 const labelId = computed(() => attrs.id ?? attrs.name);
+const smallPt = {
+    label: { class: '!flex !items-center !py-0 !pl-3 !pr-0 !text-[12.5px] !font-semibold' },
+    dropdown: { class: '!w-8' },
+};
 </script>
 
 <template>
@@ -17,7 +21,8 @@ const labelId = computed(() => attrs.id ?? attrs.name);
         option-value="value"
         :invalid="invalid"
         :fluid="size === 'md'"
-        :class="size === 'sm' ? '!h-8 !border-0 !bg-muted text-[12.5px] font-medium' : '!h-10 items-center'"
+        :pt="size === 'sm' ? smallPt : undefined"
+        :class="size === 'sm' ? '!h-8 !border-0 !bg-muted' : '!h-10 items-center'"
     >
         <template v-for="(_, name) in $slots" #[name]="slotData"><slot :name="name" v-bind="slotData ?? {}" /></template>
     </Select>

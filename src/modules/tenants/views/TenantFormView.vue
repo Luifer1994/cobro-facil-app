@@ -7,7 +7,7 @@ import { AppInput, AppInputEmail, AppInputPassword, AppSwitch } from '@/componen
 import { useTenantForm } from '@/modules/tenants/composables'
 
 const {
-  loading, title, description, slug, submitLabel, editing,
+  loading, title, description, details, submitLabel, editing,
   name, adminName, email, password, isActive, error, saving, save, cancel,
 } = useTenantForm()
 </script>
@@ -19,7 +19,7 @@ const {
 
   <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="save">
     <div class="grid gap-4 xl:grid-cols-2">
-      <AppCard title="Negocio" :subtitle="editing ? `Identificador: ${slug}` : 'El identificador se arma solo con el nombre.'">
+      <AppCard title="Negocio" :subtitle="details">
         <div class="flex flex-col gap-4">
           <AppField label="Nombre del negocio" name="tenant-name" required :error="error('name')">
             <AppInput id="tenant-name" v-model="name" icon="icon-[solar--shop-2-linear]" placeholder="Inversiones La Esperanza" />

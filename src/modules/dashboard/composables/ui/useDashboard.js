@@ -1,8 +1,8 @@
 import { computed } from 'vue'
 import { useAuthStore } from '@/modules/auth/store'
-import { useCountUsers } from '@/modules/users/composables'
-import { useCountRoles } from '@/modules/rolesAndPermissions/composables'
-import { useCountTenants } from '@/modules/tenants/composables'
+import { useGetUsersCount } from '@/modules/users/composables'
+import { useGetRolesCount } from '@/modules/rolesAndPermissions/composables'
+import { useGetTenantsCount } from '@/modules/tenants/composables'
 import { validatePermissions } from '@/plugins/permissions'
 import { greetingFor } from '@/lib/utils'
 import { longDate, number } from '@/lib/format'
@@ -13,10 +13,10 @@ export const useDashboard = () => {
   const canListUsers = computed(() => inTenant.value && validatePermissions('users-list'))
   const canListRoles = computed(() => inTenant.value && validatePermissions('roles-list'))
   const canListTenants = computed(() => !inTenant.value && validatePermissions('tenants-list'))
-  const users = useCountUsers(canListUsers)
-  const roles = useCountRoles(canListRoles)
-  const tenants = useCountTenants(canListTenants)
-  const activeTenants = useCountTenants(canListTenants, true)
+  const users = useGetUsersCount(canListUsers)
+  const roles = useGetRolesCount(canListRoles)
+  const tenants = useGetTenantsCount(canListTenants)
+  const activeTenants = useGetTenantsCount(canListTenants, true)
 
   const firstName = computed(() => (auth.user?.name || '').split(' ')[0])
   const greeting = computed(() => `${greetingFor()}, ${firstName.value}`)

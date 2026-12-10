@@ -15,6 +15,7 @@ const props = defineProps({
     icon: { type: String, default: undefined }, // clase Iconify: 'icon-[solar--add-circle-linear]' (mejor desde `icons`)
     iconPos: { type: String, default: 'left' },
     iconOnly: Boolean, // disco: el label pasa a aria-label
+    collapse: Boolean, // solo ícono en celular (< md) y texto desde md: acción principal de una pantalla
     block: Boolean,
     loading: Boolean,
     disabled: Boolean,
@@ -41,7 +42,12 @@ const onClick = (event) => {
 };
 
 const v = computed(() => buttonVariants[props.variant] ?? buttonVariants.primary);
-const sizeClass = computed(() => (props.iconOnly ? ['!rounded-full !p-0', iconButtonSizes[props.size]] : buttonSizes[props.size]));
+const sizeClass = computed(() => {
+    if (props.iconOnly) return ['!rounded-full !p-0', iconButtonSizes[props.size]];
+    if (props.collapse) return [buttonSizes[props.size], 'max-md:!w-10 max-md:!min-w-10 max-md:!px-0'];
+    return buttonSizes[props.size];
+});
+const pt = computed(() => (props.collapse ? { label: { class: 'max-md:sr-only' } } : undefined));
 </script>
 
 <template>
@@ -50,7 +56,8 @@ const sizeClass = computed(() => (props.iconOnly ? ['!rounded-full !p-0', iconBu
         :as="to ? RouterLink : $attrs.as"
         :to="to"
         :label="iconOnly ? undefined : label"
-        :aria-label="iconOnly ? label : $attrs['aria-label']"
+        :aria-label="iconOnly || collapse ? label : $attrs['aria-label']"
+        :pt="pt"
         :loading="loading"
         :disabled="disabled"
         :fluid="block"

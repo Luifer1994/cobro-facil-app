@@ -29,7 +29,14 @@ const NAMING = [
   [/\/repositories\/.+\.js$/, /^(index|[a-z]\w*Repository)\.js$/, 'un repository se llama {entidad}Repository.js'],
   [/\/validations\/.+\.js$/, /^(index|[a-z]\w*Validation)\.js$/, 'una validación se llama {entidad}Validation.js'],
   [/\/store\/.+\.js$/, /^(index|[a-z]\w*Store)\.js$/, 'un store se llama {nombre}Store.js'],
+  [/^modules\/[^/]+\/cache\/.+\.js$/, /^(index|[a-z]\w*Keys)\.js$/, 'las query keys de un módulo van en cache/{entidad}Keys.js'],
+  [/^modules\/[^/]+\/composables\/queries\/.+\.js$/, /^(index|useGet[A-Z]\w*)\.js$/, 'una consulta se llama useGet{Algo}.js (useGetAllUsers, useGetUserById)'],
+  [/^modules\/[^/]+\/composables\/mutations\/.+\.js$/, /^(index|use(?!Get)[A-Z]\w*)\.js$/, 'una mutación se llama use{Verbo}{Entidad}.js (useCreateUser) y no empieza por useGet'],
+  [/^modules\/[^/]+\/composables\/forms\/.+\.js$/, /^(index|use[A-Z]\w*Form)\.js$/, 'un formulario se llama use{Entidad}Form.js'],
 ]
+
+const COMPOSABLE_KINDS = ['queries', 'mutations', 'forms', 'ui']
+const EXPORTED_NAME = /^\s*export\s+(?:const|function|async\s+function)\s+(\w+)/gm
 
 const toPosix = (path) => path.split(sep).join('/')
 
@@ -127,6 +134,20 @@ export function checkArchitecture(srcDir) {
 
     for (const [scope, pattern, message] of NAMING) {
       if (scope.test(rel) && !pattern.test(name)) add(file, 1, message)
+    }
+
+    const moduleComposable = rel.match(/^modules\/[^/]+\/composables\/(.+)$/)
+    if (moduleComposable && name !== 'index.js') {
+      const [kind, ...rest] = moduleComposable[1].split('/')
+      if (!rest.length || !COMPOSABLE_KINDS.includes(kind)) {
+        add(file, 1, `un composable de módulo va en composables/${COMPOSABLE_KINDS.join('|')}/, uno por acción`)
+      } else {
+        const exported = [...source.matchAll(EXPORTED_NAME)].map((match) => match[1])
+        const stem = name.replace(/\.js$/, '')
+        if (exported.length !== 1 || exported[0] !== stem) {
+          add(file, 1, `${name} exporta [${exported.join(', ')}]: un archivo, un composable, con el mismo nombre (${stem})`)
+        }
+      }
     }
 
     const template = name.endsWith('.vue') && !rel.startsWith('components/ui/') ? templateOf(source) : null

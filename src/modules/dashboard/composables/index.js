@@ -1,1 +1,1 @@
-export * from '@/modules/dashboard/composables/useDashboard'
+export * from '@/modules/dashboard/composables/ui'

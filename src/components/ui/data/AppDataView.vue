@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useIsMobile } from '@/composables/ui';
 import { AppEmpty, AppLoading } from '@/components/ui/feedback';
+import { AppButton } from '@/components/ui/buttons';
 import AppPaginator from '@/components/ui/data/AppPaginator.vue';
 import AppTable from '@/components/ui/data/AppTable.vue';
 import AppInfiniteScroll from '@/components/ui/data/AppInfiniteScroll.vue';
@@ -13,6 +14,9 @@ import AppSortSelect from '@/components/ui/data/AppSortSelect.vue';
 //  · Celular (< md): NUNCA tabla; tarjetas o lista + scroll infinito (`@load-more`).
 //  · Orden por defecto: más reciente → más antiguo (`sortOptions[0]`).
 // Sin slots #card / #list se generan desde `columns` (la primera columna es el título).
+// Arriba: #toolbar (buscador, toma el ancho que haya) y #filters (AppSelect size="sm"; en celular
+// bajan a una fila con scroll horizontal). Sobre los datos: `summary` y "Limpiar filtros" a la
+// izquierda; orden y vista a la derecha. Así un filtro nuevo nunca empuja ni corta al buscador.
 const layout = defineModel('layout', { type: String, default: 'cards' });
 const sort = defineModel('sort', { type: Object });
 const props = defineProps({
@@ -27,8 +31,10 @@ const props = defineProps({
     dataKey: { type: String, default: 'id' },
     emptyTitle: { type: String, default: 'Sin resultados' },
     emptyDescription: { type: String, default: 'Prueba con otros filtros.' },
+    summary: { type: String, default: '' },
+    filtered: Boolean,
 });
-defineEmits(['page-change', 'load-more']);
+defineEmits(['page-change', 'load-more', 'clear-filters']);
 
 const isMobile = useIsMobile();
 const active = computed(() => (isMobile.value && layout.value === 'table' ? 'cards' : layout.value));
@@ -37,10 +43,20 @@ const restCols = computed(() => props.columns.slice(1).filter((c) => c.header));
 </script>
 
 <template>
-    <div class="flex min-w-0 flex-col gap-4">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-            <slot name="toolbar" />
-            <div class="ml-auto flex items-center gap-2">
+    <div class="flex min-w-0 flex-col gap-3">
+        <div v-if="$slots.toolbar || $slots.filters" class="flex min-w-0 flex-col gap-2 md:flex-row md:items-center">
+            <div v-if="$slots.toolbar" class="min-w-0 md:w-80 md:shrink-0 lg:w-96"><slot name="toolbar" /></div>
+            <div v-if="$slots.filters" class="-mx-3 flex min-w-0 gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:-mx-4 sm:px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
+                <slot name="filters" />
+            </div>
+        </div>
+
+        <div class="flex min-h-8 items-center justify-between gap-2">
+            <div class="flex min-w-0 items-center gap-1 text-body-sm text-muted-foreground">
+                <span v-if="summary" class="truncate tabular-nums">{{ summary }}</span>
+                <AppButton v-if="filtered" variant="ghost" size="sm" label="Limpiar filtros" icon="icon-[solar--close-circle-linear]" class="shrink-0" @click="$emit('clear-filters')" />
+            </div>
+            <div class="flex shrink-0 items-center gap-2">
                 <AppSortSelect v-if="sortOptions.length" v-model="sort" :options="sortOptions" />
                 <AppViewToggle v-model="layout" />
             </div>
@@ -92,7 +108,7 @@ const restCols = computed(() => props.columns.slice(1).filter((c) => c.header));
                 </li>
             </ul>
 
-            <AppInfiniteScroll v-if="isMobile" :has-more="hasMore" :loading="fetchingMore" @load-more="$emit('load-more')" />
+            <AppInfiniteScroll v-if="isMobile" :has-more="hasMore" :loading="fetchingMore" :show-end="items.length > 10" @load-more="$emit('load-more')" />
             <AppPaginator
                 v-else-if="pagination && active !== 'table'"
                 :page="pagination.page"

@@ -1,0 +1,30 @@
+import { ref } from 'vue'
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { useRouter } from 'vue-router'
+import { useApiErrors, useApiSuccess } from '@/composables/api'
+
+/**
+ * Crear o editar. Limpia los errores al empezar, deja en `errors` los del API por campo (422),
+ * muestra el mensaje, invalida la caché del módulo (`invalidate`, p. ej. `userKeys.all`) y
+ * vuelve a `redirectTo` si se indica.
+ */
+export const useSaveMutation = ({ mutationFn, invalidate, redirectTo }) => {
+  const errors = ref({})
+  const queryClient = useQueryClient()
+  const router = useRouter()
+  const { handleApiError } = useApiErrors(errors)
+  const { handleApiSuccess } = useApiSuccess()
+
+  const { mutate, isPending } = useMutation({
+    mutationFn,
+    onMutate: () => { errors.value = {} },
+    onSuccess: (envelope) => {
+      handleApiSuccess(envelope)
+      if (invalidate) queryClient.invalidateQueries({ queryKey: invalidate })
+      if (redirectTo) router.push(redirectTo)
+    },
+    onError: handleApiError,
+  })
+
+  return { mutate, isPending, errors }
+}

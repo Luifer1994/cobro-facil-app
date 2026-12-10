@@ -16,6 +16,10 @@ export const primeLocale = {
   monthNamesShort: ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'],
   firstDayOfWeek: 1,
   dateFormat: 'dd/mm/yy',
+  passwordPrompt: 'Escribe una contraseña',
+  weak: 'Débil',
+  medium: 'Media',
+  strong: 'Fuerte',
   aria: {
     trueLabel: 'Sí',
     falseLabel: 'No',
