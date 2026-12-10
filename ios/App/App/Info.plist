@@ -29,8 +29,13 @@
 	</dict>
 	<key>UIBackgroundModes</key>
 	<array>
+		<string>location</string>
 		<string>remote-notification</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Cobro Fácil usa tu ubicación para ordenar tu ruta por cercanía y guardar dónde registraste cada cobro.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>Durante el horario de ruta, Cobro Fácil comparte tu ubicación con tu negocio aunque la app esté cerrada, para el mapa en vivo y tu recorrido del día.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIRequiredDeviceCapabilities</key>

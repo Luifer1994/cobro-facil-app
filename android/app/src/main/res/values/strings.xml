@@ -4,4 +4,6 @@
     <string name="title_activity_main">Cobro Fácil</string>
     <string name="package_name">co.cobrofacil.app</string>
     <string name="custom_url_scheme">co.cobrofacil.app</string>
+    <!-- Aviso fijo mientras se comparte la ubicación en horario de ruta (background-geolocation). -->
+    <string name="capacitor_background_geolocation_notification_channel_name">Ruta en curso</string>
 </resources>

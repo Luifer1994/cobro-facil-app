@@ -34,7 +34,8 @@
     "backgroundColor": "#0C3A2B"
   },
   "android": {
-    "backgroundColor": "#0C3A2B"
+    "backgroundColor": "#0C3A2B",
+    "useLegacyBridge": true
   },
   "experimental": {
     "ios": {
