@@ -17,8 +17,9 @@ const arcs = computed(() => { let off = 0; return props.data.map((d) => { const 
             <text x="70" y="68" text-anchor="middle" class="fill-foreground font-display text-[15px] font-bold">{{ centerValue }}</text>
             <text x="70" y="86" text-anchor="middle" class="fill-muted-foreground text-[11px]">{{ centerLabel }}</text>
         </svg>
-        <ul class="flex min-w-0 flex-1 flex-col gap-2 text-sm">
-            <li v-for="d in data" :key="d.label" class="flex items-center gap-2"><i class="size-2.5 shrink-0 rounded-[3px]" :style="{ background: d.color }" />{{ d.label }}<span v-if="d.count" class="text-muted-foreground">· {{ d.count }}</span><b class="ml-auto tabular-nums">{{ money(d.value) }}</b></li>
+        <!-- min-w-48: en una tarjeta angosta la leyenda baja debajo del anillo en vez de salirse. -->
+        <ul class="flex min-w-48 flex-1 flex-col gap-2 text-sm">
+            <li v-for="d in data" :key="d.label" class="flex min-w-0 items-center gap-2"><i class="size-2.5 shrink-0 rounded-[3px]" :style="{ background: d.color }" /><span class="truncate">{{ d.label }}</span><span v-if="d.count" class="shrink-0 text-muted-foreground">· {{ d.count }}</span><b class="ml-auto shrink-0 whitespace-nowrap tabular-nums">{{ money(d.value) }}</b></li>
         </ul>
     </div>
 </template>

@@ -3,7 +3,7 @@
 // `requiresTenant`: solo dentro de un negocio · `centralOnly`: solo en el panel central.
 // `hideWith`: se oculta si el usuario tiene ese permiso (atajo que sobra) · `offline`: funciona sin señal (lee la base del celular). Sin señal, los demás se ven atenuados con "Necesita señal".
 export const MENU = [
-  { label: 'Inicio', icon: 'icon-[solar--widget-5-linear]', to: 'dashboard', permission: 'dashboard-view', group: 'General' },
+  { label: 'Inicio', icon: 'icon-[solar--widget-5-linear]', to: 'dashboard', offline: true, permission: 'dashboard-view', group: 'General' },
   { label: 'Cobrar', icon: 'icon-[solar--wallet-money-linear]', to: 'payments-day', offline: true, permission: 'payments-create', requiresTenant: true, group: 'Cobro' },
   { label: 'Rutas', icon: 'icon-[solar--route-linear]', to: 'routes-list', permission: 'routes-list', requiresTenant: true, group: 'Cobro' },
   { label: 'Clientes', icon: 'icon-[solar--users-group-rounded-linear]', to: 'clients-list', offline: true, permission: 'clients-list', requiresTenant: true, group: 'Cobro' },
