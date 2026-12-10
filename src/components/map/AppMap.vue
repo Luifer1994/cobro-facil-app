@@ -3,7 +3,9 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 // Mapa real (MapLibre GL + OpenStreetMap). MISMA API que MapPreview para cambiar uno por otro sin tocar la vista.
-// stops: [{ id, lat, lng, estado, label, title? }] · me: { lat, lng } · route: dibuja el recorrido en orden.
+// stops: [{ id, lat, lng, estado, label, title? }] · estado: al-dia | atrasado | mora | done (cobrado, gris) | no-pago (gris)
+// me: { lat, lng } · route: dibuja el recorrido recto en orden · line: [{ lat, lng }] recorrido ya armado (p. ej. por las
+// calles hasta la siguiente parada), con la raya punteada del diseño · arrived: id de la parada a la que ya llegó (late).
 // selected: id de la parada resaltada (el mapa vuela hasta ella) · fit: al cargar encuadra todas las paradas.
 // focus: { lat, lng } nuevo cada vez que hay que llevar el mapa a un punto (p. ej. "mi ubicación").
 // El estilo sale de VITE_MAP_STYLE_URL (p. ej. OpenFreeMap) y toma los colores del tema en `--map-*`.
@@ -11,6 +13,8 @@ const props = defineProps({
     stops: { type: Array, default: () => [] },
     me: { type: Object, default: null },
     route: Boolean,
+    line: { type: Array, default: null },
+    arrived: { type: [String, Number], default: null },
     zoom: { type: Number, default: 15 },
     selected: { type: [String, Number], default: null },
     fit: Boolean,
@@ -22,11 +26,14 @@ let map;
 let maplibre;
 let markers = [];
 let meMarker;
-const color = (estado) => getComputedStyle(document.documentElement).getPropertyValue({ 'al-dia': '--primary', atrasado: '--warning', mora: '--danger' }[estado] ?? '--primary').trim();
+const COLOR_TOKEN = { 'al-dia': '--primary', atrasado: '--warning', mora: '--danger', done: '--map-done', 'no-pago': '--map-done' };
+const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const color = (estado) => token(COLOR_TOKEN[estado] ?? '--primary');
+const isVisited = (estado) => estado === 'done' || estado === 'no-pago';
 
-const dotClass = (on) => [
-    'grid place-items-center rounded-full border-[3px] border-card font-bold text-white shadow-pop transition-transform',
-    on ? 'z-10 size-11 text-sm ring-4 ring-foreground/25' : 'size-8 text-xs',
+const dotClass = (on, visited) => [
+    'relative grid place-items-center rounded-full border-[3px] border-card font-bold text-white shadow-pop transition-transform',
+    on ? 'z-10 size-11 text-sm ring-4 ring-foreground/25' : visited ? 'size-6 text-[11px] opacity-90' : 'size-8 text-xs',
 ].join(' ');
 
 const draw = () => {
@@ -34,9 +41,19 @@ const draw = () => {
     markers = props.stops.map((s) => {
         const dot = document.createElement('button');
         dot.type = 'button';
-        dot.className = dotClass(s.id === props.selected);
+        dot.className = dotClass(s.id === props.selected, isVisited(s.estado));
         dot.style.background = color(s.estado);
-        dot.textContent = s.label ?? '';
+        if (s.id === props.arrived) {
+            // Llegó a la casa del cliente: la parada late hasta que cobra o se aleja.
+            const pulse = document.createElement('span');
+            pulse.className = 'pointer-events-none absolute -inset-2 animate-ping rounded-full opacity-50';
+            pulse.style.background = color(s.estado);
+            dot.appendChild(pulse);
+        }
+        const label = document.createElement('span');
+        label.className = 'relative';
+        label.textContent = s.label ?? '';
+        dot.appendChild(label);
         dot.setAttribute('aria-label', s.title ?? `Parada ${s.label}`);
         dot.onclick = (event) => {
             event.stopPropagation();
@@ -54,13 +71,15 @@ const draw = () => {
         meMarker = new maplibre.Marker({ element: me }).setLngLat([props.me.lng, props.me.lat]).addTo(map);
     }
 
-    const coords = [props.me, ...props.stops].filter(Boolean).map((p) => [p.lng, p.lat]);
+    const points = props.line ?? (props.route ? [props.me, ...props.stops.filter((s) => !isVisited(s.estado))].filter(Boolean) : []);
+    const data = { type: 'Feature', geometry: { type: 'LineString', coordinates: points.map((p) => [p.lng, p.lat]) } };
     const src = map.getSource('route');
-    const data = { type: 'Feature', geometry: { type: 'LineString', coordinates: props.route ? coords : [] } };
     if (src) src.setData(data);
     else {
+        // Como en el diseño: trazo esmeralda y encima una raya punteada clara que marca el sentido.
         map.addSource('route', { type: 'geojson', data });
-        map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': color('al-dia'), 'line-width': 6 }, layout: { 'line-join': 'round', 'line-cap': 'round' } });
+        map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': token('--map-route'), 'line-width': 7, 'line-opacity': 0.9 }, layout: { 'line-join': 'round', 'line-cap': 'round' } });
+        map.addLayer({ id: 'route-dash', type: 'line', source: 'route', paint: { 'line-color': token('--map-route-casing') || '#fff', 'line-width': 2, 'line-dasharray': [1, 6] }, layout: { 'line-join': 'round', 'line-cap': 'round' } });
     }
 };
 
@@ -84,7 +103,7 @@ onMounted(async () => {
         draw();
         if (props.fit && props.selected === null) fitAll();
     });
-    watch(() => [props.stops, props.me, props.selected], () => map.loaded() && draw(), { deep: true });
+    watch(() => [props.stops, props.me, props.selected, props.line, props.arrived], () => map.loaded() && draw(), { deep: true });
     watch(() => props.selected, () => map.loaded() && flyToSelected());
     watch(() => props.focus, (point) => point && map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), props.zoom) }));
 });

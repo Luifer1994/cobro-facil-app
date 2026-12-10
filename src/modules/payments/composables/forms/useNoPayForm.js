@@ -29,6 +29,12 @@ export const useNoPayForm = () => {
     noteId.value = quick.id
     note.value = quick.text
   }
+  // Desde el mapa ("No pagó" en la hoja de la parada) llega con ?nopay=1: abre directo.
+  if (route.query.nopay) {
+    open.value = true
+    locate()
+  }
+
   const { createNote, isPending: creatingNote, errors: noteErrors } = useCreateVisitNote({
     onSaved: (quick) => {
       select(quick)

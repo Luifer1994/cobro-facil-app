@@ -1,6 +1,6 @@
 <script setup>
 import { AppMap } from '@/components/map'
-import { AppButton, AppButtonCollect, AppButtonIcon, AppButtonIconCall, AppButtonIconWhatsApp } from '@/components/ui/buttons'
+import { AppButton, AppButtonCollect, AppButtonIcon, AppButtonIconCall } from '@/components/ui/buttons'
 import { AppLoanStatus, AppSyncButton } from '@/components/ui/cobro'
 import { AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { icons } from '@/components/ui/icons'
@@ -9,14 +9,15 @@ import { ClientIdentity } from '@/modules/clients/components'
 import { usePaymentMap } from '@/modules/payments/composables'
 
 const {
-  loading, stops, me, selected, focus, current, list, title, missingNote, empty, backTo, syncButton, syncScreen, select, selectNext, selectPrev, locateMe, locating,
+  loading, stops, me, line, arrived, selected, focus, current, list, title, missingNote, empty, finishTo, backTo, syncButton, syncScreen, select, selectNext, selectPrev,
+  locateMe, locating,
 } = usePaymentMap()
 </script>
 
 <template>
   <MapLayout>
     <template #map>
-      <AppMap v-if="!loading" :stops="stops" :me="me" :selected="selected" :focus="focus" :zoom="16" fit class="!rounded-none" @stop-click="select($event.id)" />
+      <AppMap v-if="!loading" :stops="stops" :me="me" :line="line" :arrived="arrived" :selected="selected" :focus="focus" :zoom="16" fit class="!rounded-none" @stop-click="select($event.id)" />
     </template>
 
     <template #top>
@@ -35,11 +36,16 @@ const {
 
     <AppLoading v-if="loading" variant="list" :rows="2" />
 
-    <AppEmpty v-else-if="!current" icon="icon-[solar--map-point-linear]" :title="empty.title" :description="empty.text" />
+    <AppEmpty v-else-if="!current" :icon="empty.done ? 'icon-[solar--cup-star-linear]' : 'icon-[solar--map-point-linear]'" :title="empty.title" :description="empty.text">
+      <AppButton v-if="empty.done" label="Ver mi día" :to="finishTo" />
+    </AppEmpty>
 
     <div v-else class="flex flex-col gap-3">
       <div class="flex items-center justify-between gap-2">
-        <span class="text-caption font-bold text-muted-foreground">{{ current.position }}</span>
+        <span :class="['flex min-w-0 items-center gap-1.5 truncate text-caption font-bold', current.arrived ? 'text-success' : 'text-muted-foreground']">
+          <span v-if="current.arrived" class="icon-[solar--map-point-wave-linear] size-4 shrink-0 animate-pulse" aria-hidden="true" />
+          <span class="truncate">{{ current.position }}</span>
+        </span>
         <div class="flex gap-1">
           <AppButtonIcon icon="icon-[solar--alt-arrow-left-linear]" label="Anterior" variant="ghost" size="sm" @click="selectPrev" />
           <AppButtonIcon icon="icon-[solar--alt-arrow-right-linear]" label="Siguiente" variant="ghost" size="sm" @click="selectNext" />
@@ -48,19 +54,24 @@ const {
 
       <div class="flex items-start gap-3">
         <ClientIdentity :name="current.client.name" :photo="current.client.photo_url" :detail="current.detail" class="min-w-0 flex-1" />
-        <div class="flex shrink-0 flex-col items-end gap-1">
-          <b class="font-display text-heading-md tabular-nums">{{ current.amountLabel }}</b>
-          <AppLoanStatus :status="current.state" />
-        </div>
+        <span class="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-caption font-bold text-accent-foreground tabular-nums">{{ current.number }}</span>
       </div>
-      <p class="text-caption text-muted-foreground">{{ current.note }}</p>
+      <div class="flex items-end justify-between gap-2">
+        <div class="flex min-w-0 flex-col">
+          <span class="text-caption text-muted-foreground">{{ current.amountNote }}</span>
+          <b class="font-display text-heading-md tabular-nums">{{ current.amountLabel }}</b>
+        </div>
+        <AppLoanStatus :status="current.state" />
+      </div>
+      <p v-if="current.note" class="text-caption text-muted-foreground">{{ current.note }}</p>
 
       <div class="flex items-center gap-2">
+        <AppButtonCollect :to="current.collectTo" class="min-w-0 flex-1" />
+        <AppButton label="No pagó" variant="ghost" :to="current.noPayTo" />
         <AppButtonIconCall v-if="current.client.phone" :phone="current.client.phone" />
-        <AppButtonIconWhatsApp v-if="current.client.phone" :phone="current.client.phone" :message="current.whatsappMessage" />
-        <AppButton label="Cómo llegar" :icon="icons.navigate" variant="soft" as="a" :href="current.directionsHref" target="_blank" rel="noopener" />
-        <AppButtonCollect :to="current.collectTo" class="ml-auto" />
+        <AppButtonIcon :icon="icons.navigate" label="Cómo llegar" variant="soft" as="a" :href="current.directionsHref" target="_blank" rel="noopener" />
       </div>
+      <p class="text-caption text-muted-foreground">{{ current.remaining }}</p>
 
       <p v-if="missingNote" class="text-caption text-muted-foreground">{{ missingNote }}</p>
 
