@@ -36,7 +36,7 @@ defineProps({
           >
             <span :class="[item.icon, 'size-5 shrink-0 xl:size-[18px]']" aria-hidden="true" />
             <span class="truncate">{{ item.label }}</span>
-            <span v-if="item.needsConnection" class="icon-[solar--signal-zero-linear] hidden size-3.5 shrink-0 xl:ml-auto xl:block" aria-label="Necesita conexión" />
+            <span v-if="item.needsConnection" class="icon-[solar--cloud-x-linear] hidden size-3.5 shrink-0 xl:ml-auto xl:block" aria-label="Necesita conexión" />
             <span v-if="item.countKey && counts[item.countKey]" class="absolute right-1 top-1 grid h-5 min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-extrabold text-accent-foreground tabular-nums xl:static xl:ml-auto">{{ counts[item.countKey] }}</span>
           </a>
         </RouterLink>

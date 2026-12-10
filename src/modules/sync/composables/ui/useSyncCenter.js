@@ -47,7 +47,7 @@ export const useSyncCenter = () => {
       if (status.offline.value) {
         return {
           tone: 'warning',
-          icon: 'icon-[solar--cloud-cross-linear]',
+          icon: 'icon-[solar--cloud-x-linear]',
           title: status.weakSignal.value ? 'Señal débil' : 'Esperando señal',
           text: status.pending.value ? `${plural(status.pending.value, 'registro', 'registros')} por subir. Sigue trabajando: suben solos.` : 'Todo lo que hagas se guarda en el celular.',
         }

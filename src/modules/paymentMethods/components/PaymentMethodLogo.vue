@@ -12,7 +12,7 @@ const sizes = { sm: 'size-8 rounded-[10px] text-xs', md: 'size-10 rounded-xl tex
 <template>
   <span :class="['grid shrink-0 place-items-center overflow-hidden font-extrabold', sizes[size], src ? 'bg-qr-surface' : 'bg-primary-soft text-primary']" aria-hidden="true">
     <img v-if="src" :src="src" alt="" class="size-full object-contain" />
-    <span v-else-if="system" class="icon-[solar--wad-of-money-linear] size-5" />
+    <span v-else-if="system" class="icon-[solar--money-roll-linear] size-5" />
     <template v-else>{{ name.trim().charAt(0).toUpperCase() }}</template>
   </span>
 </template>

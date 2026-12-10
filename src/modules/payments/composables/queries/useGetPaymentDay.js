@@ -11,10 +11,12 @@ const round = (value) => Math.round(value * 10_000) / 10_000
  */
 export const useGetPaymentDay = (position) => {
   const today = useBusinessDay()
-  const { syncNow, syncing } = useSyncStatus()
+  const { syncNow, syncing, ready } = useSyncStatus()
   const { data, isLoading } = useLocalQuery(readPaymentDay, () => {
     const here = toValue(position)
     return { today: today.value, here: here ? { lat: round(here.lat), lng: round(here.lng) } : null }
   })
-  return { day: data, isLoading, isFetching: computed(() => syncing.value), refetch: syncNow }
+  // Primera vez en el celular: mientras baja la ruta se ve cargando, no "Nada por cobrar".
+  const preparing = computed(() => !ready.value && !(data.value?.summary.visits))
+  return { day: data, isLoading: computed(() => isLoading.value || preparing.value), isFetching: computed(() => syncing.value), refetch: syncNow }
 }

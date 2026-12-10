@@ -19,8 +19,8 @@ export const icons = {
     chevronDown: 'icon-[solar--alt-arrow-down-linear]',
     retry: 'icon-[solar--restart-linear]',
     refresh: 'icon-[solar--refresh-linear]',
-    send: 'icon-[solar--plain-2-linear]',
-    search: 'icon-[solar--magnifer-linear]',
+    send: 'icon-[solar--plane-2-linear]',
+    search: 'icon-[solar--magnifier-linear]',
     filter: 'icon-[solar--filter-linear]',
     sort: 'icon-[solar--sort-vertical-linear]',
     download: 'icon-[solar--download-minimalistic-linear]',
@@ -50,7 +50,7 @@ export const icons = {
     camera: 'icon-[solar--camera-linear]',
     calendar: 'icon-[solar--calendar-linear]',
     clock: 'icon-[solar--clock-circle-linear]',
-    money: 'icon-[solar--wad-of-money-linear]',
+    money: 'icon-[solar--money-roll-linear]',
     hashtag: 'icon-[solar--hashtag-linear]',
     phone: 'icon-[solar--smartphone-linear]',
     email: 'icon-[solar--letter-linear]',
@@ -70,7 +70,7 @@ export const icons = {
     warning: 'icon-[solar--danger-triangle-linear]',
     error: 'icon-[solar--danger-circle-linear]',
     success: 'icon-[solar--check-circle-linear]',
-    offline: 'icon-[solar--signal-zero-linear]',
+    offline: 'icon-[solar--cloud-x-linear]',
     // servicios
     // cobro diario
     loan: 'icon-[solar--hand-money-linear]',

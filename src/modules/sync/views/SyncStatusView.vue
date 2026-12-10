@@ -16,7 +16,7 @@ const {
   <div class="mx-auto flex w-full max-w-2xl flex-col gap-4">
     <AppCard tone="muted">
       <div class="flex items-center gap-3">
-        <span class="grid size-11 shrink-0 place-items-center rounded-full bg-card"><span class="icon-[solar--cloud-cross-linear] size-6" aria-hidden="true" /></span>
+        <span class="grid size-11 shrink-0 place-items-center rounded-full bg-card"><span class="icon-[solar--cloud-x-linear] size-6" aria-hidden="true" /></span>
         <div class="min-w-0 flex-1">
           <p class="font-semibold">Simular que no hay señal</p>
           <p class="text-body-sm text-muted-foreground">Para probar el modo sin internet.</p>

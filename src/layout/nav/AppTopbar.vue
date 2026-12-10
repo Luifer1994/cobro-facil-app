@@ -17,9 +17,10 @@ defineProps({
     <AppButtonIconBack v-if="backTo" :to="backTo" />
     <RouterLink v-else :to="{ name: home }" class="lg:hidden" aria-label="Cobro Fácil, inicio"><AppLogo size="sm" /></RouterLink>
     <p :class="['min-w-0 flex-1 truncate text-heading-sm', backTo ? 'block' : 'hidden lg:block']">{{ title }}</p>
-    <div class="ml-auto flex shrink-0 items-center gap-2">
+    <div class="ml-auto flex min-w-0 shrink-0 items-center gap-1.5 sm:gap-2">
       <slot name="context" />
-      <AppThemeToggle />
+      <!-- En el celular el tema va en el menú del usuario ("Cambiar tema"): la barra no alcanza para todo. -->
+      <AppThemeToggle class="max-sm:!hidden" />
       <AppUserMenu v-if="user.name" :name="user.name" :items="menu" />
     </div>
   </header>

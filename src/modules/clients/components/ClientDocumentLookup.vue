@@ -18,7 +18,7 @@ const documentNumber = defineModel({ type: String, default: '' })
     <AppField label="Cédula del cliente" name="client-lookup" :hint="hint" :error="error">
       <div class="flex items-start gap-2">
         <AppInputDocument id="client-lookup" v-model="documentNumber" class="min-w-0 flex-1" autofocus />
-        <AppButton type="submit" label="Buscar" icon="icon-[solar--magnifer-linear]" :loading="searching" class="shrink-0" />
+        <AppButton type="submit" label="Buscar" icon="icon-[solar--magnifier-linear]" :loading="searching" class="shrink-0" />
       </div>
     </AppField>
   </form>

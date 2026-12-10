@@ -12,8 +12,6 @@ const countByStatus = async (db) => {
   }
 }
 
-const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`
-
 /**
  * El estado de sincronización en palabras: lo usan la píldora de la barra, el banner y la pantalla Sincronización.
  * tone: ok · warning · danger.
@@ -28,7 +26,7 @@ export const useSyncStatus = () => {
     if (offline.value) return pending.value ? `Sin señal · ${pending.value} por subir` : 'Sin señal'
     if (syncState.bootstrapping) return `Preparando tu ruta… ${syncState.progress?.page ?? ''}`.trim()
     if (syncState.phase === 'pushing' && pending.value) return 'Subiendo…'
-    if (review.value) return plural(review.value, 'para revisar', 'para revisar')
+    if (review.value) return `${review.value} para revisar`
     if (pending.value) return `${pending.value} por subir`
     if (syncState.phase === 'paused') return 'Sesión vencida'
     return 'Al día'
@@ -40,7 +38,18 @@ export const useSyncStatus = () => {
     return 'ok'
   })
 
+  /** En el celular la píldora va compacta: un número y el ícono dicen lo mismo. */
+  const short = computed(() => (review.value ? String(review.value) : pending.value ? String(pending.value) : ''))
+  const icon = computed(() => {
+    if (offline.value) return 'icon-[solar--cloud-x-linear]'
+    if (review.value || syncState.phase === 'paused') return 'icon-[solar--danger-triangle-linear]'
+    if (pending.value || ['pushing', 'pulling'].includes(syncState.phase)) return 'icon-[solar--cloud-upload-linear]'
+    return 'icon-[solar--cloud-check-linear]'
+  })
+
   return {
+    short,
+    icon,
     online: isOnline,
     offline,
     weakSignal: computed(() => network.device && !network.reachable),
@@ -54,6 +63,7 @@ export const useSyncStatus = () => {
     lastError: computed(() => syncState.lastError),
     nextRetryAt: computed(() => syncState.nextRetryAt),
     bootstrapping: computed(() => syncState.bootstrapping),
+    ready: computed(() => syncState.ready),
     syncNow,
   }
 }

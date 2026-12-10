@@ -1,5 +1,5 @@
 import { computed, ref, toValue, watch } from 'vue'
-import { useBusinessDay, useLocalQuery } from '@/sync/composables'
+import { useBusinessDay, useLocalQuery, useSyncStatus } from '@/sync/composables'
 import { readPaymentContext } from '@/modules/payments/local'
 
 /**
@@ -8,16 +8,19 @@ import { readPaymentContext } from '@/modules/payments/local'
  */
 export const useGetPaymentContext = (loanId) => {
   const today = useBusinessDay()
+  const { ready } = useSyncStatus()
   const errorMessage = ref('')
   const { data, isLoading, error } = useLocalQuery(
     (db, args) => (args.loanId ? readPaymentContext(db, args.loanId, args) : null),
     () => ({ loanId: toValue(loanId), today: today.value }),
   )
   watch(error, (value) => { errorMessage.value = value?.message ?? '' })
+  // Hasta que baja la ruta por primera vez, "no encontrado" es "todavía no ha llegado".
+  const waiting = computed(() => !ready.value && !!error.value)
   return {
     context: computed(() => (error.value ? null : data.value)),
-    isLoading,
-    isError: computed(() => !!error.value),
+    isLoading: computed(() => isLoading.value || waiting.value),
+    isError: computed(() => !!error.value && !waiting.value),
     errorMessage,
   }
 }

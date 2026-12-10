@@ -37,7 +37,7 @@ const {
           </AppField>
           <AppField label="Logo" name="pm-logo" hint="Opcional. Si no subes uno, se usa la inicial del nombre.">
             <div class="flex max-w-48 flex-col gap-2">
-              <AppPhotoUpload v-model="logo" title="Subir logo" hint="JPG, PNG o WEBP, hasta 2 MB" icon="icon-[solar--gallery-add-linear]" :preview-url="currentLogoUrl" :invalid="!!error('logo')" :error-text="error('logo')" accept="image/png,image/jpeg,image/webp" />
+              <AppPhotoUpload v-model="logo" title="Subir logo" hint="JPG, PNG o WEBP, hasta 2 MB" icon="icon-[solar--gallery-plus-linear]" :preview-url="currentLogoUrl" :invalid="!!error('logo')" :error-text="error('logo')" accept="image/png,image/jpeg,image/webp" />
               <AppButton v-if="canRemoveLogo" type="button" label="Quitar logo" variant="ghost" size="sm" icon="icon-[solar--trash-bin-minimalistic-linear]" class="self-start" @click="removeLogo" />
             </div>
           </AppField>

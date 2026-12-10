@@ -114,8 +114,8 @@ const {
               />
               <AppChip v-if="!addingNote" label="Nueva nota" icon="icon-[solar--add-circle-linear]" @click="startNewNote" />
             </div>
-            <div v-if="addingNote" class="flex items-start gap-2">
-              <AppInput id="no-pay-new-note" v-model="newNote" class="min-w-0 flex-1" :maxlength="80" placeholder="Ej.: Se fue de viaje" :invalid="!!newNoteError" @keydown.enter.prevent="saveNewNote" />
+            <div v-if="addingNote" class="flex flex-wrap items-start gap-2">
+              <AppInput id="no-pay-new-note" v-model="newNote" class="min-w-0 basis-full sm:basis-0 sm:flex-1" :maxlength="80" placeholder="Ej.: Se fue de viaje" :invalid="!!newNoteError" @keydown.enter.prevent="saveNewNote" />
               <AppButton type="button" label="Agregar" size="sm" :loading="creatingNote" :disabled="newNote.trim().length < 2" @click="saveNewNote" />
               <AppButton type="button" label="Cancelar" size="sm" variant="ghost" @click="cancelNewNote" />
             </div>

@@ -7,7 +7,7 @@ const { canSwitch, options, activeRouteId, activeOption } = useSwitchCollectionR
 </script>
 
 <template>
-  <AppSelect v-if="canSwitch" v-model="activeRouteId" :options="options" size="sm" aria-label="Ruta en la que trabajas" class="max-w-44 shrink-0">
+  <AppSelect v-if="canSwitch" v-model="activeRouteId" :options="options" size="sm" aria-label="Ruta en la que trabajas" class="max-w-28 shrink-0 sm:max-w-44">
     <template #value>
       <span v-if="activeOption" class="flex min-w-0 items-center gap-2">
         <span :class="['size-2.5 shrink-0 rounded-full', activeOption.dot]" aria-hidden="true" />

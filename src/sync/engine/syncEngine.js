@@ -1,7 +1,7 @@
 import { reactive } from 'vue'
 import { isNetworkError, isOnline, markReachable, markUnreachable, network, onReconnect } from '@/sync/network'
 import { onEnqueue } from '@/sync/outbox'
-import { setMeta } from '@/sync/db'
+import { getMeta, setMeta } from '@/sync/db'
 import { onAppReturn } from '@/lib/native'
 import { backoffDelay } from '@/sync/engine/backoff'
 import { withLeader } from '@/sync/engine/leader'
@@ -23,6 +23,8 @@ export const syncState = reactive({
   nextRetryAt: null,
   progress: null,
   bootstrapping: false,
+  // ¿El celular ya tiene su copia de la ruta? Antes de la primera descarga, "no encontrado" no significa nada.
+  ready: false,
 })
 
 /** Hooks extra del ciclo (p. ej. subir posiciones GPS) que se registran desde otros módulos. */
@@ -80,6 +82,7 @@ async function cycle({ pull }) {
       })
     }
     markReachable()
+    syncState.ready = true
     syncState.lastSyncAt = new Date().toISOString()
     await setMeta(db, 'last_sync_at', syncState.lastSyncAt)
     syncState.lastError = null
@@ -129,6 +132,8 @@ export async function startSync({ db, routeId }) {
   stopSync()
   session = { db, routeId }
   attempt = 0
+  syncState.ready = (await getMeta(db, 'bootstrapped', false)) && (await getMeta(db, 'route_id')) === routeId
+  syncState.lastSyncAt = await getMeta(db, 'last_sync_at')
   await loadHolidays(db)
   cleanups.push(onReconnect(() => { attempt = 0; sync() }))
   cleanups.push(onEnqueue(() => { if (isOnline.value) sync({ pull: false }) }))
