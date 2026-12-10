@@ -9,6 +9,12 @@ const COPY = {
   password: { eyebrow: 'Último paso', title: 'Escribe tu contraseña', subtitle: '' },
 }
 
+// No hay registro público: quien no tiene acceso le escribe al dueño de la plataforma.
+const ACCESS_REQUEST = {
+  phone: import.meta.env.VITE_SUPPORT_WHATSAPP || '3117952897',
+  message: 'Hola, quiero registrar mi negocio en Cobro Fácil.',
+}
+
 export const useLoginFlow = () => {
   const step = ref('email')
   const selectedTenantId = ref(null)
@@ -86,5 +92,6 @@ export const useLoginFlow = () => {
     chooseTenant,
     submit,
     back,
+    accessRequest: ACCESS_REQUEST,
   }
 }

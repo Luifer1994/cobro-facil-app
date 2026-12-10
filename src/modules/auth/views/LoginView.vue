@@ -1,5 +1,5 @@
 <script setup>
-import { AppButton, AppButtonNext } from '@/components/ui/buttons'
+import { AppButton, AppButtonNext, AppButtonWhatsApp } from '@/components/ui/buttons'
 import { AppListItem } from '@/components/ui/display'
 import { AppField } from '@/components/ui/forms'
 import { AppInputEmail, AppInputPassword } from '@/components/ui/inputs'
@@ -7,7 +7,7 @@ import { useLoginFlow } from '@/modules/auth/composables'
 
 const {
   step, copy, email, password, emailError, passwordError, tenantOptions, destination,
-  lookingUp, isPending, canGoBack, chooseTenant, submit, back,
+  lookingUp, isPending, canGoBack, chooseTenant, submit, back, accessRequest,
 } = useLoginFlow()
 </script>
 
@@ -47,6 +47,9 @@ const {
       <AppButton type="submit" label="Entrar" icon="icon-[solar--login-3-linear]" block :loading="isPending" />
     </form>
 
-    <p class="text-center text-caption text-muted-foreground">¿No tienes acceso? Pídeselo al administrador de tu negocio.</p>
+    <div class="flex flex-col items-center gap-3 border-t border-border pt-6 text-center">
+      <p class="text-body-sm text-muted-foreground">¿Tu negocio aún no usa Cobro Fácil? Pide el registro y te creamos el acceso. Si ya lo usa, pídeselo al administrador.</p>
+      <AppButtonWhatsApp :phone="accessRequest.phone" :message="accessRequest.message" label="Pedir registro por WhatsApp" block />
+    </div>
   </div>
 </template>

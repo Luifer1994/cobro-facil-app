@@ -47,7 +47,7 @@ const sizeClass = computed(() => (props.iconOnly ? ['!rounded-full !p-0', iconBu
 <template>
     <Button
         v-bind="{ ...$attrs, ...v.prime }"
-        :as="to ? RouterLink : undefined"
+        :as="to ? RouterLink : $attrs.as"
         :to="to"
         :label="iconOnly ? undefined : label"
         :aria-label="iconOnly ? label : $attrs['aria-label']"
