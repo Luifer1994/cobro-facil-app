@@ -3,15 +3,26 @@ import { useRoute } from 'vue-router'
 import { useGetTenantById } from '@/modules/tenants/composables/queries'
 import { useCreateTenant, useUpdateTenant } from '@/modules/tenants/composables/mutations'
 import { createTenantSchema, tenantSchema } from '@/modules/tenants/validations'
+import { DEFAULT_TENANT_DOCUMENT_TYPE, TENANT_DOCUMENT_TYPES } from '@/modules/tenants/constants'
 import { useZodForm } from '@/lib/validation'
-import { shortDate } from '@/lib/format'
+import { normalizeDocument, shortDate } from '@/lib/format'
 import { useBackNavigation } from '@/composables/navigation'
 import { useConfirmDialog } from '@/composables/feedback'
 
-const emptyTenant = () => ({ name: '', admin_name: '', email: '', password: '', is_active: true })
+const emptyTenant = () => ({
+  name: '',
+  document_type: DEFAULT_TENANT_DOCUMENT_TYPE,
+  document_number: '',
+  phone: '',
+  admin_name: '',
+  email: '',
+  password: '',
+  is_active: true,
+})
 
 /**
- * Registrar negocio (nombre + su primer administrador) o editarlo (nombre y activo).
+ * Registrar negocio (datos, documento, celular y su primer administrador) o editarlo.
+ * El correo es uno solo: el del negocio y el acceso de su administrador; al editar no cambia.
  * Suspender pide confirmación: deja sin acceso a todo su equipo.
  */
 export const useTenantForm = () => {
@@ -27,8 +38,18 @@ export const useTenantForm = () => {
 
   watch(tenant, (value) => {
     if (!value) return
-    form.reset({ ...emptyTenant(), name: value.name, is_active: value.is_active })
+    form.reset({
+      ...emptyTenant(),
+      name: value.name,
+      document_type: value.document_type ?? DEFAULT_TENANT_DOCUMENT_TYPE,
+      document_number: value.document_number ?? '',
+      phone: value.phone ?? '',
+      is_active: value.is_active,
+    })
   }, { immediate: true })
+  watch(() => form.values.value.document_type, (type, previous) => {
+    if (previous && type !== previous) form.values.value.document_number = normalizeDocument(form.values.value.document_number, type)
+  })
   watch([createErrors, updateErrors], ([fromCreate, fromUpdate]) => { form.apiErrors.value = { ...fromCreate, ...fromUpdate } }, { deep: true })
 
   const field = (key) => computed({
@@ -52,7 +73,8 @@ export const useTenantForm = () => {
   const save = () => form.submit(async (values) => {
     if (!editing.value) return create(values)
     if (tenant.value?.is_active && !values.is_active && !(await confirmSuspend(values.name))) return
-    update({ id: id.value, name: values.name, is_active: values.is_active })
+    const { name, document_type, document_number, phone, is_active } = values
+    update({ id: id.value, name, document_type, document_number, phone, is_active })
   })
 
   return {
@@ -65,6 +87,11 @@ export const useTenantForm = () => {
     details,
     submitLabel: computed(() => (editing.value ? 'Guardar cambios' : 'Registrar negocio')),
     name: field('name'),
+    documentType: field('document_type'),
+    documentNumber: field('document_number'),
+    phone: field('phone'),
+    documentTypes: TENANT_DOCUMENT_TYPES,
+    accessEmail: computed(() => tenant.value?.email ?? ''),
     adminName: field('admin_name'),
     email: field('email'),
     password: field('password'),

@@ -1,13 +1,13 @@
 import { computed } from 'vue'
 import { useListFilters, useListState } from '@/composables/data'
-import { shortDate } from '@/lib/format'
+import { documentLabel, phone, shortDate } from '@/lib/format'
 import { useGetAllTenants } from '@/modules/tenants/composables/queries'
 import { TENANT_COLUMNS, TENANT_STATUS, TENANT_STATUS_OPTIONS } from '@/modules/tenants/constants'
 import { validatePermissions } from '@/plugins/permissions'
 
 const usersLabel = (count = 0) => (count === 1 ? '1 usuario' : `${count} usuarios`)
 
-/** Negocios de la plataforma listos para AppPageHeader + AppDataView: búsqueda y estado. */
+/** Negocios de la plataforma listos para AppPageHeader + AppDataView. Busca por nombre, documento o correo; filtra por estado. */
 export const useTenantList = () => {
   const { filters, search, filtered, clearFilters } = useListFilters({ active: null })
   const { page, isLoading, isFetching } = useGetAllTenants(filters)
@@ -19,6 +19,8 @@ export const useTenantList = () => {
     return {
       ...tenant,
       usersLabel: usersLabel(tenant.users_count),
+      documentLabel: documentLabel(tenant.document_type, tenant.document_number) || 'Sin documento',
+      phoneLabel: tenant.phone ? `+57 ${phone(tenant.phone)}` : 'Sin celular',
       createdLabel,
       cardDetail: `${usersLabel(tenant.users_count)} · desde el ${createdLabel}`,
       status: tenant.is_active ? TENANT_STATUS.active : TENANT_STATUS.suspended,

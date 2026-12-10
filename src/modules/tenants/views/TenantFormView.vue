@@ -3,12 +3,13 @@ import { AppButtonCancel, AppButtonGroup, AppButtonSave } from '@/components/ui/
 import { AppCard, AppPageHeader } from '@/components/ui/display'
 import { AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
-import { AppInput, AppInputEmail, AppInputPassword, AppSwitch } from '@/components/ui/inputs'
+import { AppInput, AppInputDocument, AppInputEmail, AppInputPassword, AppInputTel, AppSelect, AppSwitch } from '@/components/ui/inputs'
 import { useTenantForm } from '@/modules/tenants/composables'
 
 const {
   loading, title, description, details, submitLabel, editing,
-  name, adminName, email, password, isActive, error, saving, save, cancel,
+  name, documentType, documentNumber, documentTypes, phone, accessEmail,
+  adminName, email, password, isActive, error, saving, save, cancel,
 } = useTenantForm()
 </script>
 
@@ -24,6 +25,20 @@ const {
           <AppField label="Nombre del negocio" name="tenant-name" required :error="error('name')">
             <AppInput id="tenant-name" v-model="name" icon="icon-[solar--shop-2-linear]" placeholder="Inversiones La Esperanza" />
           </AppField>
+          <div class="grid gap-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
+            <AppField label="Tipo de documento" name="tenant-document-type" required :error="error('document_type')">
+              <AppSelect id="tenant-document-type" v-model="documentType" :options="documentTypes" />
+            </AppField>
+            <AppField label="Número de documento" name="tenant-document" required :error="error('document_number')">
+              <AppInputDocument id="tenant-document" v-model="documentNumber" :document-type="documentType" />
+            </AppField>
+          </div>
+          <AppField label="Celular" name="tenant-phone" required hint="Para llamarlo o escribirle por WhatsApp." :error="error('phone')">
+            <AppInputTel id="tenant-phone" v-model="phone" />
+          </AppField>
+          <AppField v-if="editing" label="Correo" name="tenant-access-email" hint="Es el acceso de su administrador; no se cambia aquí.">
+            <AppInputEmail id="tenant-access-email" :model-value="accessEmail" disabled />
+          </AppField>
           <AppSwitch v-if="editing" v-model="isActive" name="tenant-active" label="Activo: su equipo puede iniciar sesión" />
         </div>
       </AppCard>
@@ -33,7 +48,7 @@ const {
           <AppField label="Nombre completo" name="tenant-admin-name" required :error="error('admin_name')">
             <AppInput id="tenant-admin-name" v-model="adminName" icon="icon-[solar--user-linear]" autocomplete="off" placeholder="María Fernanda Ospino" />
           </AppField>
-          <AppField label="Correo" name="tenant-email" required :error="error('email')">
+          <AppField label="Correo" name="tenant-email" required hint="Es el correo del negocio y con el que entra el administrador." :error="error('email')">
             <AppInputEmail id="tenant-email" v-model="email" autocomplete="off" placeholder="maria@correo.com" />
           </AppField>
           <AppField label="Contraseña" name="tenant-password" required hint="Mínimo 8 caracteres. Compártela con el dueño." :error="error('password')">

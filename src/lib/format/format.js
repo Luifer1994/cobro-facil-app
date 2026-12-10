@@ -78,6 +78,37 @@ export const whatsappHref = (phone, message = '') =>
 /** Solo dígitos. "300 456-7890" → "3004567890" */
 export const digits = (value) => String(value ?? '').replace(/\D/g, '');
 
+const thousands = (value) => value.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+/**
+ * Documento como se guarda: CC solo dígitos ("1083456789"); NIT dígitos y su dígito de
+ * verificación tras el guion ("900123456-7"); CE, PA o PPT en mayúsculas sin espacios.
+ */
+export const normalizeDocument = (value, type = 'CC') => {
+    const raw = String(value ?? '');
+    if (type === 'CC') return digits(raw).slice(0, 10);
+    if (type === 'NIT') {
+        const [base = '', ...rest] = raw.replace(/[^\d-]/g, '').split('-');
+        const dv = rest.join('').slice(0, 1);
+        return rest.length ? `${base.slice(0, 10)}-${dv}` : base.slice(0, 10);
+    }
+    return raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15);
+};
+
+/** Documento legible: CC "1.083.456.789", NIT "900.123.456-7", el resto tal cual. */
+export const documentNumber = (value, type = 'CC') => {
+    const clean = normalizeDocument(value, type);
+    if (type === 'CC') return thousands(clean);
+    if (type === 'NIT') {
+        const [base, dv] = clean.split('-');
+        return dv === undefined ? thousands(base) : `${thousands(base)}-${dv}`;
+    }
+    return clean;
+};
+
+/** "NIT 900.123.456-7" (tipo + número), o '' si no hay documento. */
+export const documentLabel = (type, value) => (value ? `${type} ${documentNumber(value, type)}` : '');
+
 const integer = new Intl.NumberFormat('es-CO', { maximumFractionDigits: 0 });
 /** 1250000 → "1.250.000" (sin decimales, como se usa en Colombia) */
 export const number = (n) => integer.format(n ?? 0);

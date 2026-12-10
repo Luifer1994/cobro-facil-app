@@ -2,7 +2,8 @@ import { statusFilterOptions } from '@/lib/query'
 
 export const TENANT_COLUMNS = [
   { field: 'name', header: 'Negocio' },
-  { field: 'usersLabel', header: 'Usuarios' },
+  { field: 'contact', header: 'Contacto' },
+  { field: 'usersLabel', header: 'Usuarios', hideMd: true },
   { field: 'createdLabel', header: 'Registrado', hideMd: true },
   { field: 'status', header: 'Estado' },
   { field: 'actions', header: '', align: 'right' },

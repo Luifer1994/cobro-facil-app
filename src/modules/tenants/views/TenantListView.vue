@@ -3,7 +3,7 @@ import { AppButtonIconEdit } from '@/components/ui/buttons'
 import { AppBadge, AppPageHeader } from '@/components/ui/display'
 import { AppDataView } from '@/components/ui/data'
 import { AppInputSearch, AppSelect } from '@/components/ui/inputs'
-import { TenantIdentity } from '@/modules/tenants/components'
+import { TenantContact, TenantIdentity } from '@/modules/tenants/components'
 import { useTenantList } from '@/modules/tenants/composables'
 
 const {
@@ -33,14 +33,17 @@ const {
     @clear-filters="clearFilters"
   >
     <template #toolbar>
-      <AppInputSearch v-model="search" placeholder="Buscar por nombre del negocio" />
+      <AppInputSearch v-model="search" placeholder="Buscar por nombre, NIT o correo" />
     </template>
     <template #filters>
       <AppSelect v-model="filters.active" :options="statusOptions" size="sm" placeholder="Todos los estados" aria-label="Filtrar por estado" class="shrink-0" />
     </template>
 
     <template #cell-name="{ data }">
-      <TenantIdentity :name="data.name" :detail="data.slug" />
+      <TenantIdentity :name="data.name" :detail="data.documentLabel" />
+    </template>
+    <template #cell-contact="{ data }">
+      <TenantContact :phone="data.phoneLabel" :email="data.email" />
     </template>
     <template #cell-status="{ data }">
       <AppBadge :label="data.status.label" :tone="data.status.tone" dot />
@@ -51,17 +54,18 @@ const {
 
     <template #card="{ item }">
       <div class="flex items-center gap-3">
-        <TenantIdentity :name="item.name" :detail="item.cardDetail" size="md" class="flex-1" />
+        <TenantIdentity :name="item.name" :detail="item.documentLabel" size="md" class="flex-1" />
         <AppButtonIconEdit v-if="canUpdate" :to="item.editTo" size="sm" />
       </div>
-      <div class="mt-3 flex items-center justify-between gap-3">
-        <span class="truncate text-caption text-muted-foreground">{{ item.slug }}</span>
+      <TenantContact :phone="item.phoneLabel" :email="item.email" class="mt-3" />
+      <div class="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
+        <span class="truncate text-caption text-muted-foreground">{{ item.cardDetail }}</span>
         <AppBadge :label="item.status.label" :tone="item.status.tone" dot />
       </div>
     </template>
 
     <template #list="{ item }">
-      <TenantIdentity :name="item.name" :detail="item.usersLabel" />
+      <TenantIdentity :name="item.name" :detail="item.documentLabel" />
       <span class="flex shrink-0 items-center gap-2">
         <AppBadge :label="item.status.label" :tone="item.status.tone" dot />
         <AppButtonIconEdit v-if="canUpdate" :to="item.editTo" size="sm" />
