@@ -26,7 +26,7 @@ function festivos(y) {
   const rel = (off, n, moveMonday) => { const d = addDays(E, off); M.set(key(moveMonday ? nextMonday(d) : d), n); };
   fix(1, 1, 'Año Nuevo'); mon(1, 6, 'Reyes Magos'); mon(3, 19, 'San José'); rel(-3, 'Jueves Santo'); rel(-2, 'Viernes Santo');
   fix(5, 1, 'Día del Trabajo'); rel(39, 'Ascensión', true); rel(60, 'Corpus Christi', true); rel(68, 'Sagrado Corazón', true);
-  mon(6, 29, 'San Pedro y San Pablo'); fix(7, 20, 'Independencia'); fix(8, 7, 'Batalla de Boyacá'); mon(8, 15, 'Asunción de la Virgen');
+  mon(6, 29, 'San Pedro y San Pablo'); if (y >= 2026) mon(7, 9, 'Virgen de Chiquinquirá'); /* Ley 2578 de 2026 */ fix(7, 20, 'Independencia'); fix(8, 7, 'Batalla de Boyacá'); mon(8, 15, 'Asunción de la Virgen');
   mon(10, 12, 'Día de la Raza'); mon(11, 1, 'Todos los Santos'); mon(11, 11, 'Independencia de Cartagena'); fix(12, 8, 'Inmaculada Concepción'); fix(12, 25, 'Navidad');
   return (cache[y] = M);
 }
