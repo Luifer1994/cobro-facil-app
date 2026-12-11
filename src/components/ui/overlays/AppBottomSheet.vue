@@ -5,7 +5,7 @@ defineProps({ deep: Boolean });
 </script>
 
 <template>
-    <section :class="['min-h-full rounded-t-2xl px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2.5 lg:rounded-2xl lg:pb-5 lg:pt-5', deep ? 'bg-background' : 'bg-card']">
+    <section :class="['min-h-full rounded-t-2xl px-4 pb-[calc(1.25rem+var(--safe-bottom))] pt-2.5 lg:rounded-2xl lg:pb-5 lg:pt-5', deep ? 'bg-background' : 'bg-card']">
         <div class="mx-auto mb-4 h-1.5 w-11 rounded-full bg-muted lg:hidden" aria-hidden="true" />
         <slot />
     </section>

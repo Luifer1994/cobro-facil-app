@@ -12,7 +12,7 @@ const moreOpen = defineModel('moreOpen', { type: Boolean, default: false })
 </script>
 
 <template>
-  <nav class="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-30 mx-auto flex h-[70px] max-w-md items-center justify-around rounded-[26px] bg-card px-1.5 shadow-dock lg:hidden" aria-label="Navegación principal">
+  <nav class="fixed inset-x-3 bottom-[calc(0.75rem+var(--safe-bottom))] z-30 mx-auto flex h-[70px] max-w-md items-center justify-around rounded-[26px] bg-card px-1.5 shadow-dock lg:hidden" aria-label="Navegación principal">
     <template v-for="item in items" :key="item.to">
       <RouterLink
         v-if="item.kind === 'fab'"

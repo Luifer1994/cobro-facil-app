@@ -30,7 +30,7 @@ const width = computed(() => (isMobile.value ? '100vw' : props.size === 'lg' ? '
         :position="isMobile ? 'bottom' : 'center'"
         :style="{ width, maxWidth: '100vw' }"
         :pt="{
-            root: { class: [isMobile && '!m-0 !rounded-b-none !pb-[env(safe-area-inset-bottom)]', tone === 'danger' && '!border-t-[6px] !border-t-destructive'] },
+            root: { class: [isMobile && '!m-0 !rounded-b-none !pb-[var(--safe-bottom)]', tone === 'danger' && '!border-t-[6px] !border-t-destructive'] },
             mask: { class: '!bg-overlay' },
         }"
     >

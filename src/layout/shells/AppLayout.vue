@@ -19,7 +19,7 @@ const { groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title,
           <CollectionRouteSwitcher />
         </template>
       </AppTopbar>
-      <main class="flex w-full flex-1 flex-col gap-4 px-3 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-1 sm:px-4 md:gap-5 md:px-6 lg:pb-8">
+      <main class="flex w-full flex-1 flex-col gap-4 px-3 pb-[calc(7rem+var(--safe-bottom))] pt-1 sm:px-4 md:gap-5 md:px-6 lg:pb-8">
         <AppOfflineBanner v-bind="offlineBanner" />
         <AppOnlineOnly v-if="graceExpired" title="Conéctate para seguir" :description="graceText" />
         <AppOnlineOnly v-else-if="needsConnection">

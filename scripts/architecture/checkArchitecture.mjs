@@ -154,6 +154,13 @@ export function checkArchitecture(srcDir) {
       }
     }
 
+    // La zona segura la mide lib/native (en Android env() vale 0 con la barra de estado encima): se usa var(--safe-*).
+    if (name.endsWith('.vue')) {
+      const raw = /env\(safe-area-inset-(top|bottom|left|right)/g
+      let found
+      while ((found = raw.exec(source))) add(file, lineOf(source, found.index), `"${found[0]})": usa var(--safe-${found[1]}) (la mide lib/native; en Android env() da 0)`)
+    }
+
     const command = rel.match(/^modules\/[^/]+\/commands\/(.+)\.js$/)
     if (command && name !== 'index.js') {
       const exported = [...source.matchAll(EXPORTED_NAME)].map((match) => match[1]).filter((exportName) => /^[a-z]/.test(exportName))

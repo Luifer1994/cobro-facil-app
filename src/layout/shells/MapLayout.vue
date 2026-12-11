@@ -19,7 +19,7 @@ defineProps({ tall: Boolean, deep: Boolean });
             <slot name="map" />
         </div>
 
-        <div class="pointer-events-none absolute inset-x-4 top-[calc(1rem+env(safe-area-inset-top))] z-10 flex items-start justify-between gap-3 lg:left-[456px] lg:right-6 lg:top-6">
+        <div class="pointer-events-none absolute inset-x-4 top-[calc(1rem+var(--safe-top))] z-10 flex items-start justify-between gap-3 lg:left-[456px] lg:right-6 lg:top-6">
             <div class="pointer-events-auto contents"><slot name="top" /></div>
         </div>
 

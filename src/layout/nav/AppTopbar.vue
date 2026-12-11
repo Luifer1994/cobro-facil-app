@@ -13,7 +13,7 @@ defineProps({
 </script>
 
 <template>
-  <header class="sticky top-0 z-20 flex h-14 items-center gap-2 bg-background/85 px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md sm:px-4 md:px-6 lg:h-16">
+  <header class="sticky top-0 z-20 flex h-14 items-center gap-2 bg-background/85 px-3 pt-[var(--safe-top)] backdrop-blur-md sm:px-4 md:px-6 lg:h-16">
     <AppButtonIconBack v-if="backTo" :to="backTo" />
     <RouterLink v-else :to="{ name: home }" class="lg:hidden" aria-label="Cobro Fácil, inicio"><AppLogo size="sm" /></RouterLink>
     <p :class="['min-w-0 flex-1 truncate text-heading-sm', backTo ? 'block' : 'hidden lg:block']">{{ title }}</p>
