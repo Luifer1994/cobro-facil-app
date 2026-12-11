@@ -9,7 +9,7 @@ import { distance, money } from '@/lib/format'
 import { orderByProximity, straightDistance } from '@/lib/geo'
 import { etaSeconds, streetRoute } from '@/lib/map'
 import { isOnline } from '@/sync/network'
-import { ARRIVAL_MAX_ACCURACY, ARRIVAL_METERS, REROUTE_METERS, ROUTE_PREVIEW_STOPS, STATE_NOTE } from '@/modules/payments/constants'
+import { ARRIVAL_MAX_ACCURACY, ARRIVAL_METERS, REROUTE_METERS, STATE_NOTE } from '@/modules/payments/constants'
 
 const minutes = (seconds) => `${Math.max(1, Math.round(seconds / 60))} min`
 
@@ -88,10 +88,10 @@ export const usePaymentMap = () => {
     })),
   ])
 
-  // La línea: de donde estoy a la parada elegida (por las calles si hay) y de ahí las siguientes en orden.
+  // La línea: de donde estoy a la parada elegida (por las calles si hay) y de ahí toda la ruta en orden.
   const line = computed(() => {
     if (!next.value) return []
-    const rest = ordered.value.slice(currentIndex.value + 1, currentIndex.value + 1 + ROUTE_PREVIEW_STOPS).map((item) => ({ lat: item.client.latitude, lng: item.client.longitude }))
+    const rest = ordered.value.slice(currentIndex.value + 1).map((item) => ({ lat: item.client.latitude, lng: item.client.longitude }))
     const toNext = leg.value?.path ?? [nextPoint.value]
     return [...(here.value ? [here.value] : []), ...toNext, ...rest]
   })

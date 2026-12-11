@@ -9,6 +9,7 @@ import { distance as distanceLabel, documentNumber, initials, money } from '@/li
 import { dateKey } from '@/lib/loan'
 import { distanceMeters } from '@/lib/utils'
 import { uuidv7 } from '@/sync/outbox'
+import { usePaymentSplitForm } from '@/modules/payments/composables/forms/usePaymentSplitForm'
 
 const HOUSE_MAX_ACCURACY = 100
 
@@ -27,20 +28,19 @@ export const usePaymentForm = () => {
   // La pantalla lee la base del celular: al guardar la casa, el contexto y el mapa se actualizan solos.
   const { saveLocation, isPending: savingHouse } = useSaveClientLocation()
   const paymentId = uuidv7()
+  const groupId = uuidv7()
   const today = dateKey(new Date())
 
   const amount = ref(0)
-  const methodId = ref('')
   const evidence = ref(null)
   const note = ref('')
 
   const loan = computed(() => context.value?.loan ?? null)
+  const split = usePaymentSplitForm(context, amount)
 
   watch(context, (value) => {
-    if (!value || methodId.value) return
-    const { loan: current, payment_methods: methods } = value
-    amount.value = Math.min(current.to_collect_today || current.installment_amount, current.balance)
-    methodId.value = (methods.find((method) => method.is_system) ?? methods[0])?.id ?? ''
+    if (!value || amount.value) return
+    amount.value = Math.min(value.loan.to_collect_today || value.loan.installment_amount, value.loan.balance)
   }, { immediate: true })
 
   const distanceToHouse = computed(() => {
@@ -52,16 +52,18 @@ export const usePaymentForm = () => {
   const blocker = computed(() => {
     if (!loan.value) return ''
     if (amount.value > loan.value.balance) return `Debe ${money(loan.value.balance)}: no puede pagar más que el saldo.`
+    if (split.splitError.value) return split.splitError.value
+    if (split.proofNeeded.value && !evidence.value) return 'Ese medio pide la captura del pago: toma la foto.'
     return ''
   })
 
   const save = () => {
-    if (!amount.value || blocker.value || !methodId.value) return
+    if (!amount.value || blocker.value || !split.methodId.value) return
     create({
       id: paymentId,
+      groupId,
       loanId: loanId.value,
-      amount: amount.value,
-      methodId: methodId.value,
+      parts: split.payloadParts(),
       evidence: evidence.value,
       note: note.value.trim() || null,
       position: position.value && !denied.value ? position.value : null,
@@ -105,14 +107,16 @@ export const usePaymentForm = () => {
     installments: computed(() => (loan.value?.installments ?? []).map((row) => ({ n: row.number, fecha: row.due_date, valor: row.amount, pagado: row.paid }))),
     today,
     overpaymentMode: computed(() => context.value?.settings.overpayment_mode ?? 'next'),
-    methodId,
-    methods: computed(() => (context.value?.payment_methods ?? []).map((method) => ({
-      id: method.id,
-      label: method.name,
-      short: method.is_system ? '$' : initials(method.name).slice(0, 2),
-      bg: method.is_system ? 'var(--primary-soft)' : 'var(--muted)',
-      fg: method.is_system ? 'var(--primary-soft-foreground)' : 'var(--foreground)',
-    }))),
+    methodId: split.methodId,
+    methods: split.methods,
+    parts: split.parts,
+    splitting: split.splitting,
+    canAddPart: split.canAddPart,
+    addPart: split.addPart,
+    removePart: split.removePart,
+    partOptions: split.partOptions,
+    mainLabel: split.mainLabel,
+    methodInfos: split.infos,
     evidence,
     note,
     locationNote: computed(() => {
@@ -136,7 +140,7 @@ export const usePaymentForm = () => {
     farFromHouse: computed(() => (distanceToHouse.value ?? 0) > 300),
     blocker,
     error: (key) => apiError(key),
-    canSave: computed(() => amount.value > 0 && !blocker.value && !!methodId.value),
+    canSave: computed(() => amount.value > 0 && !blocker.value && !!split.methodId.value),
     submitLabel: computed(() => `Registrar ${money(amount.value)}`),
     saving: isPending,
     save,

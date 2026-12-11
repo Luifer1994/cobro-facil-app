@@ -45,29 +45,52 @@ const dotClass = (on, visited, small) => [
     on ? 'z-10 size-11 text-sm ring-4 ring-foreground/25' : small ? '' : visited ? 'size-6 text-[11px] opacity-90' : 'z-[1] size-8 text-xs',
 ].join(' ');
 
-/** Cobrador: avatar grande del color de su ruta, borde blanco, halo si está en vivo y su nombre debajo. */
+/**
+ * Cobrador: pin en forma de gota del color de su ruta con sus iniciales (la punta queda en su posición), encima su nombre
+ * con un punto verde si está en vivo (gris sin señal) y debajo un pulso en el suelo. `s.subtitle`: "hace 2 min".
+ */
 const personMarker = (s) => {
+    const fill = s.color ? token(s.color) : color(s.estado);
     const wrap = document.createElement('button');
     wrap.type = 'button';
-    wrap.className = 'flex flex-col items-center gap-1';
-    wrap.style.zIndex = '5';
-    const avatar = document.createElement('span');
-    avatar.className = ['relative grid size-12 place-items-center rounded-full border-4 border-white text-sm font-extrabold text-white shadow-pop', s.id === props.selected ? 'ring-4 ring-foreground/30' : ''].join(' ');
-    avatar.style.background = s.color ? token(s.color) : color(s.estado);
+    wrap.className = 'flex flex-col items-center';
+    wrap.style.zIndex = s.id === props.selected ? '7' : '5';
+
+    const tag = document.createElement('span');
+    tag.className = 'mb-1 flex max-w-40 items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-[11px] font-bold leading-none text-foreground shadow-pop';
+    const dot = document.createElement('i');
+    dot.className = `size-2 shrink-0 rounded-full ${s.live ? 'bg-success' : 'bg-muted-foreground'}`;
+    const name = document.createElement('span');
+    name.className = 'truncate';
+    name.textContent = s.name ?? s.title ?? '';
+    tag.append(dot, name);
+    if (s.subtitle) {
+        const when = document.createElement('span');
+        when.className = 'shrink-0 font-semibold text-muted-foreground';
+        when.textContent = s.subtitle;
+        tag.append(when);
+    }
+
+    // Gota: un cuadrado con tres esquinas redondas girado 45°; las iniciales vuelven a quedar derechas.
+    const pin = document.createElement('span');
+    pin.className = ['grid size-11 -rotate-45 place-items-center rounded-[50%_50%_50%_0] border-[3px] border-white shadow-pop', s.id === props.selected ? 'ring-4 ring-foreground/30' : ''].join(' ');
+    pin.style.background = fill;
+    const initials = document.createElement('span');
+    initials.className = 'rotate-45 text-sm font-extrabold text-white';
+    initials.textContent = s.label ?? '';
+    pin.append(initials);
+
+    const ground = document.createElement('span');
+    ground.className = 'relative mt-0.5 size-2.5 rounded-full border-2 border-white';
+    ground.style.background = fill;
     if (s.live) {
         const halo = document.createElement('span');
-        halo.className = 'pointer-events-none absolute -inset-3 animate-ping rounded-full opacity-40';
-        halo.style.background = avatar.style.background;
-        avatar.appendChild(halo);
+        halo.className = 'pointer-events-none absolute -inset-3 animate-ping rounded-full opacity-50';
+        halo.style.background = fill;
+        ground.append(halo);
     }
-    const initials = document.createElement('span');
-    initials.className = 'relative';
-    initials.textContent = s.label ?? '';
-    avatar.appendChild(initials);
-    const name = document.createElement('span');
-    name.className = 'max-w-32 truncate rounded-full bg-card px-2 py-0.5 text-[11px] font-bold text-foreground shadow-pop';
-    name.textContent = s.name ?? s.title ?? '';
-    wrap.append(avatar, name);
+
+    wrap.append(tag, pin, ground);
     return wrap;
 };
 
@@ -82,8 +105,8 @@ const draw = () => {
                 event.stopPropagation();
                 emit('stop-click', s);
             };
-            // Ancla abajo del avatar (no del nombre) para que quede encima de su posición.
-            return new maplibre.Marker({ element, anchor: 'top', offset: [0, -24] }).setLngLat([s.lng, s.lat]).addTo(map);
+            // Ancla abajo: el punto del suelo queda exactamente en su posición.
+            return new maplibre.Marker({ element, anchor: 'bottom', offset: [0, 5] }).setLngLat([s.lng, s.lat]).addTo(map);
         }
         const dot = document.createElement('button');
         dot.type = 'button';

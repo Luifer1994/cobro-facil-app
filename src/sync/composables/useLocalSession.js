@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { useAuthStore } from '@/modules/auth/store'
 import { localDb, requireDb } from '@/sync/db'
+import { validatePermissions } from '@/plugins/permissions'
 
 /**
  * Lo que un comando necesita saber de la sesión (ruta activa, quién lo hace y el negocio para el recibo) y la base
@@ -8,7 +9,8 @@ import { localDb, requireDb } from '@/sync/db'
  */
 export const useLocalSession = () => {
   const auth = useAuthStore()
-  const session = () => ({ routeId: auth.activeRouteId, userId: auth.user?.id ?? null, userName: auth.user?.name ?? '' })
+  // canSettle: quien liquida (la oficina) puede mover plata sin caja abierta.
+  const session = () => ({ routeId: auth.activeRouteId, userId: auth.user?.id ?? null, userName: auth.user?.name ?? '', canSettle: validatePermissions('cash-settle') })
   return {
     ready: computed(() => !!localDb.value && !!auth.activeRouteId),
     session,

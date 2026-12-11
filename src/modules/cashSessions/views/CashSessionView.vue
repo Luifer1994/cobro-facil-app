@@ -7,6 +7,7 @@ import { AppInputMoney, AppTextarea } from '@/components/ui/inputs'
 import { AppModal } from '@/components/ui/overlays'
 import { CashOpenModal } from '@/modules/cashSessions/components'
 import { useCashSessionDetail } from '@/modules/cashSessions/composables'
+import { PaymentMethodIdentity } from '@/modules/paymentMethods/components'
 
 const {
   loading, notFound, session, isOpen, title, eyebrow, rows, expectedLabel, negative, others, othersTotal, topUps, result,
@@ -46,7 +47,10 @@ const {
         <AppCard title="Otros medios" subtitle="No pasan por su mano: confírmalos con tu app del banco.">
           <p v-if="!others.length" class="text-body-sm text-muted-foreground">Todo lo cobró en efectivo.</p>
           <ul v-else class="flex flex-col divide-y divide-border">
-            <li v-for="method in others" :key="method.id" class="flex items-center justify-between gap-2 py-2 text-body-sm"><span>{{ method.label }}</span><b class="tabular-nums">{{ method.value }}</b></li>
+            <li v-for="method in others" :key="method.id" class="flex items-center justify-between gap-3 py-2.5 text-body-sm">
+              <PaymentMethodIdentity :name="method.name" :logo-url="method.logo_url" :detail="method.detail" />
+              <b class="shrink-0 tabular-nums">{{ method.value }}</b>
+            </li>
           </ul>
           <p v-if="others.length" class="mt-2 flex justify-between text-body-sm"><span class="text-muted-foreground">Total</span><b class="tabular-nums">{{ othersTotal }}</b></p>
         </AppCard>

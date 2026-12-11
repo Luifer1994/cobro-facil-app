@@ -6,6 +6,7 @@ import { AppBadge, AppCard, AppListItem, AppPageHeader, AppSection, AppStatCard 
 import { AppAlert, AppLoading } from '@/components/ui/feedback'
 import { ClientIdentity } from '@/modules/clients/components'
 import { useDashboard } from '@/modules/dashboard/composables'
+import { CashClosedAlert } from '@/modules/cashSessions/components'
 
 const { greeting, today, subtitle, roleLabel, platformStats, shortcuts, collector, syncCard, business } = useDashboard()
 </script>
@@ -18,6 +19,7 @@ const { greeting, today, subtitle, roleLabel, platformStats, shortcuts, collecto
   <!-- El día del cobrador (sale del celular: funciona sin señal) -->
   <div v-if="collector" class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,360px)]">
     <div class="flex min-w-0 flex-col gap-4">
+      <CashClosedAlert />
       <AppHeroCard label="Cobrado hoy" :value="collector.hero.value" :goal="collector.hero.goal" :note="collector.hero.note" :split="collector.hero.split">
         <div class="flex gap-2">
           <AppButton label="Ver mi ruta" icon="icon-[solar--map-linear]" variant="accent" :to="collector.mapTo" class="min-w-0 flex-1" />

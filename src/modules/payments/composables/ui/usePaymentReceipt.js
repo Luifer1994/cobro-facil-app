@@ -31,9 +31,10 @@ export const usePaymentReceipt = () => {
       date: stamp(value.recorded_at),
       client: value.client?.name ?? '',
       loanId: value.loan?.code,
-      lines: (value.allocations ?? []).map((part) => ({ label: `Cuota ${part.number}${part.late ? ' (atrasada)' : ''}`, value: part.amount })),
-      total: value.amount,
-      method: value.method?.name ?? '',
+      lines: (value.group_allocations ?? value.allocations ?? []).map((part) => ({ label: `Cuota ${part.number}${part.late ? ' (atrasada)' : ''}`, value: part.amount })),
+      total: value.group_total ?? value.amount,
+      // Con varios medios: "Efectivo $ 30.000 · Nequi $ 20.000".
+      method: value.group ? value.group.map((part) => `${part.method} ${money(part.amount)}`).join(' · ') : value.method?.name ?? '',
       saldo: value.balance,
       paid: value.paid_installments,
       count: value.loan?.installments_count,
@@ -58,14 +59,14 @@ export const usePaymentReceipt = () => {
     }),
     voidedNote: computed(() => (payment.value?.status === 'voided' ? `Anulado por ${payment.value.voided_by ?? '—'}: "${payment.value.void_reason}"` : '')),
     title: computed(() => (payment.value?.status === 'voided' ? 'Pago anulado' : 'Pago registrado')),
-    subtitle: computed(() => (payment.value ? `${money(payment.value.amount)} · ${payment.value.method?.name ?? ''}${payment.value.next_due_date ? ` · próxima cuota ${nextLabel(payment.value.next_due_date)}` : ''}` : '')),
+    subtitle: computed(() => (payment.value ? `${money(payment.value.group_total ?? payment.value.amount)} · ${payment.value.group ? `${payment.value.group.length} medios` : payment.value.method?.name ?? ''}${payment.value.next_due_date ? ` · próxima cuota ${nextLabel(payment.value.next_due_date)}` : ''}` : '')),
     whatsapp: computed(() => {
       const value = payment.value
       if (!value?.client?.phone) return null
       const lines = [
         `*${value.business?.name ?? 'Recibo de pago'}*`,
         `Recibo ${value.receipt} · ${stamp(value.recorded_at)}`,
-        `Pagó ${money(value.amount)} (${value.method?.name ?? ''}) al crédito ${value.loan?.code}.`,
+        `Pagó ${money(value.group_total ?? value.amount)} (${value.group ? value.group.map((part) => `${part.method} ${money(part.amount)}`).join(' + ') : value.method?.name ?? ''}) al crédito ${value.loan?.code}.`,
         `Saldo: ${money(value.balance)} · cuotas pagadas ${value.paid_installments} de ${value.loan?.installments_count}.`,
         value.next_due_date ? `Próxima cuota: ${nextLabel(value.next_due_date)}.` : '¡Crédito pagado!',
         '¡Gracias por su pago!',

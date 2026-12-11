@@ -55,9 +55,22 @@ const FILTER = {
 }
 
 /** Créditos de la ruta por páginas como GET loans/get-all (los nuevos sin número primero, luego por número). */
-export async function readLoanPage(db, { search = '', filter = 'active', page = 1, limit = 10, today, overdueAfter }) {
+/** Más filtros (como el API): rango de días sobre start_date o end_date (`date_by`), frecuencia y origen (new|renewal). */
+const matchesExtra = (loan, { date_by: dateBy, date_from: from, date_to: to, frequency, origin }) => {
+  const day = (dateBy === 'end' ? loan.end_date : loan.start_date)?.slice(0, 10)
+  if ((from || to) && !day) return false
+  if (from && day < from) return false
+  if (to && day > to) return false
+  if (frequency && loan.frequency !== frequency) return false
+  if (origin === 'new' && loan.renewed_from_id) return false
+  if (origin === 'renewal' && !loan.renewed_from_id) return false
+  return true
+}
+
+export async function readLoanPage(db, { search = '', filter = 'active', page = 1, limit = 10, today, overdueAfter, ...extra }) {
   const rows = (await readLoans(db, { today, overdueAfter }))
     .filter(FILTER[filter] ?? FILTER.all)
+    .filter((loan) => matchesExtra(loan, extra))
     .filter((loan) => matchesSearch(search, loan.code, loan.client?.name, loan.client?.document_number, loan.client?.phone))
     .sort((a, b) => (b.number ?? Infinity) - (a.number ?? Infinity))
   return localPage(rows, { page, limit })

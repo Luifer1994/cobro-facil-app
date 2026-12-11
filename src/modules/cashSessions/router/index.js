@@ -8,4 +8,12 @@ export default [
       { path: ':id', name: 'settlement-show', component: () => import('@/modules/cashSessions/views/CashSessionView.vue'), meta: { title: 'Liquidar', permission: 'cash-settle', back: { name: 'settlement' } } },
     ],
   },
+  {
+    path: '/my-box',
+    component: () => import('@/layout/shells/AppLayout.vue'),
+    meta: { requiresAuth: true, requiresTenant: true, offline: true, title: 'Mi caja' },
+    children: [
+      { path: '', name: 'cash-mine', component: () => import('@/modules/cashSessions/views/MyBoxView.vue'), meta: { title: 'Mi caja', permission: 'cash-own' } },
+    ],
+  },
 ]

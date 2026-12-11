@@ -1,4 +1,5 @@
 import { COMMAND, CommandError, enqueue } from '@/sync/outbox'
+import { assertCashOpen } from '@/modules/cashSessions/local'
 import { compressImage } from '@/sync/files'
 import { dateKey } from '@/lib/loan'
 import { money } from '@/lib/format'
@@ -9,6 +10,7 @@ import { readExpenseCategories, spentInCategory } from '@/modules/expenses/local
  * (con lo ya gastado en el celular). El servidor vuelve a validar al subir. Devuelve { message, data } como el API.
  */
 export async function createExpense(db, { id, categoryId, amount, note = null, evidence = null, position = null }, session) {
+  await assertCashOpen(db, session)
   const category = (await readExpenseCategories(db, { onlyActive: true })).find((row) => row.id === categoryId)
   if (!category) throw new CommandError('Elige en qué gastaste.', { expense_category_id: ['Elige en qué gastaste.'] })
   const value = Math.round(Number(amount) || 0)

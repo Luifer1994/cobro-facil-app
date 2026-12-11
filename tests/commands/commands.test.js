@@ -2,14 +2,15 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { createCobroDb } from '@/sync/db'
 import { applyChanges } from '@/sync/engine'
 import { COMMAND_STATUS, openCommands } from '@/sync/outbox'
-import { createPayment, createNoPay, createVisitNote } from '@/modules/payments/commands'
+import { collectPayment, createPayment, createNoPay, createVisitNote } from '@/modules/payments/commands'
 import { createExpense } from '@/modules/expenses/commands'
 import { saveLoan } from '@/modules/loans/commands'
 import { saveClient } from '@/modules/clients/commands'
 import { readLoan } from '@/modules/loans/local'
-import { readPaymentDay } from '@/modules/payments/local'
+import { readPayment, readPaymentDay } from '@/modules/payments/local'
 import { readExpenseSummary } from '@/modules/expenses/local'
 import { dateKey } from '@/lib/loan'
+import { readMyBox } from '@/modules/cashSessions/local'
 
 const today = dateKey(new Date())
 const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return dateKey(d) }
@@ -22,7 +23,11 @@ beforeEach(async () => {
   await db.open()
   await applyChanges(db, {
     settings: [{ id: 'S', overpayment_mode: 'next', overdue_after: 3, sync_version: 1 }],
-    payment_methods: [{ id: 'CASH', name: 'Efectivo', is_system: true, is_active: true, sort: 0, sync_version: 1 }],
+    payment_methods: [
+      { id: 'CASH', name: 'Efectivo', is_system: true, is_active: true, sort: 0, sync_version: 1 },
+      { id: 'NEQUI', name: 'Nequi', is_system: false, is_active: true, sort: 1, account_number: '3001234567', sync_version: 1 },
+    ],
+    cash_sessions: [{ id: 'BOX', user_id: 'U1', collection_route_id: 'R1', status: 'open', base_amount: 0, top_ups: 0, sync_version: 1 }],
     clients: [{ id: 'C1', name: 'Ana Pérez', document_number: '12345678', latitude: 9.79, longitude: -74.78, sync_version: 1 }],
     loans: [{
       id: 'L1', code: 'CR-0001', number: 1, status: 'active', client_id: 'C1', collection_route_id: 'R1', amount: 100000, total: 120000, installment_amount: 20000, installments_count: 6,
@@ -122,5 +127,54 @@ describe('saveClient y saveLoan', () => {
     const { data } = await saveLoan(db, { id: 'L5', previous_loan_id: 'L1', ...terms, amount: 150000, disbursements: [{ payment_method_id: 'CASH', amount: 50000 }] }, { context, session })
     expect(data).toMatchObject({ renewal_balance: 100000, delivered_amount: 50000, renewed_from_id: 'L1' })
     expect((await readLoan(db, 'L1', { today, overdueAfter: 3 })).status).toBe('renewed')
+  })
+})
+
+describe('caja abierta', () => {
+  it('sin caja abierta no cobra, no gasta ni presta; quien liquida sí', async () => {
+    await db.cash_sessions.clear()
+    await expect(createPayment(db, { id: 'P9', loanId: 'L1', amount: 1000, methodId: 'CASH' }, session)).rejects.toThrow('No tienes la caja abierta')
+    await expect(createExpense(db, { id: 'E9', categoryId: 'FOOD', amount: 1000 }, session)).rejects.toThrow('No tienes la caja abierta')
+    const { data } = await createPayment(db, { id: 'P10', loanId: 'L1', amount: 1000, methodId: 'CASH' }, { ...session, canSettle: true })
+    expect(data.amount).toBe(1000)
+  })
+})
+
+describe('collectPayment con varios medios', () => {
+  it('una parte en efectivo y otra en Nequi: dos pagos unidos, en orden y un recibo con las dos', async () => {
+    const { data } = await collectPayment(db, {
+      id: 'G1-A', groupId: 'G1', loanId: 'L1',
+      parts: [{ methodId: 'CASH', amount: 20000, isCash: true }, { methodId: 'NEQUI', amount: 15000, isCash: false }],
+      evidence: new Blob(['x'], { type: 'image/jpeg' }),
+    }, session)
+    const commands = await openCommands(db)
+    expect(commands.map((c) => [c.payload.payment_method_id, c.payload.amount, c.payload.group_id, c.files.length])).toEqual([['CASH', 20000, 'G1', 0], ['NEQUI', 15000, 'G1', 1]])
+    // La segunda parte se reparte sobre el crédito con la primera ya aplicada.
+    expect(commands[0].preview.payments[0].allocations).toEqual([{ number: 2, amount: 20000, late: true }])
+    expect(commands[1].preview.payments[0].allocations).toEqual([{ number: 3, amount: 15000, late: false }])
+    const receipt = await readPayment(db, data.id, { today })
+    expect(receipt.group_total).toBe(35000)
+    expect(receipt.group.map((part) => part.method)).toEqual(['Efectivo', 'Nequi'])
+    expect(receipt.group_allocations.map((part) => [part.number, part.amount])).toEqual([[2, 20000], [3, 15000]])
+  })
+
+  it('Mi caja: el efectivo suma a lo que entrega y Nequi va aparte', async () => {
+    const before = await readMyBox(db, { userId: 'U1', routeId: 'R1', today })
+    await collectPayment(db, {
+      id: 'G3-A', groupId: 'G3', loanId: 'L1',
+      parts: [{ methodId: 'CASH', amount: 20000, isCash: true }, { methodId: 'NEQUI', amount: 15000, isCash: false }],
+      evidence: new Blob(['x'], { type: 'image/jpeg' }),
+    }, session)
+    const after = await readMyBox(db, { userId: 'U1', routeId: 'R1', today })
+    expect(after.totals.cash_collected - before.totals.cash_collected).toBe(20000)
+    expect(after.expected - before.expected).toBe(20000)
+    expect(after.totals.other_methods.find((m) => m.id === 'NEQUI')?.amount).toBe(15000)
+    expect(after.movements.slice(0, 2).every((m) => m.sync === 'pending')).toBe(true)
+    // En otra ruta no hay caja.
+    expect(await readMyBox(db, { userId: 'U1', routeId: 'R2', today })).toBeNull()
+  })
+
+  it('no deja repetir el mismo medio', async () => {
+    await expect(collectPayment(db, { id: 'G2-A', groupId: 'G2', loanId: 'L1', parts: [{ methodId: 'CASH', amount: 1000 }, { methodId: 'CASH', amount: 1000 }] }, session)).rejects.toThrow('No repitas el mismo medio')
   })
 })

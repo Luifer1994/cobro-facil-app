@@ -6,6 +6,7 @@ import { AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { AppInfiniteScroll } from '@/components/ui/data'
 import { AppInputSearch } from '@/components/ui/inputs'
 import { AppTabs } from '@/components/ui/tabs'
+import { CashClosedAlert } from '@/modules/cashSessions/components'
 import { ClientIdentity } from '@/modules/clients/components'
 import { PaymentDayItem } from '@/modules/payments/components'
 import { usePaymentDay } from '@/modules/payments/composables'
@@ -24,6 +25,7 @@ const {
   <AppLoading v-if="loading" variant="cards" :rows="3" />
 
   <div v-else class="flex flex-col gap-4">
+    <CashClosedAlert />
     <AppHeroCard v-if="hero" label="Cobrado hoy" :value="hero.value" :goal="hero.goal" :note="hero.note" :split="hero.split">
       <div v-if="noPayLabel" class="text-sm text-hero-muted">{{ noPayLabel }}</div>
     </AppHeroCard>

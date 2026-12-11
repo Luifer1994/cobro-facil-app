@@ -10,6 +10,27 @@ export const LOAN_FILTERS = [
   { label: 'Todos', value: 'all' },
 ]
 
+/** Más filtros del listado. `date_by`: el rango mira el día en que se prestó o el de la última cuota. */
+export const LOAN_DATE_FIELDS = [
+  { label: 'Prestado', value: 'start' },
+  { label: 'Termina', value: 'end' },
+]
+
+export const LOAN_FREQUENCY_FILTERS = [
+  { label: 'Toda frecuencia', value: null },
+  { label: 'Diario', value: 'diario' },
+  { label: 'Semanal', value: 'semanal' },
+  { label: 'Quincenal', value: 'quincenal' },
+  { label: 'Mensual', value: 'mensual' },
+  { label: 'Cada N días', value: 'cada' },
+]
+
+export const LOAN_ORIGIN_FILTERS = [
+  { label: 'Nuevos y renovados', value: null },
+  { label: 'Solo nuevos', value: 'new' },
+  { label: 'Solo renovaciones', value: 'renewal' },
+]
+
 export const LOAN_COLUMNS = [
   { field: 'client', header: 'Cliente' },
   { field: 'code', header: 'Crédito', hideMd: true },

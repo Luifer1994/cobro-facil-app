@@ -6,3 +6,10 @@ export const CASH_ROWS = [
   { key: 'lent_cash', op: '−', label: 'Créditos entregados en efectivo', tone: 'bg-danger-soft text-danger' },
   { key: 'expenses', op: '−', label: 'Gastos', tone: 'bg-danger-soft text-danger' },
 ]
+
+/** Movimientos de "Mi caja": ícono y tono por tipo. */
+export const MOVEMENT_KIND = {
+  payment: { label: 'Cobro', icon: 'icon-[solar--wallet-money-linear]', tone: 'accent' },
+  loan: { label: 'Crédito entregado', icon: 'icon-[solar--hand-money-linear]', tone: 'muted' },
+  expense: { label: 'Gasto', icon: 'icon-[solar--gas-station-linear]', tone: 'danger' },
+}

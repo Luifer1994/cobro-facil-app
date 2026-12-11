@@ -1,4 +1,5 @@
 import { COMMAND, CommandError, commandsFor, enqueue } from '@/sync/outbox'
+import { assertCashOpen } from '@/modules/cashSessions/local'
 import { dateKey, loanCharges, loanStatusOn, schedule } from '@/lib/loan'
 import { money } from '@/lib/format'
 import { readLoan, readLoans } from '@/modules/loans/local'
@@ -19,6 +20,7 @@ export const NEW_LOAN_CODE = 'Nuevo · sin número'
  * `input`: lo que arma useLoanDelivery (`client_id` al prestar; `previous_loan_id` al renovar). Devuelve { message, data }.
  */
 export async function saveLoan(db, { id, previous_loan_id: previousId = null, ...input }, { context, session }) {
+  await assertCashOpen(db, session)
   if (!context) throw new CommandError('Abre "Nuevo crédito" una vez con señal para guardar las reglas del negocio.')
   const today = dateKey(new Date())
   const settings = await readSettings(db)

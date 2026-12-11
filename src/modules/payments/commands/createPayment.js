@@ -1,4 +1,5 @@
 import { COMMAND, CommandError, commandsFor, enqueue } from '@/sync/outbox'
+import { assertCashOpen } from '@/modules/cashSessions/local'
 import { compressImage } from '@/sync/files'
 import { allocatePayment, dateKey } from '@/lib/loan'
 import { distanceMeters } from '@/lib/utils'
@@ -13,7 +14,8 @@ import { readActivePaymentMethods } from '@/modules/paymentMethods/local'
  * lo reparte en las cuotas como el servidor y lo pone en la bandeja con su foto y la hora real. El servidor vuelve a
  * validar al subir. `session`: { routeId, userId, userName }. Devuelve { message, data: pago } como el API.
  */
-export async function createPayment(db, { id, loanId, amount, methodId, evidence = null, note = null, position = null }, session) {
+export async function createPayment(db, { id, groupId = null, loanId, amount, methodId, evidence = null, note = null, position = null }, session) {
+  await assertCashOpen(db, session)
   const now = new Date()
   const today = dateKey(now)
   const settings = await readSettings(db)
@@ -35,6 +37,7 @@ export async function createPayment(db, { id, loanId, amount, methodId, evidence
 
   const payload = {
     loan_id: loan.id,
+    ...(groupId ? { group_id: groupId } : {}),
     amount: value,
     payment_method_id: method.id,
     note: note?.trim() || null,
@@ -42,6 +45,7 @@ export async function createPayment(db, { id, loanId, amount, methodId, evidence
   }
   const record = {
     id,
+    group_id: groupId,
     status: 'valid',
     amount: value,
     method: { id: method.id, name: method.name, is_system: method.is_system },

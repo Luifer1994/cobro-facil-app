@@ -10,15 +10,18 @@ import { uuidv7 } from '@/sync/outbox'
  */
 const BackgroundGeolocation = registerPlugin('BackgroundGeolocation')
 
-/** Un punto nuevo cuando se movió esto o pasó este tiempo (el resto es ruido y batería). */
+/** Un punto nuevo cuando se movió esto o pasó este tiempo (aunque esté quieto): el mapa en vivo sabe que sigue ahí. */
 export const TRACK_EVERY_METERS = 25
-export const TRACK_EVERY_MS = 2 * 60_000
+export const TRACK_EVERY_MS = 60_000
+/** Una lectura más vieja que esto no sirve para marcar dónde hizo algo: se pide una nueva. */
+const FRESH_FIX_MS = 60_000
 
 export const tracking = reactive({ active: false, denied: false, lastFixAt: null })
 
 let watcherId = null
 let webWatchId = null
 let last = null
+let lastFix = null
 let battery = null
 
 const meters = (a, b) => {
@@ -27,12 +30,13 @@ const meters = (a, b) => {
   return 6371000 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h))
 }
 
-async function record(db, fix) {
+async function record(db, fix, { force = false } = {}) {
   if (!Number.isFinite(fix?.latitude) || !Number.isFinite(fix?.longitude)) return
   const point = { lat: fix.latitude, lng: fix.longitude, at: fix.time ?? Date.now() }
+  lastFix = { ...fix, time: point.at }
   tracking.denied = false
   tracking.lastFixAt = new Date(point.at).toISOString()
-  if (last && meters(last, point) < TRACK_EVERY_METERS && point.at - last.at < TRACK_EVERY_MS) return
+  if (!force && last && meters(last, point) < TRACK_EVERY_METERS && point.at - last.at < TRACK_EVERY_MS) return
   last = point
   await db.positions.add({
     id: uuidv7(),
@@ -90,6 +94,28 @@ export async function stopTracking() {
   watcherId = null
   webWatchId = null
   last = null
+}
+
+/** Una lectura de una vez (cuando el rastreo no está prendido o la última es vieja). */
+const currentFix = () => new Promise((resolve) => {
+  if (!navigator.geolocation) return resolve(null)
+  navigator.geolocation.getCurrentPosition(
+    (result) => resolve({ latitude: result.coords.latitude, longitude: result.coords.longitude, accuracy: result.coords.accuracy, speed: result.coords.speed, heading: result.coords.heading, time: Date.now() }),
+    () => resolve(null),
+    { enableHighAccuracy: true, timeout: 8_000, maximumAge: 30_000 },
+  )
+})
+
+/**
+ * Hizo algo en la calle (cobró, "no pagó", prestó, un gasto…): guarda dónde estaba en ese momento, aunque no se haya
+ * movido (el mapa en vivo lo muestra donde hizo el cobro). Usa la última lectura si es reciente; si no, pide una.
+ * Devuelve true si guardó un punto.
+ */
+export async function recordEvent(db) {
+  const fix = lastFix && Date.now() - lastFix.time < FRESH_FIX_MS ? { ...lastFix, time: Date.now() } : await currentFix()
+  if (!fix) return false
+  await record(db, fix, { force: true })
+  return true
 }
 
 /** Abre los ajustes del celular para dar el permiso de ubicación (si lo negó). */

@@ -42,7 +42,7 @@ export const useCashSessionDetail = () => {
     }),
     expectedLabel: computed(() => money(session.value?.expected_cash ?? 0)),
     negative: computed(() => (session.value?.expected_cash ?? 0) < 0),
-    others: computed(() => (totals.value?.other_methods ?? []).map((method) => ({ ...method, label: `${method.name} · ${method.count} ${method.count === 1 ? 'pago' : 'pagos'}`, value: money(method.amount) }))),
+    others: computed(() => (totals.value?.other_methods ?? []).map((method) => ({ ...method, detail: `${method.count} ${method.count === 1 ? 'pago' : 'pagos'}`, value: money(method.amount) }))),
     othersTotal: computed(() => money(totals.value?.other_collected ?? 0)),
     topUps: computed(() => (session.value?.top_ups ?? []).map((topUp) => ({ ...topUp, label: `${money(topUp.amount)} · ${time(topUp.at)}`, detail: [topUp.note, topUp.by].filter(Boolean).join(' · ') }))),
     result: computed(() => {

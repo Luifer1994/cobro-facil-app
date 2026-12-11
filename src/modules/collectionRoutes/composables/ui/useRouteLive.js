@@ -81,7 +81,8 @@ export const useRouteLive = () => {
       ...collectors.value.filter((row) => row.position).map((row) => ({
       person: true,
       live: !row.offline,
-      name: row.offline ? `${row.name.split(' ')[0]} · sin señal` : row.name.split(' ')[0],
+      name: row.name.split(' ').slice(0, 2).join(' '),
+      subtitle: row.seenAt ? (row.offline ? `sin señal ${relative(row.seenAt)}` : relative(row.seenAt)) : '',
       id: row.id,
       lat: row.position.lat,
       lng: row.position.lng,

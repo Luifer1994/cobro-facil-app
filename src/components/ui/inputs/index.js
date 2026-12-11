@@ -22,3 +22,4 @@ export { default as AppOptionCard } from '@/components/ui/inputs/AppOptionCard.v
 export { default as AppChip } from '@/components/ui/inputs/AppChip.vue';
 export { default as AppSlider } from '@/components/ui/inputs/AppSlider.vue';
 export { default as AppPhotoUpload } from '@/components/ui/inputs/AppPhotoUpload.vue';
+export { default as AppDateRangeFilter } from '@/components/ui/inputs/AppDateRangeFilter.vue';

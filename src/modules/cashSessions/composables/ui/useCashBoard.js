@@ -45,7 +45,7 @@ export const useCashBoard = () => {
         ? { label: 'Caja abierta', tone: 'info' }
         : last ? (last.difference === 0 ? { label: 'Cuadrada', tone: 'success' } : { label: last.difference < 0 ? `Faltan ${money(-last.difference)}` : `Sobran ${money(last.difference)}`, tone: 'danger' })
           : { label: 'Sin caja', tone: 'neutral' }
-      const totals = open?.totals ?? row.without_box
+      const totals = open?.totals
       return {
         key: `${row.user_id}-${row.route_id}`,
         ...row,
@@ -59,7 +59,7 @@ export const useCashBoard = () => {
         ].filter(Boolean) : [],
         toDeliver: open ? money(expectedOf(open)) : null,
         negative: open && expectedOf(open) < 0,
-        detail: open ? `Abierta desde ${time(open.opened_at)} · ${open.opened_by ?? ''}` : row.without_box ? 'Trabajó hoy sin caja abierta: al abrirla entra lo que lleva.' : last ? `Liquidada a las ${time(last.closed_at)}` : 'No ha trabajado hoy.',
+        detail: open ? `Abierta desde ${time(open.opened_at)} · ${open.opened_by ?? ''}` : last ? `Liquidada a las ${time(last.closed_at)} · sin caja no puede cobrar, prestar ni gastar` : 'Sin caja abierta no puede cobrar, prestar ni gastar: ábrela (puede ser en cero).',
         closed: row.closed.map((session) => ({ id: session.id, label: `${time(session.opened_at)} – ${time(session.closed_at)}`, value: money(session.counted_cash ?? 0), difference: session.difference, to: { name: 'settlement-show', params: { id: session.id } } })),
         settleTo: open ? { name: 'settlement-show', params: { id: open.id } } : null,
       }

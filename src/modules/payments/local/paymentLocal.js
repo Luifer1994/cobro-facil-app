@@ -143,8 +143,26 @@ export async function readPayment(db, id, { today, business = null }) {
   const settings = await readSettings(db)
   const loan = await readLoan(db, payment.loan_id, { today, overdueAfter: settings.overdue_after })
   const next = loan ? nextInstallment(loan.installments) : null
+  // Cobro con varios medios: las partes (mismo group_id) se muestran juntas en el recibo.
+  const parts = payment.group_id
+    ? (await readAllPayments(db)).filter((row) => row.group_id === payment.group_id && row.status === 'valid' && row._sync !== 'review')
+      .sort((a, b) => String(a.recorded_at).localeCompare(String(b.recorded_at)))
+    : []
+  const merged = new Map()
+  for (const part of parts) {
+    for (const allocation of part.allocations ?? []) {
+      const row = merged.get(allocation.number) ?? { ...allocation, amount: 0 }
+      row.amount += allocation.amount
+      merged.set(allocation.number, row)
+    }
+  }
   return {
     ...payment,
+    ...(parts.length > 1 ? {
+      group: parts.map((part) => ({ id: part.id, amount: part.amount, method: part.method?.name ?? '' })),
+      group_total: parts.reduce((sum, part) => sum + part.amount, 0),
+      group_allocations: [...merged.values()].sort((a, b) => a.number - b.number),
+    } : {}),
     receipt: payment.receipt ?? `R-${shortId(payment.id)}`,
     business: payment.business ?? business,
     balance: loan?.balance ?? payment.balance ?? 0,

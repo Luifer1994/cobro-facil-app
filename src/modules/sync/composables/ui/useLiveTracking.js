@@ -2,10 +2,14 @@ import { computed, onScopeDispose, ref, watch } from 'vue'
 import { useAuthStore } from '@/modules/auth/store'
 import { useLocalQuery } from '@/sync/composables'
 import { localDb } from '@/sync/db'
-import { addSyncTask } from '@/sync/engine'
-import { startTracking, stopTracking, tracking, uploadPositions } from '@/sync/tracking'
+import { addSyncTask, sync } from '@/sync/engine'
+import { COMMAND, onEnqueue } from '@/sync/outbox'
+import { recordEvent, startTracking, stopTracking, tracking, uploadPositions } from '@/sync/tracking'
 import { readSettings } from '@/modules/settings/local'
 import { validatePermissions } from '@/plugins/permissions'
+
+/** Lo que hace en la calle y deja su ubicación en el mapa en vivo. */
+const FIELD_EVENTS = [COMMAND.paymentCreate, COMMAND.paymentNoPay, COMMAND.loanCreate, COMMAND.loanRenew, COMMAND.expenseCreate, COMMAND.clientCreate, COMMAND.clientLocate]
 
 const minutesOf = (hhmm) => {
   const [h, m] = String(hhmm ?? '00:00').split(':').map(Number)
@@ -14,8 +18,9 @@ const minutesOf = (hhmm) => {
 
 /**
  * Comparte el recorrido del cobrador con el negocio: solo quien cobra (payments-create), con el seguimiento en vivo
- * prendido en la configuración y dentro del horario de ruta. Fuera de eso el GPS queda apagado (batería y privacidad).
- * Se monta una vez en App.vue.
+ * prendido en la configuración y dentro del horario de ruta: un punto cada 25 m o cada minuto. Además, cada vez que
+ * cobra, presta, marca "no pagó" o registra un gasto se guarda dónde estaba y se sube de una vez (también fuera del
+ * horario de ruta). Fuera de eso el GPS queda apagado (batería y privacidad). Se monta una vez en App.vue.
  */
 export const useLiveTracking = () => {
   const auth = useAuthStore()
@@ -36,6 +41,12 @@ export const useLiveTracking = () => {
   onScopeDispose(removeTask)
 
   watch(shouldTrack, (value) => (value ? startTracking(localDb.value) : stopTracking()), { immediate: true })
+
+  const sharesActivity = computed(() => !!localDb.value && validatePermissions('payments-create') && !!settings.value?.live_tracking)
+  onScopeDispose(onEnqueue(async (command) => {
+    if (!sharesActivity.value || !FIELD_EVENTS.includes(command.type)) return
+    if (await recordEvent(localDb.value)) sync({ pull: false })
+  }))
   onScopeDispose(() => stopTracking())
 
   return { tracking, sharing: shouldTrack }
