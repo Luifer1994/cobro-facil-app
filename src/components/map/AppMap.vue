@@ -25,6 +25,10 @@ const props = defineProps({
     // sueltos) y se agrupan en burbujas con el número de puntos; al acercarse se ven sueltos. [{ id, lat, lng, color, kind }]
     points: { type: Array, default: null },
     selectedPoint: { type: [String, Number], default: null },
+    // false: puntos sueltos sin agruparse (p. ej. Mi ruta, que también se usa sin señal).
+    cluster: { type: Boolean, default: true },
+    // false: no vuela solo al cambiar `selected` (la pantalla mueve el mapa con `focus` cuando el usuario elige).
+    followSelected: { type: Boolean, default: true },
     arrived: { type: [String, Number], default: null },
     zoom: { type: Number, default: 15 },
     selected: { type: [String, Number], default: null },
@@ -108,14 +112,16 @@ const drawPoints = () => {
     const features = (props.points ?? []).map((p) => ({
         type: 'Feature',
         geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
-        properties: { id: p.id, color: token(p.color) || p.color || token('--primary'), pending: p.kind === 'pending' ? 1 : 0 },
+        properties: { id: p.id, color: token(p.color) || p.color || token('--primary'), pending: p.kind === 'pending' || p.kind === 'al-dia' || p.kind === 'atrasado' || p.kind === 'mora' ? 1 : 0 },
     }));
     const data = { type: 'FeatureCollection', features };
     const source = map.getSource('points');
     if (source) {
         source.setData(data);
     } else {
-        map.addSource('points', { type: 'geojson', data, cluster: true, clusterRadius: 42, clusterMaxZoom: 15, clusterProperties: { pending: ['+', ['get', 'pending']] } });
+        map.addSource('points', props.cluster
+            ? { type: 'geojson', data, cluster: true, clusterRadius: 42, clusterMaxZoom: 15, clusterProperties: { pending: ['+', ['get', 'pending']] } }
+            : { type: 'geojson', data });
         const card = token('--card') || '#ffffff';
         // Burbuja: verde si aún hay pendientes en la zona, gris si ya se visitaron todos; más grande con más casas.
         map.addLayer({
@@ -133,7 +139,7 @@ const drawPoints = () => {
         });
         map.addLayer({
             id: 'points-dot', type: 'circle', source: 'points', filter: ['!', ['has', 'point_count']],
-            paint: { 'circle-color': ['get', 'color'], 'circle-radius': 6.5, 'circle-stroke-width': 2, 'circle-stroke-color': card },
+            paint: { 'circle-color': ['get', 'color'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 11, 3.5, 15, 6.5], 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 11, 1, 15, 2], 'circle-stroke-color': card },
         });
         map.addLayer({
             id: 'points-selected', type: 'circle', source: 'points', filter: ['==', ['get', 'id'], ''],
@@ -262,7 +268,7 @@ onMounted(async () => {
     resizeObserver = new ResizeObserver(() => map?.resize());
     resizeObserver.observe(el.value);
     watch(() => [props.stops, props.me, props.selected, props.line, props.trail, props.arrived, props.points, props.selectedPoint], draw, { deep: true });
-    watch(() => props.selected, () => ready && flyToSelected());
+    watch(() => props.selected, () => ready && props.followSelected && flyToSelected());
     watch(() => props.focus, (point) => point && map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), props.zoom) }));
 });
 // Claro ↔ oscuro: se cambia el estilo del mapa (no se invierte el dibujo).

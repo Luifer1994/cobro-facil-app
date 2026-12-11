@@ -32,10 +32,24 @@ export const orderByProximity = (start, stops) => {
  * no hay que volver al inicio. Tope de tiempo para no trabar el celular con rutas grandes.
  */
 export const optimizeRoute = (start, stops, { budgetMs = 60 } = {}) => {
-    const path = orderByProximity(start, stops)
+    // Para ordenar basta una distancia plana (mucho más rápida que la de la esfera; en una ciudad da el mismo orden).
+    const k = Math.cos(((start?.lat ?? 0) * Math.PI) / 180)
+    const d = (a, b) => (a && b ? Math.hypot(a.lat - b.lat, (a.lng - b.lng) * k) * 111320 : 0)
+    const left = [...stops]
+    const path = []
+    let cur = start
+    while (left.length) {
+        let best = 0
+        let bestD = Infinity
+        for (let i = 0; i < left.length; i++) {
+            const dist = d(cur, left[i])
+            if (dist < bestD) { bestD = dist; best = i }
+        }
+        cur = left.splice(best, 1)[0]
+        path.push(cur)
+    }
     const n = path.length
-    if (n < 4) return path
-    const d = (a, b) => (a && b ? straightDistance(a, b) : 0)
+    if (n < 4) return path.map((stop) => ({ ...stop, distance: straightDistance(start, stop) }))
     const began = Date.now()
     let improved = true
     while (improved && Date.now() - began < budgetMs) {

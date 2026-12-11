@@ -9,9 +9,10 @@ import { distance, money } from '@/lib/format'
 import { optimizeRoute, straightDistance } from '@/lib/geo'
 import { etaSeconds, streetRoute } from '@/lib/map'
 import { isOnline } from '@/sync/network'
-import { ARRIVAL_MAX_ACCURACY, ARRIVAL_METERS, REROUTE_METERS, ROUTE_NUMBERED_STOPS, STATE_NOTE } from '@/modules/payments/constants'
+import { ARRIVAL_MAX_ACCURACY, ARRIVAL_METERS, REROUTE_METERS, ROUTE_NUMBERED_STOPS, ROUTE_TRAIL_FULL, ROUTE_TRAIL_STOPS, STATE_NOTE } from '@/modules/payments/constants'
 
 const minutes = (seconds) => `${Math.max(1, Math.round(seconds / 60))} min`
+const LIST_PAGE = 40
 
 /**
  * "Mi ruta en el mapa" (docs/design-system: mi-ruta). Desde donde está el cobrador, los pendientes en el orden en que
@@ -29,6 +30,7 @@ export const usePaymentMap = () => {
   const { day, isLoading } = useGetPaymentDay(here)
   const selectedId = ref(route.query.loan ? String(route.query.loan) : null)
   const focus = ref(null)
+  const listSize = ref(LIST_PAGE)
   const { refresh, refreshing, status } = useRefreshScreen()
   // El mapa de la zona de la ruta queda guardado en el celular para verlo sin señal.
   useOfflineMapArea(computed(() => [...(day.value?.pending ?? []), ...(day.value?.done ?? [])].map((item) => ({ lat: item.client.latitude, lng: item.client.longitude }))))
@@ -42,8 +44,21 @@ export const usePaymentMap = () => {
 
   const pending = computed(() => day.value?.pending ?? [])
   const located = computed(() => pending.value.filter((item) => item.client.latitude !== null).map((item) => ({ lat: item.client.latitude, lng: item.client.longitude, item })))
-  // El orden más corto sin cruces desde donde está (se recalcula solo al moverse REROUTE_METERS o al cambiar la ruta).
-  const ordered = computed(() => (anchor.value ? optimizeRoute(anchor.value, located.value) : located.value).map((point) => point.item))
+  // El orden más corto sin cruces desde donde está; sin GPS, desde el primero en "mora primero". Se recalcula solo si
+  // se movió REROUTE_METERS o cambió quién falta (no con cada sincronización): la lista y el mapa no saltan solos.
+  let memo = { key: '', value: [] }
+  const ordered = computed(() => {
+    const points = located.value
+    const start = anchor.value ?? points[0] ?? null
+    const key = `${start ? `${start.lat.toFixed(4)},${start.lng.toFixed(4)}` : ''}|${points.map((point) => point.item.loan_id).join(',')}`
+    if (key === memo.key) return memo.value
+    const items = !start ? [] : anchor.value ? optimizeRoute(anchor.value, points) : [points[0], ...optimizeRoute(points[0], points.slice(1))]
+    // Los datos de cada parada (monto, estado) sí se actualizan; el orden se guarda.
+    memo = { key, value: items.map((point) => point.item) }
+    return memo.value
+  })
+  const byLoan = computed(() => new Map(pending.value.map((item) => [item.loan_id, item])))
+  const fresh = (item) => byLoan.value.get(item.loan_id) ?? item
   const visited = computed(() => (day.value?.done ?? []).filter((item) => item.client.latitude !== null))
 
   const currentIndex = computed(() => {
@@ -70,30 +85,22 @@ export const usePaymentMap = () => {
     if (loanId) navigator.vibrate?.([120, 80, 120])
   })
 
-  const stops = computed(() => [
-    // Los visitados, chicos y en gris (✓ pagó, ! no pagó).
-    ...visited.value.map((item) => ({
-      id: item.loan_id,
-      lat: item.client.latitude,
-      lng: item.client.longitude,
-      estado: item.visit.result === 'paid' ? 'done' : 'no-pago',
-      label: item.visit.result === 'paid' ? '✓' : '!',
-      small: true,
-      title: `${item.client.name}: ${item.visit.result === 'paid' ? 'pagó' : 'no pagó'}`,
-    })),
-    // Las próximas paradas con su número; las demás, puntos chicos del color de su estado (sin número: no se amontonan).
-    ...ordered.value.map((item, index) => {
-      const upcoming = index >= currentIndex.value && index < currentIndex.value + ROUTE_NUMBERED_STOPS
-      return {
-        id: item.loan_id,
-        lat: item.client.latitude,
-        lng: item.client.longitude,
-        estado: item.state,
-        label: upcoming ? String(index + 1) : '',
-        small: !upcoming,
-        title: `${index + 1}. ${item.client.name}`,
-      }
-    }),
+  // Las próximas paradas: marcadores con su número.
+  const stops = computed(() => ordered.value.slice(currentIndex.value, currentIndex.value + ROUTE_NUMBERED_STOPS).map((item, offset) => ({
+    id: item.loan_id,
+    lat: item.client.latitude,
+    lng: item.client.longitude,
+    estado: fresh(item).state,
+    label: String(currentIndex.value + offset + 1),
+    title: `${currentIndex.value + offset + 1}. ${item.client.name}`,
+  })))
+  // El resto (pendientes y visitados) va dentro del mapa como puntos chicos del color de su estado: con miles de
+  // clientes no se amontonan ni ponen lento el celular. Los visitados en gris.
+  const STATE_COLOR = { 'al-dia': '--primary', atrasado: '--warning', mora: '--danger' }
+  const points = computed(() => [
+    ...visited.value.map((item) => ({ id: item.loan_id, lat: item.client.latitude, lng: item.client.longitude, color: '--map-done', kind: 'done' })),
+    ...ordered.value.filter((_, index) => index < currentIndex.value || index >= currentIndex.value + ROUTE_NUMBERED_STOPS)
+      .map((item) => ({ id: item.loan_id, lat: item.client.latitude, lng: item.client.longitude, color: STATE_COLOR[fresh(item).state] ?? '--primary', kind: fresh(item).state })),
   ])
 
   // La línea fuerte: de donde estoy a la parada elegida (por las calles si hay) y las próximas en orden. Tenue: el resto.
@@ -104,7 +111,11 @@ export const usePaymentMap = () => {
     const toNext = leg.value?.path ?? [nextPoint.value]
     return [...(here.value ? [here.value] : []), ...toNext, ...soon]
   })
-  const trail = computed(() => ordered.value.slice(currentIndex.value + ROUTE_NUMBERED_STOPS - 1).map(pointOf))
+  const trail = computed(() => {
+    const from = currentIndex.value + ROUTE_NUMBERED_STOPS - 1
+    const to = ordered.value.length <= ROUTE_TRAIL_FULL ? undefined : from + ROUTE_TRAIL_STOPS
+    return ordered.value.slice(from, to).map(pointOf)
+  })
 
   const current = computed(() => {
     const item = next.value
@@ -131,9 +142,13 @@ export const usePaymentMap = () => {
   })
 
   const select = (id) => {
-    if (!ordered.value.some((item) => item.loan_id === id)) return
+    const item = ordered.value.find((row) => row.loan_id === id)
+    if (!item) return
     selectedId.value = id
     router.replace({ query: { ...route.query, loan: id } })
+    // El mapa va a la parada solo cuando la elige el usuario (no cuando el orden cambia solo).
+    focus.value = { lat: item.client.latitude, lng: item.client.longitude }
+    follow = false
   }
   const step = (delta) => {
     const total = ordered.value.length
@@ -153,6 +168,7 @@ export const usePaymentMap = () => {
   return {
     loading: isLoading,
     stops,
+    points,
     me: here,
     line,
     trail,
@@ -160,15 +176,22 @@ export const usePaymentMap = () => {
     selected: computed(() => current.value?.loan_id ?? null),
     focus,
     current,
-    list: computed(() => ordered.value.map((item, index) => ({
+    // La lista muestra de a LIST_PAGE (con "Ver más"): con miles de paradas no se pinta todo de una vez.
+    listMore: computed(() => ordered.value.length > listSize.value ? `Ver más (${ordered.value.length - listSize.value} restantes)` : ''),
+    showMore: () => { listSize.value += LIST_PAGE },
+    list: computed(() => ordered.value.slice(0, Math.max(listSize.value, currentIndex.value + 5)).map((item, index) => ({
       id: item.loan_id,
       number: index + 1,
       name: item.client.name,
       photo: item.client.photo_url,
-      detail: `${money(item.to_collect_today)} · ${STATE_NOTE[item.state]}${item.distance_meters !== null ? ` · ${distance(item.distance_meters)}` : ''}`,
+      detail: `${money(fresh(item).to_collect_today)} · ${STATE_NOTE[fresh(item).state]}${item.distance_meters !== null ? ` · ${distance(item.distance_meters)}` : ''}`,
       active: item.loan_id === current.value?.loan_id,
     }))),
-    title: computed(() => `${auth.activeRoute?.name ? `Ruta ${auth.activeRoute.name}` : 'Mi ruta'} · ${here.value ? 'más cerca primero' : 'mora primero'}`),
+    title: computed(() => {
+      const name = auth.activeRoute?.name ?? ''
+      const routeName = !name ? 'Mi ruta' : /^ruta\b/i.test(name) ? name : `Ruta ${name}`
+      return `${routeName} · ${here.value ? 'más cerca primero' : 'mora primero'}`
+    }),
     missingNote: computed(() => {
       const missing = pending.value.length - located.value.length
       return missing > 0 ? `${missing} ${missing === 1 ? 'cliente no tiene' : 'clientes no tienen'} el pin de la casa: ${missing === 1 ? 'está' : 'están'} en "Cobrar hoy".` : ''

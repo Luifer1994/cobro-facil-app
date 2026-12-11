@@ -9,7 +9,7 @@ import { ClientIdentity } from '@/modules/clients/components'
 import { usePaymentMap } from '@/modules/payments/composables'
 
 const {
-  loading, stops, me, line, trail, arrived, selected, focus, current, list, title, missingNote, empty, finishTo, backTo, syncButton, syncScreen, select, selectNext, selectPrev,
+  loading, stops, points, listMore, showMore, me, line, trail, arrived, selected, focus, current, list, title, missingNote, empty, finishTo, backTo, syncButton, syncScreen, select, selectNext, selectPrev,
   locateMe, locating,
 } = usePaymentMap()
 </script>
@@ -17,7 +17,7 @@ const {
 <template>
   <MapLayout>
     <template #map>
-      <AppMap v-if="!loading" :stops="stops" :me="me" :line="line" :trail="trail" :arrived="arrived" :selected="selected" :focus="focus" :zoom="16" fit class="!rounded-none" @stop-click="select($event.id)" />
+      <AppMap v-if="!loading" :stops="stops" :points="points" :cluster="false" :follow-selected="false" :me="me" :line="line" :trail="trail" :arrived="arrived" :selected="selected" :focus="focus" :zoom="16" class="!rounded-none" @stop-click="select($event.id)" />
     </template>
 
     <template #top>
@@ -90,6 +90,7 @@ const {
             <span class="truncate text-caption text-muted-foreground">{{ item.detail }}</span>
           </span>
         </button>
+        <AppButton v-if="listMore" :label="listMore" variant="ghost" size="sm" class="self-start" @click="showMore" />
       </div>
     </div>
   </MapLayout>
