@@ -1,6 +1,6 @@
 <script setup>
 import { AppButton, AppButtonApprove, AppButtonCollect, AppButtonIcon, AppButtonReject, AppButtonRenew } from '@/components/ui/buttons'
-import { AppHeroCard, AppInstallments, AppLoanStatus } from '@/components/ui/cobro'
+import { AppHeroCard, AppInstallments, AppLoanStatus, AppScore } from '@/components/ui/cobro'
 import { AppBadge, AppCard, AppKeyValue, AppPageHeader, AppProgress, AppTimeline } from '@/components/ui/display'
 import { AppAlert, AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
@@ -10,8 +10,8 @@ import { ClientIdentity } from '@/modules/clients/components'
 import { useLoanDetail } from '@/modules/loans/composables'
 
 const {
-  loading, notFound, loan, eyebrow, hero, installments, today, plan, planSummary, selectedNumber, selectedInstallment, selectInstallment, closeInstallment,
-  statementTo, moreActions, conditions, timeline, clientTo, renewedFromTo, renewalTo,
+  loading, notFound, loan, eyebrow, hero, installments, today, plan, planSummary, catchUpNote, selectedNumber, selectedInstallment, selectInstallment, closeInstallment,
+  statementTo, moreActions, clientScore, conditions, timeline, clientTo, renewedFromTo, renewalTo,
   canRenew, renewTo, canCollect, collectTo, canReview, reviewOffline, syncNote, approveLoan, approving, rejectOpen, rejectReason, rejectError, openReject, closeReject, submitReject, rejecting,
 } = useLoanDetail()
 </script>
@@ -73,11 +73,14 @@ const {
                 <AppButtonIcon icon="icon-[solar--close-circle-linear]" label="Cerrar" variant="ghost" size="sm" @click="closeInstallment" />
               </div>
               <dl class="mt-2 grid grid-cols-3 gap-2">
-                <div v-for="figure in selectedInstallment.figures" :key="figure.label" class="flex flex-col rounded-lg bg-card px-3 py-2">
-                  <dt class="text-caption text-muted-foreground">{{ figure.label }}</dt>
-                  <dd class="font-semibold tabular-nums">{{ figure.value }}</dd>
+                <div v-for="figure in selectedInstallment.figures" :key="figure.label" :class="['flex flex-col rounded-lg px-3 py-2', figure.strong ? 'bg-foreground text-background' : 'bg-card']">
+                  <dt :class="['text-caption', figure.strong ? 'opacity-75' : 'text-muted-foreground']">{{ figure.label }}</dt>
+                  <dd :class="['font-semibold tabular-nums', figure.danger && 'text-danger']">{{ figure.value }}</dd>
                 </div>
               </dl>
+              <p v-if="selectedInstallment.note" class="mt-2 flex gap-1.5 text-caption">
+                <span class="icon-[solar--info-circle-linear] mt-px size-4 shrink-0 text-muted-foreground" aria-hidden="true" />{{ selectedInstallment.note }}
+              </p>
               <ul v-if="selectedInstallment.payments.length" class="mt-2 flex flex-col divide-y divide-border">
                 <li v-for="payment in selectedInstallment.payments" :key="payment.id" class="flex items-center gap-3 py-2">
                   <span class="flex min-w-0 flex-1 flex-col">
@@ -97,6 +100,7 @@ const {
           <template #actions>
             <AppButton v-if="statementTo" label="Enviar al cliente" icon="icon-[solar--plain-linear]" variant="ghost" size="sm" as="a" :href="statementTo" target="_blank" rel="noopener" />
           </template>
+          <AppAlert v-if="catchUpNote" :tone="catchUpNote.tone" :title="catchUpNote.title" class="mb-3">{{ catchUpNote.text }}</AppAlert>
           <div class="mb-3 flex flex-wrap gap-2">
             <AppBadge v-for="item in planSummary" :key="item.label" :label="`${item.label} · ${item.value}`" :tone="item.tone" />
           </div>
@@ -134,6 +138,13 @@ const {
       <div class="flex min-w-0 flex-col gap-4">
         <AppCard title="Cliente">
           <ClientIdentity :name="loan.client?.name ?? ''" :photo="loan.client?.photo_url" :detail="loan.client?.address || 'Sin dirección'" :to="clientTo" />
+          <div v-if="clientScore" class="mt-3 flex items-center gap-3 rounded-xl bg-muted/60 p-3">
+            <AppScore v-if="clientScore.score" :value="clientScore.score" />
+            <span class="flex min-w-0 flex-col">
+              <b class="text-body-sm">{{ clientScore.label }}</b>
+              <span class="text-caption text-muted-foreground">{{ clientScore.text }}</span>
+            </span>
+          </div>
         </AppCard>
         <AppCard title="Condiciones">
           <AppKeyValue :items="conditions" />

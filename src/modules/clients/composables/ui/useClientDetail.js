@@ -4,7 +4,7 @@ import { useAuthStore } from '@/modules/auth/store'
 import { useGetClientById, useGetClientPayHistory } from '@/modules/clients/composables/queries'
 import { useGetLoansByClient } from '@/modules/loans/composables/queries'
 import { CLIENT_PHOTOS, CLIENT_STATUS, PAY_SCORES, WEEKDAY_INITIALS } from '@/modules/clients/constants'
-import { documentNumber, money, phone, relative, shortDate } from '@/lib/format'
+import { documentNumber, money, phone, relative } from '@/lib/format'
 import { dateKey, parseDate } from '@/lib/loan'
 import { validatePermissions } from '@/plugins/permissions'
 import { isOnline } from '@/sync/network'
@@ -63,7 +63,8 @@ export const useClientDetail = () => {
       balance: money(loan.balance),
       total: money(loan.total),
       figures: [
-        { label: 'Hoy debe', value: money(loan.to_collect_today ?? 0), tone: loan.to_collect_today ? 'text-foreground' : 'text-muted-foreground' },
+        // Lo vencido se acumula con la cuota de hoy.
+        { label: 'Hoy debe', value: money(loan.to_collect_today ?? 0), tone: loan.to_collect_today ? 'text-foreground' : 'text-muted-foreground', hint: loan.overdue_count ? `${plural(loan.overdue_count, 'vencida', 'vencidas')}${loan.due_today ? ' + la de hoy' : ''}` : loan.due_today ? 'la cuota de hoy' : 'hoy no toca' },
         { label: 'Vencido', value: money(loan.overdue ?? 0), tone: loan.overdue ? 'text-danger' : 'text-muted-foreground' },
         { label: 'Cuotas', value: `${paidCount} de ${loan.installments_count}`, tone: 'text-foreground' },
       ],
@@ -76,16 +77,49 @@ export const useClientDetail = () => {
     }
   }))
 
-  const pastLoans = computed(() => loans.value.filter((loan) => loan.status !== 'active').map((loan) => ({
-    id: loan.id,
-    state: loan.state,
-    title: [loan.code, loan.route?.name].filter(Boolean).join(' · '),
-    detail: [money(loan.amount), loan.start_date && `del ${dayLabel(loan.start_date)}`, loan.status === 'paid' ? 'pagado' : loan.status === 'renewed' && loan.renewal ? `renovado con ${loan.renewal.code}` : null].filter(Boolean).join(' · '),
-    to: loanTo(loan),
-  })))
+  // Créditos anteriores con cómo se pagaron (del API: "pagado sin atrasos", "2 días de atraso", "renovado con saldo de…").
+  // Sin señal, lo que hay en el celular.
+  const rangeLabel = (from, to) => [from, to].filter(Boolean).map((key) => parseDate(key).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace('.', '')).join(' – ')
+  const pastLoans = computed(() => {
+    const history = new Map((payHistory.value?.history ?? []).map((row) => [row.id, row]))
+    return loans.value.filter((loan) => loan.status !== 'active').map((loan) => {
+      const row = history.get(loan.id)
+      const how = row
+        ? loan.status === 'paid'
+          ? (row.late || row.max_days_late ? `${plural(row.max_days_late, 'día', 'días')} de atraso` : 'pagado sin atrasos')
+          : loan.status === 'renewed' && row.renewed_with
+            ? `renovado con saldo de ${money(row.renewed_with.balance)}`
+            : null
+        : loan.status === 'renewed' && loan.renewal ? `renovado con ${loan.renewal.code}` : null
+      return {
+        id: loan.id,
+        state: loan.state,
+        title: `${loan.code} · ${money(loan.amount)}`,
+        detail: [rangeLabel(loan.start_date, row?.closed_on ?? loan.end_date), `${loan.installments_count} cuotas`, loan.route?.name, how].filter(Boolean).join(' · '),
+        late: !!row && (row.max_days_late > 3),
+        to: loanTo(loan),
+      }
+    })
+  })
 
   const behavior = computed(() => {
     const value = payHistory.value
+    // Sin señal: el puntaje guardado en el cliente (bajó con la ruta), sin el detalle.
+    if (!value && client.value?.pay_score && !isOnline.value) {
+      const score = PAY_SCORES[client.value.pay_score]
+      return {
+        score: client.value.pay_score, label: score.label, text: score.text, tone: score.tone,
+        onTime: `${client.value.on_time_pct ?? 0} %`,
+        stats: [
+          { label: 'Vencidas', value: String(client.value.overdue_installments ?? 0), danger: client.value.overdue_installments > 0 },
+          { label: 'Máx. atraso', value: plural(client.value.max_days_late ?? 0, 'día', 'días') },
+        ],
+        loans: 'Con señal verás cada cuota y el calendario',
+        lastPayment: '',
+        calendar: [],
+        weekdays: WEEKDAY_INITIALS,
+      }
+    }
     if (!value) return null
     const score = value.score ? PAY_SCORES[value.score] : null
     return {
@@ -122,6 +156,15 @@ export const useClientDetail = () => {
     documentLabel: computed(() => documentNumber(client.value?.document_number, 'CC')),
     since: computed(() => since(client.value?.created_at)),
     status: computed(() => (client.value?.is_blocked ? CLIENT_STATUS.blocked : CLIENT_STATUS.active)),
+    // Cómo va hoy, de sus créditos activos: "Al día", "Atrasado · 2 cuotas" o "En mora · 5 cuotas".
+    payState: computed(() => {
+      const active = loans.value.filter((loan) => loan.status === 'active')
+      if (!active.length) return null
+      const overdue = active.reduce((sum, loan) => sum + (loan.overdue_count ?? 0), 0)
+      if (!overdue) return { label: 'Al día', tone: 'success' }
+      const mora = active.some((loan) => loan.state === 'mora')
+      return { label: `${mora ? 'En mora' : 'Atrasado'} · ${plural(overdue, 'cuota', 'cuotas')}`, tone: mora ? 'danger' : 'warning' }
+    }),
     data,
     location,
     // "Cómo llegar": en Google Maps o Waze, con la casa como destino.
@@ -139,11 +182,11 @@ export const useClientDetail = () => {
     today,
     behavior,
     loadingBehavior: computed(() => loadingHistory.value && isOnline.value),
-    behaviorOffline: computed(() => !payHistory.value && !isOnline.value),
+    behaviorOffline: computed(() => !payHistory.value && !isOnline.value && !client.value?.pay_score),
     summary: computed(() => [
       { label: 'Créditos', value: String(loans.value.filter((loan) => ['active', 'paid', 'renewed'].includes(loan.status)).length) },
       { label: 'Activos', value: String(activeLoans.value.length) },
-      { label: 'Último pago', value: payHistory.value?.last_payment_at ? shortDate(payHistory.value.last_payment_at) : '—' },
+      { label: 'Último pago', value: payHistory.value?.last_payment_at ? new Date(payHistory.value.last_payment_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }).replace('.', '') : '—' },
     ]),
     canLend: computed(() => validatePermissions('loans-create') && !client.value?.is_blocked),
     lendTo: computed(() => ({ name: 'loans-create', query: { client: id.value, from: from.value } })),

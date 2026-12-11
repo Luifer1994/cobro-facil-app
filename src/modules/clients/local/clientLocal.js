@@ -33,9 +33,10 @@ export async function findClientByDocument(db, documentNumber) {
 }
 
 /** Clientes por páginas como GET clients/get-all (búsqueda por nombre, cédula o celular; `blocked` 1/0). */
-export async function readClientPage(db, { search = '', blocked = null, page = 1, limit = 10 } = {}) {
+export async function readClientPage(db, { search = '', blocked = null, score = null, page = 1, limit = 10 } = {}) {
   const rows = (await readClients(db))
     .filter((client) => blocked === null || blocked === undefined || blocked === '' || Boolean(Number(blocked)) === Boolean(client.is_blocked))
+    .filter((client) => !score || (score === 'new' ? !client.pay_score : client.pay_score === score))
     .filter((client) => matchesSearch(search, client.name, client.document_number, client.phone))
     .sort((a, b) => String(a.name).localeCompare(String(b.name)))
   return localPage(rows, { page, limit })

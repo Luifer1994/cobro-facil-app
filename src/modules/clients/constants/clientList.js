@@ -1,5 +1,6 @@
 export const CLIENT_COLUMNS = [
   { field: 'name', header: 'Cliente' },
+  { field: 'score', header: 'Cómo paga' },
   { field: 'documentLabel', header: 'Cédula', hideMd: true },
   { field: 'phoneLabel', header: 'Celular' },
   { field: 'status', header: 'Estado' },
@@ -10,6 +11,16 @@ export const CLIENT_STATUS_OPTIONS = [
   { label: 'Todos los estados', value: null },
   { label: 'Activos', value: 0 },
   { label: 'Bloqueados', value: 1 },
+]
+
+/** Puntaje de cómo paga (lo calcula el API). `new`: aún no le vence ninguna cuota. */
+export const CLIENT_SCORE_OPTIONS = [
+  { label: 'Todos los puntajes', value: null },
+  { label: 'A · paga muy bien', value: 'A' },
+  { label: 'B · paga bien', value: 'B' },
+  { label: 'C · se atrasa', value: 'C' },
+  { label: 'D · mora frecuente', value: 'D' },
+  { label: 'Nuevos, sin puntaje', value: 'new' },
 ]
 
 export const CLIENT_STATUS = {

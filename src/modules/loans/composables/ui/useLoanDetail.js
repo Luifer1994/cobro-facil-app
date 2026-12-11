@@ -6,6 +6,7 @@ import { LOAN_FREQUENCY_PLURAL, WEEKDAY_NAMES } from '@/modules/loans/constants'
 import { useGetPaymentsByLoan } from '@/modules/payments/composables/queries'
 import { useAuthStore } from '@/modules/auth/store'
 import { INSTALLMENT_STATES } from '@/modules/loans/constants'
+import { PAY_SCORES } from '@/modules/clients/constants'
 import { useConfirmDialog, useNotify } from '@/composables/feedback'
 import { money, shortDate, time, whatsappHref } from '@/lib/format'
 import { dateKey, parseDate } from '@/lib/loan'
@@ -108,19 +109,51 @@ export const useLoanDetail = () => {
 
   // Toca una cuota: cuánto era, cuánto pagó, cuándo y con qué pagos.
   const selectedNumber = ref(null)
+  // Lo vencido se acumula: se cobra junto con la cuota de hoy (o, si hoy no toca, con la próxima). Lo mismo que
+  // "Hoy debe" (to_collect_today del API): vencido + la de hoy.
+  const catchUp = computed(() => {
+    const open = installments.value.filter((row) => row.pagado < row.valor)
+    const late = open.filter((row) => row.fecha < today)
+    const next = open.find((row) => row.fecha >= today) ?? null
+    const lateAmount = late.reduce((sum, row) => sum + row.valor - row.pagado, 0)
+    const nextAmount = next ? next.valor - next.pagado : 0
+    return { late, lateAmount, next, nextAmount, total: lateAmount + nextAmount, isToday: next?.fecha === today }
+  })
+  const whenNext = (value) => (value.isToday ? 'hoy' : value.next ? `el ${dateLabel(value.next.fecha)}` : 'ya')
+  const lateLabel = (count) => (count === 1 ? '1 cuota vencida' : `${count} cuotas vencidas`)
+
   const selectedInstallment = computed(() => {
     const row = installments.value.find((item) => item.n === selectedNumber.value)
     if (!row) return null
     const state = INSTALLMENT_STATES[installmentState(row, today)]
+    const missing = Math.max(0, row.valor - row.pagado)
+    const acc = catchUp.value
+    const isNext = acc.next?.n === row.n
+    const isLate = missing > 0 && row.fecha < today
+    let figures = [
+      { label: 'Valor', value: money(row.valor) },
+      { label: 'Pagado', value: money(row.pagado) },
+      { label: 'Falta', value: money(missing) },
+    ]
+    let note = ''
+    if (isNext && acc.late.length) {
+      figures = [
+        { label: 'Esta cuota', value: money(missing) },
+        { label: 'Vencido', value: money(acc.lateAmount), danger: true },
+        { label: 'Debe pagar', value: money(acc.total), strong: true },
+      ]
+      note = `Tiene ${lateLabel(acc.late.length)}: se cobran con esta. ${whenNext(acc) === 'hoy' ? 'Hoy' : `El ${dateLabel(row.fecha)}`} debe pagar ${money(acc.total)} para ponerse al día.`
+    } else if (isLate) {
+      note = acc.next
+        ? `Vencida: se cobra junto con ${acc.isToday ? 'la de hoy' : `la del ${dateLabel(acc.next.fecha)}`}. Para ponerse al día ${whenNext(acc)} debe ${money(acc.total)} (${lateLabel(acc.late.length)} + la cuota ${acc.next.n}).`
+        : `Vencida. Para ponerse al día debe ${money(acc.total)} (${lateLabel(acc.late.length)}).`
+    }
     return {
       title: `Cuota ${row.n} de ${installments.value.length}`,
-      subtitle: `Tocaba el ${dateLabel(row.fecha)}`,
+      subtitle: row.fecha < today ? `Tocaba el ${dateLabel(row.fecha)}` : row.fecha === today ? `Toca hoy, ${dateLabel(row.fecha)}` : `Toca el ${dateLabel(row.fecha)}`,
       state,
-      figures: [
-        { label: 'Valor', value: money(row.valor) },
-        { label: 'Pagado', value: money(row.pagado) },
-        { label: 'Falta', value: money(Math.max(0, row.valor - row.pagado)) },
-      ],
+      figures,
+      note,
       payments: payments.value
         .filter((payment) => payment.status !== 'voided' && payment.allocations?.some((part) => part.number === row.n))
         .map((payment) => ({
@@ -132,19 +165,33 @@ export const useLoanDetail = () => {
     }
   })
 
+  // Arriba del plan: cuánto para ponerse al día y de dónde sale.
+  const catchUpNote = computed(() => {
+    const acc = catchUp.value
+    if (!acc.next && !acc.late.length) return null
+    if (!acc.late.length) {
+      return acc.isToday
+        ? { tone: 'accent', title: `Hoy toca la cuota ${acc.next.n}`, text: `Paga ${money(acc.nextAmount)} y queda al día.` }
+        : { tone: 'success', title: 'Al día', text: `La próxima es la cuota ${acc.next.n}, el ${dateLabel(acc.next.fecha)}, por ${money(acc.nextAmount)}.` }
+    }
+    const parts = [`${lateLabel(acc.late.length)} (${money(acc.lateAmount)})`, acc.next && `${acc.isToday ? 'la de hoy' : `la del ${dateLabel(acc.next.fecha)}`} (${money(acc.nextAmount)})`].filter(Boolean)
+    return { tone: 'danger', title: `Para ponerse al día ${whenNext(acc)}: ${money(acc.total)}`, text: `${parts.join(' + ')}. Lo vencido se cobra junto con la siguiente cuota.` }
+  })
+
   // Estado de cuenta para mandarle al cliente (WhatsApp) o copiar.
   const statement = computed(() => {
     const value = loan.value
     if (!value) return ''
-    const next = installments.value.find((row) => row.pagado < row.valor)
+    const acc = catchUp.value
     const firstName = (value.client?.name ?? '').split(' ')[0]
     return [
       `Hola ${firstName}, este es el estado de su crédito ${value.code}:`,
       `• Prestado: ${money(value.amount)} · Total a pagar: ${money(value.total)}`,
       `• Pagado: ${money(value.paid)} (${value.paid_installments ?? 0} de ${value.installments_count} cuotas)`,
       `• Saldo: ${money(value.balance)}`,
-      value.overdue ? `• Vencido: ${money(value.overdue)}` : null,
-      next ? `• Próxima cuota: ${dateLabel(next.fecha)} por ${money(next.valor - next.pagado)}` : null,
+      acc.late.length ? `• Vencido: ${money(acc.lateAmount)} (${lateLabel(acc.late.length)})` : null,
+      acc.next && !acc.isToday ? `• Próxima cuota: ${dateLabel(acc.next.fecha)} por ${money(acc.nextAmount)}` : null,
+      acc.isToday || acc.late.length ? `• ${acc.isToday ? 'Hoy debe pagar' : 'Para ponerse al día'}: ${money(acc.total)}${acc.late.length ? ' (con lo vencido)' : ''}` : null,
       auth.tenant?.name ? `\n${auth.tenant.name}` : null,
     ].filter(Boolean).join('\n')
   })
@@ -199,6 +246,7 @@ export const useLoanDetail = () => {
     planSummary,
     selectedNumber,
     selectedInstallment,
+    catchUpNote,
     selectInstallment: (row) => { selectedNumber.value = selectedNumber.value === row.n ? null : row.n },
     closeInstallment: () => { selectedNumber.value = null },
     statementTo: computed(() => (phone.value && loan.value && ['active', 'paid'].includes(loan.value.status) ? whatsappHref(phone.value, statement.value) : null)),
@@ -208,6 +256,13 @@ export const useLoanDetail = () => {
     ].filter(Boolean) : [])),
     conditions,
     timeline,
+    // Cómo paga el cliente (todas sus rutas): ayuda a decidir si aprobar o renovar.
+    clientScore: computed(() => {
+      const client = loan.value?.client
+      if (!client) return null
+      if (!client.pay_score) return { score: null, label: 'Cliente nuevo', text: 'Aún no le ha vencido ninguna cuota.' }
+      return { score: client.pay_score, label: `Puntaje ${client.pay_score} · ${PAY_SCORES[client.pay_score].label}`, text: `${client.on_time_pct ?? 0} % de sus cuotas a tiempo` }
+    }),
     clientTo: computed(() => (loan.value?.client && validatePermissions('clients-show') ? { name: 'clients-show', params: { id: loan.value.client.id } } : null)),
     renewedFromTo: computed(() => (loan.value?.renewed_from ? { name: 'loans-show', params: { id: loan.value.renewed_from.id } } : null)),
     renewalTo: computed(() => (loan.value?.renewal ? { name: 'loans-show', params: { id: loan.value.renewal.id } } : null)),

@@ -7,7 +7,7 @@ import { AppEmpty, AppLoading, AppSkeleton } from '@/components/ui/feedback'
 import { useClientDetail } from '@/modules/clients/composables'
 
 const {
-  loading, notFound, client, eyebrow, documentLabel, since, status, data, location, directions, photos, canUpdate, editTo,
+  loading, notFound, client, eyebrow, documentLabel, since, status, payState, data, location, directions, photos, canUpdate, editTo,
   activeLoans, pastLoans, today, behavior, loadingBehavior, behaviorOffline, summary, canLend, lendTo,
 } = useClientDetail()
 </script>
@@ -33,7 +33,8 @@ const {
             <div class="flex min-w-0 flex-1 flex-col gap-2">
               <span class="text-body-sm text-muted-foreground">CC {{ documentLabel }}</span>
               <div class="flex flex-wrap gap-2">
-                <AppBadge :label="status.label" :tone="status.tone" dot />
+                <AppBadge v-if="client.is_blocked" :label="status.label" :tone="status.tone" dot />
+                <AppBadge v-if="payState" :label="payState.label" :tone="payState.tone" dot />
                 <AppBadge v-if="behavior?.score" :label="behavior.label" :tone="behavior.tone" />
                 <AppBadge v-if="client.occupation" :label="client.occupation" />
               </div>
@@ -63,6 +64,7 @@ const {
             <div v-for="figure in loan.figures" :key="figure.label" class="flex min-w-0 flex-col rounded-xl bg-muted/60 px-3 py-2">
               <dt class="truncate text-caption text-muted-foreground">{{ figure.label }}</dt>
               <dd :class="['truncate font-semibold tabular-nums', figure.tone]">{{ figure.value }}</dd>
+              <dd v-if="figure.hint" class="text-[11px] leading-tight text-muted-foreground">{{ figure.hint }}</dd>
             </div>
           </dl>
           <p class="mt-3 text-caption text-muted-foreground">{{ loan.terms }}</p>
@@ -100,15 +102,15 @@ const {
                 <b class="font-display text-display-sm tabular-nums">{{ behavior.onTime }}</b>
                 <span class="pb-1.5 text-body-sm text-muted-foreground">de las cuotas a tiempo</span>
               </div>
-              <dl class="grid grid-cols-4 gap-2">
+              <dl :class="['grid gap-2', behavior.stats.length === 4 ? 'grid-cols-4' : 'grid-cols-2']">
                 <div v-for="stat in behavior.stats" :key="stat.label" class="flex min-w-0 flex-col">
                   <dt class="truncate text-caption text-muted-foreground">{{ stat.label }}</dt>
                   <dd :class="['font-semibold tabular-nums', stat.danger && 'text-danger']">{{ stat.value }}</dd>
                 </div>
               </dl>
-              <p class="text-caption text-muted-foreground">{{ behavior.loans }} · {{ behavior.lastPayment }}</p>
+              <p class="text-caption text-muted-foreground">{{ [behavior.loans, behavior.lastPayment].filter(Boolean).join(' · ') }}</p>
             </div>
-            <div class="flex flex-col gap-1.5">
+            <div v-if="behavior.calendar.length" class="flex flex-col gap-1.5">
               <span class="text-caption font-semibold text-muted-foreground">Últimas 5 semanas</span>
               <div class="grid max-w-75 grid-cols-7 gap-1 text-center text-[10px] font-semibold text-muted-foreground" aria-hidden="true">
                 <span v-for="(day, index) in behavior.weekdays" :key="index">{{ day }}</span>
@@ -124,7 +126,7 @@ const {
               <component :is="loan.to ? 'RouterLink' : 'div'" :to="loan.to" :class="['flex items-center gap-3 rounded-xl px-2 py-3', loan.to && 'transition hover:bg-muted/60']">
                 <span class="flex min-w-0 flex-1 flex-col">
                   <b class="truncate text-body-sm">{{ loan.title }}</b>
-                  <span class="truncate text-caption text-muted-foreground tabular-nums">{{ loan.detail }}</span>
+                  <span :class="['truncate text-caption tabular-nums', loan.late ? 'text-warning' : 'text-muted-foreground']">{{ loan.detail }}</span>
                 </span>
                 <AppLoanStatus :status="loan.state" />
                 <span v-if="loan.to" class="icon-[solar--alt-arrow-right-linear] size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
