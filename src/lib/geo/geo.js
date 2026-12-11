@@ -26,5 +26,35 @@ export const orderByProximity = (start, stops) => {
     return out;
 };
 
+/**
+ * Orden de visita que no se enreda: el más cercano y desde ahí el siguiente más cercano, y luego 2-opt (si dos tramos
+ * se cruzan, invierte el pedazo del medio y el recorrido queda más corto y sin cruces). Camino abierto desde `start`:
+ * no hay que volver al inicio. Tope de tiempo para no trabar el celular con rutas grandes.
+ */
+export const optimizeRoute = (start, stops, { budgetMs = 60 } = {}) => {
+    const path = orderByProximity(start, stops)
+    const n = path.length
+    if (n < 4) return path
+    const d = (a, b) => (a && b ? straightDistance(a, b) : 0)
+    const began = Date.now()
+    let improved = true
+    while (improved && Date.now() - began < budgetMs) {
+        improved = false
+        for (let i = 0; i < n - 1; i++) {
+            const before = i === 0 ? start : path[i - 1]
+            for (let j = i + 1; j < n; j++) {
+                const after = j === n - 1 ? null : path[j + 1]
+                const delta = d(before, path[j]) + d(path[i], after) - d(before, path[i]) - d(path[j], after)
+                if (delta < -0.5) {
+                    path.splice(i, j - i + 1, ...path.slice(i, j + 1).reverse())
+                    improved = true
+                }
+            }
+            if (Date.now() - began >= budgetMs) break
+        }
+    }
+    return path.map((stop) => ({ ...stop, distance: straightDistance(start, stop) }))
+}
+
 /** ¿El cobro se registró cerca de la casa? (alerta antifraude, configurable por negocio) */
 export const isNearHome = (position, home, maxMeters = 300) => (straightDistance(position, home) ?? Infinity) <= maxMeters;

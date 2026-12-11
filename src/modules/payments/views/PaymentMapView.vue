@@ -9,7 +9,7 @@ import { ClientIdentity } from '@/modules/clients/components'
 import { usePaymentMap } from '@/modules/payments/composables'
 
 const {
-  loading, stops, me, line, arrived, selected, focus, current, list, title, missingNote, empty, finishTo, backTo, syncButton, syncScreen, select, selectNext, selectPrev,
+  loading, stops, me, line, trail, arrived, selected, focus, current, list, title, missingNote, empty, finishTo, backTo, syncButton, syncScreen, select, selectNext, selectPrev,
   locateMe, locating,
 } = usePaymentMap()
 </script>
@@ -17,7 +17,7 @@ const {
 <template>
   <MapLayout>
     <template #map>
-      <AppMap v-if="!loading" :stops="stops" :me="me" :line="line" :arrived="arrived" :selected="selected" :focus="focus" :zoom="16" fit class="!rounded-none" @stop-click="select($event.id)" />
+      <AppMap v-if="!loading" :stops="stops" :me="me" :line="line" :trail="trail" :arrived="arrived" :selected="selected" :focus="focus" :zoom="16" fit class="!rounded-none" @stop-click="select($event.id)" />
     </template>
 
     <template #top>

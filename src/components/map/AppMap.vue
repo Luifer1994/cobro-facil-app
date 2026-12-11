@@ -8,7 +8,7 @@ import { useTheme } from '@/composables/ui';
 // Mapa real (MapLibre GL + OpenStreetMap). MISMA API que MapPreview para cambiar uno por otro sin tocar la vista.
 // stops: [{ id, lat, lng, estado, label, title?, color?, small?, person?, live?, name? }]
 //   small: punto chico (casas de clientes) · person: cobrador (avatar grande con su nombre debajo; `live` le pone halo) · color: token del color (p. ej. '--route-gold') que manda sobre el estado · estado: al-dia | atrasado | mora | done (cobrado, gris) | no-pago (gris)
-// me: { lat, lng } · route: dibuja el recorrido recto en orden · line: [{ lat, lng }] recorrido ya armado (p. ej. por las
+// me: { lat, lng } · trail: [{ lat, lng }] el resto del recorrido, tenue · route: dibuja el recorrido recto en orden · line: [{ lat, lng }] recorrido ya armado (p. ej. por las
 // calles hasta la siguiente parada), con la raya punteada del diseño · arrived: id de la parada a la que ya llegó (late).
 // selected: id de la parada resaltada (el mapa vuela hasta ella) · fit: al cargar encuadra todas las paradas.
 // focus: { lat, lng } nuevo cada vez que hay que llevar el mapa a un punto (p. ej. "mi ubicación").
@@ -19,6 +19,8 @@ const props = defineProps({
     me: { type: Object, default: null },
     route: Boolean,
     line: { type: Array, default: null },
+    // Resto del recorrido, tenue (lo que viene después de las próximas paradas).
+    trail: { type: Array, default: null },
     arrived: { type: [String, Number], default: null },
     zoom: { type: Number, default: 15 },
     selected: { type: [String, Number], default: null },
@@ -140,6 +142,14 @@ const draw = () => {
         meMarker = new maplibre.Marker({ element: me }).setLngLat([props.me.lng, props.me.lat]).addTo(map);
     }
 
+    const trailData = { type: 'Feature', geometry: { type: 'LineString', coordinates: (props.trail ?? []).map((p) => [p.lng, p.lat]) } };
+    const trailSrc = map.getSource('trail');
+    if (trailSrc) trailSrc.setData(trailData);
+    else {
+        map.addSource('trail', { type: 'geojson', data: trailData });
+        map.addLayer({ id: 'trail', type: 'line', source: 'trail', paint: { 'line-color': token('--map-route'), 'line-width': 2.5, 'line-opacity': 0.35 }, layout: { 'line-join': 'round', 'line-cap': 'round' } });
+    }
+
     const points = props.line ?? (props.route ? [props.me, ...props.stops.filter((s) => !isVisited(s.estado))].filter(Boolean) : []);
     const data = { type: 'Feature', geometry: { type: 'LineString', coordinates: points.map((p) => [p.lng, p.lat]) } };
     const src = map.getSource('route');
@@ -186,7 +196,7 @@ onMounted(async () => {
     // El contenedor puede crecer después de montar (tarjeta, hoja que abre): sin esto el mapa queda recortado.
     resizeObserver = new ResizeObserver(() => map?.resize());
     resizeObserver.observe(el.value);
-    watch(() => [props.stops, props.me, props.selected, props.line, props.arrived], draw, { deep: true });
+    watch(() => [props.stops, props.me, props.selected, props.line, props.trail, props.arrived], draw, { deep: true });
     watch(() => props.selected, () => ready && flyToSelected());
     watch(() => props.focus, (point) => point && map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), props.zoom) }));
 });

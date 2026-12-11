@@ -10,6 +10,7 @@ import { readLoan } from '@/modules/loans/local'
 import { readPayment, readPaymentDay } from '@/modules/payments/local'
 import { readExpenseSummary } from '@/modules/expenses/local'
 import { dateKey } from '@/lib/loan'
+import { optimizeRoute } from '@/lib/geo'
 import { readMyBox } from '@/modules/cashSessions/local'
 import { readLoanContext } from '@/modules/loans/local'
 
@@ -104,6 +105,21 @@ describe('prestar sin señal sin haber abierto la pantalla con señal', () => {
     expect(context.payment_methods.map((m) => m.id)).toEqual(['CASH', 'MYNEQUI'])
     // Quien maneja la plata del negocio también entrega desde las cuentas del negocio.
     expect((await readLoanContext(db, { routeId: 'R1', userId: 'U1', business: true, today })).payment_methods.map((m) => m.id)).toContain('NEQUI')
+  })
+})
+
+describe('orden de la ruta en el mapa', () => {
+  it('deshace los cruces: el recorrido queda más corto que el del más cercano y sin repetir paradas', async () => {
+    const { orderByProximity, straightDistance } = await import('@/lib/geo')
+    const start = { lat: 10.96, lng: -74.80 }
+    let seed = 7
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+    const stops = Array.from({ length: 200 }, (_, i) => ({ id: i, lat: 10.95 + rand() * 0.04, lng: -74.82 + rand() * 0.04 }))
+    const length = (path) => path.reduce((sum, p, i) => sum + straightDistance(i ? path[i - 1] : start, p), 0)
+    const greedy = orderByProximity(start, stops)
+    const better = optimizeRoute(start, stops, { budgetMs: 500 })
+    expect(new Set(better.map((p) => p.id)).size).toBe(200)
+    expect(length(better)).toBeLessThan(length(greedy))
   })
 })
 

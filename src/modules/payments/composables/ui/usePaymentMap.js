@@ -6,10 +6,10 @@ import { useCurrentPosition } from '@/composables/device'
 import { useRefreshScreen } from '@/composables/query'
 import { useOfflineMapArea } from '@/composables/map'
 import { distance, money } from '@/lib/format'
-import { orderByProximity, straightDistance } from '@/lib/geo'
+import { optimizeRoute, straightDistance } from '@/lib/geo'
 import { etaSeconds, streetRoute } from '@/lib/map'
 import { isOnline } from '@/sync/network'
-import { ARRIVAL_MAX_ACCURACY, ARRIVAL_METERS, REROUTE_METERS, STATE_NOTE } from '@/modules/payments/constants'
+import { ARRIVAL_MAX_ACCURACY, ARRIVAL_METERS, REROUTE_METERS, ROUTE_NUMBERED_STOPS, STATE_NOTE } from '@/modules/payments/constants'
 
 const minutes = (seconds) => `${Math.max(1, Math.round(seconds / 60))} min`
 
@@ -42,7 +42,8 @@ export const usePaymentMap = () => {
 
   const pending = computed(() => day.value?.pending ?? [])
   const located = computed(() => pending.value.filter((item) => item.client.latitude !== null).map((item) => ({ lat: item.client.latitude, lng: item.client.longitude, item })))
-  const ordered = computed(() => (anchor.value ? orderByProximity(anchor.value, located.value) : located.value).map((point) => point.item))
+  // El orden más corto sin cruces desde donde está (se recalcula solo al moverse REROUTE_METERS o al cambiar la ruta).
+  const ordered = computed(() => (anchor.value ? optimizeRoute(anchor.value, located.value) : located.value).map((point) => point.item))
   const visited = computed(() => (day.value?.done ?? []).filter((item) => item.client.latitude !== null))
 
   const currentIndex = computed(() => {
@@ -70,31 +71,40 @@ export const usePaymentMap = () => {
   })
 
   const stops = computed(() => [
+    // Los visitados, chicos y en gris (✓ pagó, ! no pagó).
     ...visited.value.map((item) => ({
       id: item.loan_id,
       lat: item.client.latitude,
       lng: item.client.longitude,
       estado: item.visit.result === 'paid' ? 'done' : 'no-pago',
       label: item.visit.result === 'paid' ? '✓' : '!',
+      small: true,
       title: `${item.client.name}: ${item.visit.result === 'paid' ? 'pagó' : 'no pagó'}`,
     })),
-    ...ordered.value.map((item, index) => ({
-      id: item.loan_id,
-      lat: item.client.latitude,
-      lng: item.client.longitude,
-      estado: item.state,
-      label: String(index + 1),
-      title: `${index + 1}. ${item.client.name}`,
-    })),
+    // Las próximas paradas con su número; las demás, puntos chicos del color de su estado (sin número: no se amontonan).
+    ...ordered.value.map((item, index) => {
+      const upcoming = index >= currentIndex.value && index < currentIndex.value + ROUTE_NUMBERED_STOPS
+      return {
+        id: item.loan_id,
+        lat: item.client.latitude,
+        lng: item.client.longitude,
+        estado: item.state,
+        label: upcoming ? String(index + 1) : '',
+        small: !upcoming,
+        title: `${index + 1}. ${item.client.name}`,
+      }
+    }),
   ])
 
-  // La línea: de donde estoy a la parada elegida (por las calles si hay) y de ahí toda la ruta en orden.
+  // La línea fuerte: de donde estoy a la parada elegida (por las calles si hay) y las próximas en orden. Tenue: el resto.
+  const pointOf = (item) => ({ lat: item.client.latitude, lng: item.client.longitude })
   const line = computed(() => {
     if (!next.value) return []
-    const rest = ordered.value.slice(currentIndex.value + 1).map((item) => ({ lat: item.client.latitude, lng: item.client.longitude }))
+    const soon = ordered.value.slice(currentIndex.value + 1, currentIndex.value + ROUTE_NUMBERED_STOPS).map(pointOf)
     const toNext = leg.value?.path ?? [nextPoint.value]
-    return [...(here.value ? [here.value] : []), ...toNext, ...rest]
+    return [...(here.value ? [here.value] : []), ...toNext, ...soon]
   })
+  const trail = computed(() => ordered.value.slice(currentIndex.value + ROUTE_NUMBERED_STOPS - 1).map(pointOf))
 
   const current = computed(() => {
     const item = next.value
@@ -145,6 +155,7 @@ export const usePaymentMap = () => {
     stops,
     me: here,
     line,
+    trail,
     arrived: computed(() => (arrived.value ? next.value?.loan_id : null)),
     selected: computed(() => current.value?.loan_id ?? null),
     focus,
