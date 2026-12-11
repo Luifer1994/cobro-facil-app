@@ -79,6 +79,9 @@ export const useRouteLive = () => {
         color: DAY_STOP_STATUS[stop.status].color,
       })),
       ...collectors.value.filter((row) => row.position).map((row) => ({
+      person: true,
+      live: !row.offline,
+      name: row.offline ? `${row.name.split(' ')[0]} · sin señal` : row.name.split(' ')[0],
       id: row.id,
       lat: row.position.lat,
       lng: row.position.lng,

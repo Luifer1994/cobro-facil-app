@@ -1,4 +1,4 @@
-import { MAP_STYLE_URL, OFFLINE_MAP } from '@/config/map'
+import { MAP_STYLE_DARK_URL, MAP_STYLE_URL, OFFLINE_MAP } from '@/config/map'
 import { isStored, readStored, store } from '@/lib/map/offlineStore'
 
 const PREFIX = `${OFFLINE_MAP.scheme}://`
@@ -107,9 +107,9 @@ function tilesAround(points, marginKm, zoom) {
 
 /** De dónde salen los tiles: lo dice el propio estilo del mapa, no la app. */
 async function tileSources() {
-  // El estilo del mapa (el tema oscuro lo pinta la app encima con --map-*).
+  // Los dos estilos (claro y oscuro): sin señal el mapa se ve igual en el tema que tenga puesto.
   const styles = await Promise.all(
-    [MAP_STYLE_URL].map(async (url) =>
+    [MAP_STYLE_URL, MAP_STYLE_DARK_URL].map(async (url) =>
       decode(await load(url, 'Style'), 'json'),
     ),
   )

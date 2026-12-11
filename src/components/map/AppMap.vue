@@ -1,16 +1,19 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { MAP_STYLE_URL } from '@/config/map';
-import { offlineTransformRequest, registerOfflineMap } from '@/lib/map';
+import { mapStyleFor } from '@/config/map';
+import { declutterMapStyle, highlightMapPlaces, offlineTransformRequest, registerOfflineMap } from '@/lib/map';
+import { useTheme } from '@/composables/ui';
 
 // Mapa real (MapLibre GL + OpenStreetMap). MISMA API que MapPreview para cambiar uno por otro sin tocar la vista.
-// stops: [{ id, lat, lng, estado, label, title?, color?, small? }] · small: punto chico (p. ej. casas de clientes bajo los cobradores) · color: token del color (p. ej. '--route-gold') que manda sobre el estado · estado: al-dia | atrasado | mora | done (cobrado, gris) | no-pago (gris)
+// stops: [{ id, lat, lng, estado, label, title?, color?, small?, person?, live?, name? }]
+//   small: punto chico (casas de clientes) · person: cobrador (avatar grande con su nombre debajo; `live` le pone halo) · color: token del color (p. ej. '--route-gold') que manda sobre el estado · estado: al-dia | atrasado | mora | done (cobrado, gris) | no-pago (gris)
 // me: { lat, lng } · route: dibuja el recorrido recto en orden · line: [{ lat, lng }] recorrido ya armado (p. ej. por las
 // calles hasta la siguiente parada), con la raya punteada del diseño · arrived: id de la parada a la que ya llegó (late).
 // selected: id de la parada resaltada (el mapa vuela hasta ella) · fit: al cargar encuadra todas las paradas.
 // focus: { lat, lng } nuevo cada vez que hay que llevar el mapa a un punto (p. ej. "mi ubicación").
-// Funciona sin señal (lib/map/offlineMap). El estilo sale de VITE_MAP_STYLE_URL (p. ej. OpenFreeMap) y toma los colores del tema en `--map-*`.
+// Funciona sin señal (lib/map/offlineMap). Estilo claro u oscuro según el tema (como Voy Pa Esa: VITE_MAP_STYLE_URL y
+// VITE_MAP_STYLE_DARK_URL); al cambiar de tema se cambia el estilo y se vuelve a dibujar lo nuestro.
 const props = defineProps({
     stops: { type: Array, default: () => [] },
     me: { type: Object, default: null },
@@ -28,6 +31,9 @@ let map;
 let maplibre;
 let markers = [];
 let meMarker;
+let ready = false;
+let resizeObserver;
+const { isDark } = useTheme();
 const COLOR_TOKEN = { 'al-dia': '--primary', atrasado: '--warning', mora: '--danger', done: '--map-done', 'no-pago': '--map-done' };
 const token = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const color = (estado) => token(COLOR_TOKEN[estado] ?? '--primary');
@@ -39,9 +45,46 @@ const dotClass = (on, visited, small) => [
     on ? 'z-10 size-11 text-sm ring-4 ring-foreground/25' : small ? '' : visited ? 'size-6 text-[11px] opacity-90' : 'z-[1] size-8 text-xs',
 ].join(' ');
 
+/** Cobrador: avatar grande del color de su ruta, borde blanco, halo si está en vivo y su nombre debajo. */
+const personMarker = (s) => {
+    const wrap = document.createElement('button');
+    wrap.type = 'button';
+    wrap.className = 'flex flex-col items-center gap-1';
+    wrap.style.zIndex = '5';
+    const avatar = document.createElement('span');
+    avatar.className = ['relative grid size-12 place-items-center rounded-full border-4 border-white text-sm font-extrabold text-white shadow-pop', s.id === props.selected ? 'ring-4 ring-foreground/30' : ''].join(' ');
+    avatar.style.background = s.color ? token(s.color) : color(s.estado);
+    if (s.live) {
+        const halo = document.createElement('span');
+        halo.className = 'pointer-events-none absolute -inset-3 animate-ping rounded-full opacity-40';
+        halo.style.background = avatar.style.background;
+        avatar.appendChild(halo);
+    }
+    const initials = document.createElement('span');
+    initials.className = 'relative';
+    initials.textContent = s.label ?? '';
+    avatar.appendChild(initials);
+    const name = document.createElement('span');
+    name.className = 'max-w-32 truncate rounded-full bg-card px-2 py-0.5 text-[11px] font-bold text-foreground shadow-pop';
+    name.textContent = s.name ?? s.title ?? '';
+    wrap.append(avatar, name);
+    return wrap;
+};
+
 const draw = () => {
+    if (!ready) return;
     markers.forEach((m) => m.remove());
     markers = props.stops.map((s) => {
+        if (s.person) {
+            const element = personMarker(s);
+            element.setAttribute('aria-label', s.title ?? s.name ?? 'Cobrador');
+            element.onclick = (event) => {
+                event.stopPropagation();
+                emit('stop-click', s);
+            };
+            // Ancla abajo del avatar (no del nombre) para que quede encima de su posición.
+            return new maplibre.Marker({ element, anchor: 'top', offset: [0, -24] }).setLngLat([s.lng, s.lat]).addTo(map);
+        }
         const dot = document.createElement('button');
         dot.type = 'button';
         dot.className = dotClass(s.id === props.selected, isVisited(s.estado), s.small);
@@ -100,19 +143,40 @@ const flyToSelected = () => {
 
 onMounted(async () => {
     maplibre = (await import('maplibre-gl')).default;
+    // Si la pantalla se cerró mientras cargaba MapLibre, no hay dónde dibujar.
+    if (!el.value) return;
     registerOfflineMap(maplibre);
     const first = props.stops.find((s) => s.id === props.selected) ?? props.me ?? props.stops[0] ?? { lat: 9.79, lng: -74.78 };
     // Todo lo que pide el mapa pasa por la copia del celular (lib/map/offlineMap): sin señal se sigue viendo.
-    map = new maplibre.Map({ container: el.value, style: MAP_STYLE_URL, transformRequest: offlineTransformRequest, center: [first.lng, first.lat], zoom: props.zoom, attributionControl: { compact: true } });
-    map.on('load', () => {
+    map = new maplibre.Map({ container: el.value, style: mapStyleFor(isDark.value), transformRequest: offlineTransformRequest, center: [first.lng, first.lat], zoom: props.zoom, attributionControl: { compact: true } });
+    let fitted = false;
+    // Cada vez que entra un estilo (al abrir y al cambiar entre claro y oscuro) se limpia y se vuelve a dibujar lo
+    // nuestro: cambiar de estilo borra la línea de la ruta.
+    map.on('style.load', () => {
+        declutterMapStyle(map);
+        highlightMapPlaces(map);
+        ready = true;
         draw();
-        if (props.fit && props.selected === null) fitAll();
+        if (!fitted && props.fit && props.selected === null) fitAll();
+        fitted = true;
     });
-    watch(() => [props.stops, props.me, props.selected, props.line, props.arrived], () => map.loaded() && draw(), { deep: true });
-    watch(() => props.selected, () => map.loaded() && flyToSelected());
+    // El contenedor puede crecer después de montar (tarjeta, hoja que abre): sin esto el mapa queda recortado.
+    resizeObserver = new ResizeObserver(() => map?.resize());
+    resizeObserver.observe(el.value);
+    watch(() => [props.stops, props.me, props.selected, props.line, props.arrived], draw, { deep: true });
+    watch(() => props.selected, () => ready && flyToSelected());
     watch(() => props.focus, (point) => point && map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), props.zoom) }));
 });
-onBeforeUnmount(() => map?.remove());
+// Claro ↔ oscuro: se cambia el estilo del mapa (no se invierte el dibujo).
+watch(isDark, (dark) => {
+    if (!map) return;
+    ready = false;
+    map.setStyle(mapStyleFor(dark), { diff: false });
+});
+onBeforeUnmount(() => {
+    resizeObserver?.disconnect();
+    map?.remove();
+});
 
 </script>
 

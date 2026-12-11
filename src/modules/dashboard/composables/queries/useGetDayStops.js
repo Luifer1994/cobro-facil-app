@@ -1,5 +1,5 @@
 import { computed, toValue } from 'vue'
-import { useQuery } from '@tanstack/vue-query'
+import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { dashboardKeys } from '@/modules/dashboard/cache'
 import { getDayStops } from '@/modules/dashboard/repositories'
 
@@ -9,6 +9,8 @@ export const useGetDayStops = (routeId = null) => {
     queryKey: computed(() => dashboardKeys.dayStops(toValue(routeId))),
     queryFn: () => getDayStops(toValue(routeId) ? { route_id: toValue(routeId) } : {}),
     refetchInterval: 60_000,
+    // Al cambiar de ruta se sigue viendo lo anterior hasta que llega lo nuevo (los filtros no parpadean).
+    placeholderData: keepPreviousData,
   })
   return { dayStops: data, isLoading }
 }

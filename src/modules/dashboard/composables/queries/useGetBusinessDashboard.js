@@ -1,5 +1,5 @@
 import { computed, toValue } from 'vue'
-import { useQuery } from '@tanstack/vue-query'
+import { keepPreviousData, useQuery } from '@tanstack/vue-query'
 import { isOnline } from '@/sync/network'
 import { dashboardKeys } from '@/modules/dashboard/cache'
 import { getBusinessDashboard } from '@/modules/dashboard/repositories'
@@ -11,6 +11,8 @@ export const useGetBusinessDashboard = (enabled, routeId = null) => {
     queryFn: () => getBusinessDashboard(toValue(routeId) ? { route_id: toValue(routeId) } : {}),
     enabled: computed(() => toValue(enabled) && isOnline.value),
     refetchInterval: 60_000,
+    // Al cambiar de ruta se sigue viendo lo anterior hasta que llega lo nuevo (los filtros no parpadean).
+    placeholderData: keepPreviousData,
     staleTime: 30_000,
   })
   return { business: data, isLoading, isFetching, isError }
