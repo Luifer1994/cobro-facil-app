@@ -92,11 +92,11 @@ describe('gasto con medios de pago', () => {
     await createExpense(db, { id: 'EX1', categoryId: 'FOOD', amount: 4000 }, session)
     let [command] = await openCommands(db)
     expect(command.payload.payments).toEqual([{ payment_method_id: 'CASH', amount: 4000 }])
-    const before = await readMyBox(db, { userId: 'U1', routeId: 'R1', today })
+    const before = await readMyBox(db, { userId: 'U1', today })
     await createExpense(db, { id: 'EX2', categoryId: 'FOOD', amount: 6000, parts: [{ methodId: 'CASH', amount: 2000 }, { methodId: 'NEQUI', amount: 4000 }] }, session)
     command = (await openCommands(db)).find((c) => c.entity_id === 'EX2')
     expect(command.payload.payments).toEqual([{ payment_method_id: 'CASH', amount: 2000 }, { payment_method_id: 'NEQUI', amount: 4000 }])
-    const after = await readMyBox(db, { userId: 'U1', routeId: 'R1', today })
+    const after = await readMyBox(db, { userId: 'U1', today })
     expect(after.totals.expenses - before.totals.expenses).toBe(2000)
     expect(after.totals.expenses_other - before.totals.expenses_other).toBe(4000)
     expect(before.expected - after.expected).toBe(2000)
@@ -159,10 +159,17 @@ describe('caja abierta', () => {
     await expect(createPayment(db, { id: 'P10', loanId: 'L1', amount: 1000, methodId: 'CASH' }, { ...session, canSettle: true })).rejects.toThrow('ábrela en Liquidación')
   })
 
-  it('la caja es de la ruta: con caja en otra ruta tampoco', async () => {
+  it('la caja es del usuario, no de la ruta: abierta desde otra ruta (o sin ruta) también sirve', async () => {
     await db.cash_sessions.clear()
-    await db.cash_sessions.put({ id: 'BOX2', user_id: 'U1', collection_route_id: 'R2', status: 'open', base_amount: 0, top_ups: 0, sync_version: 1 })
-    await expect(createPayment(db, { id: 'P11', loanId: 'L1', amount: 1000, methodId: 'CASH' }, session)).rejects.toThrow('No tienes la caja abierta')
+    await db.cash_sessions.put({ id: 'BOX2', user_id: 'U1', collection_route_id: null, status: 'open', base_amount: 0, top_ups: 0, sync_version: 1 })
+    const { data } = await createPayment(db, { id: 'P11', loanId: 'L1', amount: 1000, methodId: 'CASH' }, session)
+    expect(data.amount).toBe(1000)
+  })
+
+  it('la caja de otra persona no sirve', async () => {
+    await db.cash_sessions.clear()
+    await db.cash_sessions.put({ id: 'BOX3', user_id: 'U2', collection_route_id: null, status: 'open', base_amount: 0, top_ups: 0, sync_version: 1 })
+    await expect(createPayment(db, { id: 'P12', loanId: 'L1', amount: 1000, methodId: 'CASH' }, session)).rejects.toThrow('No tienes la caja abierta')
   })
 })
 
@@ -185,19 +192,19 @@ describe('collectPayment con varios medios', () => {
   })
 
   it('Mi caja: el efectivo suma a lo que entrega y Nequi va aparte', async () => {
-    const before = await readMyBox(db, { userId: 'U1', routeId: 'R1', today })
+    const before = await readMyBox(db, { userId: 'U1', today })
     await collectPayment(db, {
       id: 'G3-A', groupId: 'G3', loanId: 'L1',
       parts: [{ methodId: 'CASH', amount: 20000, isCash: true }, { methodId: 'NEQUI', amount: 15000, isCash: false }],
       evidence: new Blob(['x'], { type: 'image/jpeg' }),
     }, session)
-    const after = await readMyBox(db, { userId: 'U1', routeId: 'R1', today })
+    const after = await readMyBox(db, { userId: 'U1', today })
     expect(after.totals.cash_collected - before.totals.cash_collected).toBe(20000)
     expect(after.expected - before.expected).toBe(20000)
     expect(after.totals.other_methods.find((m) => m.id === 'NEQUI')?.amount).toBe(15000)
     expect(after.movements.slice(0, 2).every((m) => m.sync === 'pending')).toBe(true)
-    // En otra ruta no hay caja.
-    expect(await readMyBox(db, { userId: 'U1', routeId: 'R2', today })).toBeNull()
+    // Otra persona no tiene caja.
+    expect(await readMyBox(db, { userId: 'U2', today })).toBeNull()
   })
 
   it('no deja repetir el mismo medio', async () => {

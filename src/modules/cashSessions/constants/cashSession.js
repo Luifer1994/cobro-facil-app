@@ -13,3 +13,13 @@ export const MOVEMENT_KIND = {
   loan: { label: 'Crédito entregado', icon: 'icon-[solar--hand-money-linear]', tone: 'muted' },
   expense: { label: 'Gasto', icon: 'icon-[solar--gas-station-linear]', tone: 'danger' },
 }
+
+/** Historial de cajas: columnas de la tabla. */
+export const CASH_HISTORY_COLUMNS = [
+  { field: 'collector', header: 'Persona' },
+  { field: 'dayLabel', header: 'Día' },
+  { field: 'hours', header: 'Horario', hideMd: true },
+  { field: 'expectedLabel', header: 'Debía entregar', hideMd: true },
+  { field: 'countedLabel', header: 'Entregó' },
+  { field: 'difference', header: 'Resultado' },
+]

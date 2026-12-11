@@ -2,7 +2,7 @@ import { ref } from 'vue'
 import { useOpenCashSession } from '@/modules/cashSessions/composables/mutations'
 
 /**
- * Abrir caja (modal): a quién y en qué ruta (viene de la fila o de la caja que se acaba de liquidar), la base con la que
+ * Abrir caja (modal): a quién (la caja es de la persona, no de la ruta; viene de la fila o de la caja que se acaba de liquidar), la base con la que
  * sale y una nota (p. ej. "turno de la tarde"). `onOpened(caja)` para ir a ella.
  */
 export const useOpenCashForm = ({ onOpened } = {}) => {
@@ -29,7 +29,7 @@ export const useOpenCashForm = ({ onOpened } = {}) => {
       note.value = ''
       open.value = true
     },
-    saveOpen: () => save({ user_id: target.value.user_id, collection_route_id: target.value.route_id, base_amount: base.value ?? 0, note: note.value.trim() || null }),
+    saveOpen: () => save({ user_id: target.value.user_id, base_amount: base.value ?? 0, note: note.value.trim() || null }),
     opening: isPending,
   }
 }

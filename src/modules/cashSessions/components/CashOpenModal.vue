@@ -17,7 +17,7 @@ defineEmits(['save'])
 </script>
 
 <template>
-  <AppModal v-model:visible="visible" title="Abrir caja" :description="target ? `${target.name} · Ruta ${target.route}. Cuenta desde la última liquidación de hoy.` : ''">
+  <AppModal v-model:visible="visible" title="Abrir caja" :description="target ? `${target.name}: su caja sirve en todas sus rutas. Cuenta desde su última liquidación de hoy.` : ''">
     <form class="flex flex-col gap-4" novalidate @submit.prevent="$emit('save')">
       <AppField label="Base con la que sale" name="cash-base" required hint="El efectivo que se le entrega para prestar y dar cambio." :error="error('base_amount')">
         <AppInputMoney id="cash-base" v-model="base" />

@@ -21,10 +21,10 @@ export const useCashBoard = () => {
   const auth = useAuthStore()
   const route = useRoute()
 
-  // Quien liquida también cobra o presta: necesita su propia caja en la ruta activa (aunque no esté asignado a ella).
-  const myRow = computed(() => (board.value?.rows ?? []).find((row) => row.user_id === auth.user?.id && row.route_id === auth.activeRouteId) ?? null)
-  const canOpenMine = computed(() => !!auth.activeRouteId && !myRow.value?.open)
-  const openMine = () => openForm.startOpen(myRow.value ?? { user_id: auth.user?.id, name: auth.user?.name ?? 'Tú', route_id: auth.activeRouteId, route: auth.activeRoute?.name ?? '' })
+  // Quien liquida también cobra o presta: necesita su propia caja (aunque no esté asignado a ninguna ruta).
+  const myRow = computed(() => (board.value?.rows ?? []).find((row) => row.user_id === auth.user?.id) ?? null)
+  const canOpenMine = computed(() => !!board.value && !myRow.value?.open)
+  const openMine = () => openForm.startOpen(myRow.value ?? { user_id: auth.user?.id, name: auth.user?.name ?? 'Tú' })
   // Desde el aviso "Tu caja no está abierta" llega con ?open=me: abre el formulario de una vez.
   watch(board, (value) => {
     if (!value || route.query.open !== 'me') return
@@ -52,6 +52,8 @@ export const useCashBoard = () => {
         ],
       }
     }),
+    // Una tarjeta por persona (la caja es suya, sirve en todas sus rutas): arriba la caja abierta y su cuenta en vivo,
+    // luego las que ya se liquidaron ese día y al final lo que hizo en todo el día (todas sus cajas juntas).
     rows: computed(() => (board.value?.rows ?? []).map((row) => {
       const open = row.open
       const last = row.closed.at(-1)
@@ -60,26 +62,41 @@ export const useCashBoard = () => {
         : last ? (last.difference === 0 ? { label: 'Cuadrada', tone: 'success' } : { label: last.difference < 0 ? `Faltan ${money(-last.difference)}` : `Sobran ${money(last.difference)}`, tone: 'danger' })
           : { label: 'Sin caja', tone: 'neutral' }
       const totals = open?.totals
+      const day = row.day
       return {
-        key: `${row.user_id}-${row.route_id}`,
+        key: row.user_id,
         ...row,
         color: `--route-${row.color ?? 'emerald'}`,
+        routesLabel: row.routes.length ? row.routes.map((item) => item.name).join(' · ') : 'Sin ruta asignada',
         status,
+        openTitle: open ? `Caja abierta desde las ${time(open.opened_at)}` : '',
+        openBy: open?.opened_by ? `La abrió ${open.opened_by}` : '',
         figures: totals ? [
-          open && { label: 'Base', value: money(open.base_amount + (open.totals?.top_ups ?? 0)) },
-          { label: 'Cobrado', value: money(totals.cash_collected) },
-          { label: 'Prestó', value: money(totals.lent_cash) },
-          { label: 'Gastos', value: money(totals.expenses) },
-        ].filter(Boolean) : [],
+          { label: 'Base', value: money(open.base_amount + (totals.top_ups ?? 0)) },
+          { label: 'Cobró en efectivo', value: money(totals.cash_collected) },
+          { label: 'Prestó en efectivo', value: money(totals.lent_cash) },
+          { label: 'Gastó en efectivo', value: money(totals.expenses) },
+        ] : [],
+        others: totals?.other_collected ? `Además cobró ${money(totals.other_collected)} por otros medios (no pasa por su mano).` : '',
         toDeliver: open ? money(expectedOf(open)) : null,
         negative: open && expectedOf(open) < 0,
-        detail: open ? `Abierta desde ${time(open.opened_at)} · ${open.opened_by ?? ''}` : last ? `Liquidada a las ${time(last.closed_at)} · sin caja no puede cobrar, prestar ni gastar` : 'Sin caja abierta no puede cobrar, prestar ni gastar: ábrela (puede ser en cero).',
-        closed: row.closed.map((session) => ({ id: session.id, label: `${time(session.opened_at)} – ${time(session.closed_at)}`, value: money(session.counted_cash ?? 0), difference: session.difference, to: { name: 'settlement-show', params: { id: session.id } } })),
+        closedText: 'Sin caja abierta: no puede cobrar, prestar ni gastar. Ábrela (puede ser con base en cero).',
+        closed: row.closed.map((session) => ({
+          id: session.id,
+          label: `${time(session.opened_at)} – ${time(session.closed_at)}`,
+          value: money(session.counted_cash ?? 0),
+          badge: session.difference === 0 ? { label: 'Cuadró', tone: 'success' } : { label: session.difference < 0 ? `Faltaron ${money(-session.difference)}` : `Sobraron ${money(session.difference)}`, tone: 'danger' },
+          to: { name: 'settlement-show', params: { id: session.id } },
+        })),
+        dayLabel: day && (row.closed.length + (open ? 1 : 0)) > 1
+          ? `Todo el día (${row.closed.length + (open ? 1 : 0)} cajas): cobró ${money(day.cash_collected + (day.other_collected ?? 0))} · prestó ${money(day.lent_cash + (day.lent_other ?? 0))} · gastó ${money(day.expenses + (day.expenses_other ?? 0))}`
+          : '',
         settleTo: open ? { name: 'settlement-show', params: { id: open.id } } : null,
       }
     })),
     ...openForm,
     canOpenMine,
     openMine,
+    historyTo: { name: 'settlement-history' },
   }
 }

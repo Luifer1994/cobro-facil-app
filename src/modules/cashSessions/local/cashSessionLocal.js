@@ -4,13 +4,13 @@ import { readAllExpenses } from '@/modules/expenses/local'
 import { readLoans } from '@/modules/loans/local'
 
 /** Igual que EnsureCashOpenService::MESSAGE y SETTLER_MESSAGE del API (quien liquida se la abre él mismo). */
-export const CASH_CLOSED_MESSAGE = 'No tienes la caja abierta en esta ruta: pide en la oficina que te la abran (puede ser con base en cero).'
-export const CASH_CLOSED_SETTLER_MESSAGE = 'No tienes la caja abierta en esta ruta: ábrela en Liquidación (puede ser con base en cero).'
+export const CASH_CLOSED_MESSAGE = 'No tienes la caja abierta: pide en la oficina que te la abran (puede ser con base en cero).'
+export const CASH_CLOSED_SETTLER_MESSAGE = 'No tienes la caja abierta: ábrela en Liquidación (puede ser con base en cero).'
 
-/** La caja abierta del cobrador en la ruta (baja con la sincronización), o null. */
-export async function readOpenBox(db, userId, routeId) {
+/** La caja abierta del usuario (es suya, sirve en todas sus rutas; baja con la sincronización), o null. */
+export async function readOpenBox(db, userId) {
   const open = await db.cash_sessions.where('status').equals('open').toArray()
-  return open.find((session) => (!userId || session.user_id === userId) && (!routeId || session.collection_route_id === routeId)) ?? null
+  return open.find((session) => !userId || session.user_id === userId) ?? null
 }
 
 /**
@@ -18,7 +18,7 @@ export async function readOpenBox(db, userId, routeId) {
  * todos (cobrador, supervisor o administrador). El servidor vuelve a revisarlo con la hora real.
  */
 export async function assertCashOpen(db, session) {
-  if (!(await readOpenBox(db, session.userId, session.routeId))) throw new CommandError(session.canSettle ? CASH_CLOSED_SETTLER_MESSAGE : CASH_CLOSED_MESSAGE)
+  if (!(await readOpenBox(db, session.userId))) throw new CommandError(session.canSettle ? CASH_CLOSED_SETTLER_MESSAGE : CASH_CLOSED_MESSAGE)
 }
 
 const DELIVERED = ['active', 'paid', 'renewed']
@@ -29,11 +29,12 @@ const at = (iso) => (iso ? new Date(iso).getTime() : 0)
  * caja, lo cobrado en efectivo y por cada otro medio, lo prestado en efectivo, los gastos y lo que debe entregar.
  * Misma cuenta que CashAccount::expected del API: base + recargas + cobrado en efectivo − prestado en efectivo − gastos.
  */
-export async function readMyBox(db, { userId, routeId, today }) {
-  const box = await readOpenBox(db, userId, routeId)
+export async function readMyBox(db, { userId, today }) {
+  const box = await readOpenBox(db, userId)
   if (!box) return null
   const since = at(box.opened_at)
-  const mine = (row, field) => (!userId || !row[field] || row[field] === userId) && (!routeId || !row.collection_route_id || row.collection_route_id === routeId)
+  // De todas sus rutas: la caja es del usuario.
+  const mine = (row, field) => !userId || !row[field] || row[field] === userId
   const [payments, loans, expenses, methods] = await Promise.all([readAllPayments(db), readLoans(db, { today, overdueAfter: 3 }), readAllExpenses(db), db.payment_methods.toArray()])
   const methodById = new Map(methods.map((method) => [method.id, method]))
 

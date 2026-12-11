@@ -6,5 +6,5 @@ import { readMyBox } from '@/modules/cashSessions/local'
 export const useGetMyBox = () => {
   const auth = useAuthStore()
   const today = useBusinessDay()
-  return useLocalQuery((db, args) => readMyBox(db, args), () => ({ userId: auth.user?.id ?? null, routeId: auth.activeRouteId, today: today.value }))
+  return useLocalQuery((db, args) => readMyBox(db, args), () => ({ userId: auth.user?.id ?? null, today: today.value }))
 }

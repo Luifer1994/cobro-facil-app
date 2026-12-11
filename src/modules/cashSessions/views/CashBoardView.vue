@@ -8,13 +8,14 @@ import { CashOpenModal } from '@/modules/cashSessions/components'
 import { useCashBoard } from '@/modules/cashSessions/composables'
 
 const {
-  loading, date, maxDate, dateLabel, hero, rows, canOpenMine, openMine, openFormVisible, openTarget, openBase, openNote, openError, startOpen, saveOpen, opening,
+  loading, date, maxDate, dateLabel, hero, rows, canOpenMine, openMine, historyTo, openFormVisible, openTarget, openBase, openNote, openError, startOpen, saveOpen, opening,
 } = useCashBoard()
 </script>
 
 <template>
-  <AppPageHeader :eyebrow="dateLabel" title="Liquidación del día" description="Abre la caja de cada cobrador con su base y liquídala cuando vuelva.">
+  <AppPageHeader :eyebrow="dateLabel" title="Liquidación del día" description="Cada persona tiene una caja (sirve en todas sus rutas): ábrela con su base y liquídala cuando vuelva.">
     <AppDatePicker v-model="date" :max-date="maxDate" class="w-40" />
+    <AppButton label="Historial" icon="icon-[solar--history-linear]" variant="outline" :to="historyTo" collapse />
     <AppButton v-if="canOpenMine" label="Abrir mi caja" icon="icon-[solar--safe-square-linear]" variant="outline" collapse @click="openMine" />
   </AppPageHeader>
 
@@ -32,35 +33,48 @@ const {
             <span class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: `var(${row.color})` }" />
             <div class="min-w-0 flex-1">
               <b class="block truncate">{{ row.name }}</b>
-              <span class="text-caption text-muted-foreground">Ruta {{ row.route }} · {{ row.detail }}</span>
+              <span class="text-caption text-muted-foreground">{{ row.routesLabel }}</span>
             </div>
             <AppBadge :label="row.status.label" :tone="row.status.tone" dot />
           </div>
 
-          <dl v-if="row.figures.length" class="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <div v-for="figure in row.figures" :key="figure.label" class="min-w-0 rounded-xl bg-muted px-3 py-2">
-              <dt class="text-caption text-muted-foreground">{{ figure.label }}</dt>
-              <dd class="truncate font-display text-body-sm font-bold tabular-nums">{{ figure.value }}</dd>
+          <!-- La caja abierta: lo que va desde que se abrió (no lo de las cajas ya liquidadas). -->
+          <section v-if="row.settleTo" class="flex flex-col gap-2 rounded-xl border border-border p-3">
+            <div class="flex flex-wrap items-baseline justify-between gap-x-2">
+              <b class="text-body-sm">{{ row.openTitle }}</b>
+              <span class="text-caption text-muted-foreground">{{ row.openBy }}</span>
             </div>
-          </dl>
-
-          <AppAlert v-if="row.negative" tone="warning" title="Prestó más de lo que tenía">Falta registrar una recarga de base.</AppAlert>
-
-          <ul v-if="row.closed.length" class="flex flex-col gap-1 text-body-sm">
-            <li v-for="session in row.closed" :key="session.id">
-              <RouterLink :to="session.to" class="flex items-center justify-between gap-2 rounded-lg px-2 py-1 hover:bg-muted">
-                <span class="text-muted-foreground">Caja {{ session.label }}</span>
-                <span class="flex items-center gap-2"><b class="tabular-nums">{{ session.value }}</b><AppBadge :label="session.difference === 0 ? 'Cuadró' : 'Con diferencia'" :tone="session.difference === 0 ? 'success' : 'danger'" /></span>
-              </RouterLink>
-            </li>
-          </ul>
-
-          <div class="flex items-center justify-between gap-2 border-t border-border pt-3">
-            <span v-if="row.toDeliver" class="text-body-sm">Debe entregar <b class="font-display tabular-nums">{{ row.toDeliver }}</b></span>
-            <span v-else class="text-body-sm text-muted-foreground">Sin caja abierta</span>
-            <AppButton v-if="row.settleTo" label="Liquidar" icon="icon-[solar--calculator-linear]" size="sm" :to="row.settleTo" />
-            <AppButton v-else label="Abrir caja" icon="icon-[solar--wallet-money-linear]" size="sm" variant="outline" @click="startOpen(row)" />
+            <dl class="grid grid-cols-2 gap-2">
+              <div v-for="figure in row.figures" :key="figure.label" class="min-w-0 rounded-lg bg-muted px-3 py-2">
+                <dt class="truncate text-caption text-muted-foreground">{{ figure.label }}</dt>
+                <dd class="truncate font-display text-body-sm font-bold tabular-nums">{{ figure.value }}</dd>
+              </div>
+            </dl>
+            <p v-if="row.others" class="text-caption text-muted-foreground">{{ row.others }}</p>
+            <AppAlert v-if="row.negative" tone="warning" title="Prestó más de lo que tenía">Falta registrar una recarga de base.</AppAlert>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-body-sm">Debe entregar <b class="font-display tabular-nums">{{ row.toDeliver }}</b></span>
+              <AppButton label="Liquidar" icon="icon-[solar--calculator-linear]" size="sm" :to="row.settleTo" />
+            </div>
+          </section>
+          <div v-else class="flex items-center justify-between gap-3 rounded-xl border border-dashed border-border p-3">
+            <span class="text-caption text-muted-foreground">{{ row.closedText }}</span>
+            <AppButton label="Abrir caja" icon="icon-[solar--wallet-money-linear]" size="sm" variant="outline" class="shrink-0" @click="startOpen(row)" />
           </div>
+
+          <div v-if="row.closed.length" class="flex flex-col gap-1">
+            <span class="text-caption font-semibold text-muted-foreground">Liquidadas este día · entregó</span>
+            <ul class="flex flex-col gap-0.5 text-body-sm">
+              <li v-for="session in row.closed" :key="session.id">
+                <RouterLink :to="session.to" class="flex items-center justify-between gap-2 rounded-lg px-2 py-1 hover:bg-muted">
+                  <span class="text-muted-foreground">{{ session.label }}</span>
+                  <span class="flex items-center gap-2"><b class="tabular-nums">{{ session.value }}</b><AppBadge :label="session.badge.label" :tone="session.badge.tone" /></span>
+                </RouterLink>
+              </li>
+            </ul>
+          </div>
+
+          <p v-if="row.dayLabel" class="border-t border-border pt-2 text-caption text-muted-foreground">{{ row.dayLabel }}</p>
         </div>
       </AppCard>
     </div>

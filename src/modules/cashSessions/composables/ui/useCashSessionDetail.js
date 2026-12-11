@@ -31,7 +31,7 @@ export const useCashSessionDetail = () => {
     eyebrow: computed(() => {
       const value = session.value
       if (!value) return ''
-      return [`Ruta ${value.route?.name ?? ''}`, `abrió ${time(value.opened_at)}`, value.closed_at && `liquidada ${time(value.closed_at)}`].filter(Boolean).join(' · ')
+      return [value.route?.name && `Ruta ${value.route.name}`, `abrió ${time(value.opened_at)}`, value.closed_at && `liquidada ${time(value.closed_at)}`].filter(Boolean).join(' · ')
     }),
     rows: computed(() => {
       const value = session.value
@@ -59,6 +59,6 @@ export const useCashSessionDetail = () => {
     ...closeForm,
     ...topUpForm,
     ...openForm,
-    startNext: () => openForm.startOpen({ user_id: session.value.user_id, route_id: session.value.collection_route_id, name: session.value.collector?.name, route: session.value.route?.name }, session.value.base_amount),
+    startNext: () => openForm.startOpen({ user_id: session.value.user_id, name: session.value.collector?.name }, session.value.base_amount),
   }
 }

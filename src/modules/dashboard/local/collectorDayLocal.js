@@ -16,7 +16,7 @@ export async function readCollectorDay(db, { today, here = null, userId = null, 
     readLoans(db, { today, overdueAfter: settings.overdue_after }),
     db.cash_sessions.where('status').equals('open').toArray(),
   ])
-  // La caja abierta del cobrador (la abre la oficina al liquidar): con cuánto salió más las recargas.
+  // La caja abierta del usuario (es suya, en todas sus rutas; la abre la oficina): con cuánto salió más las recargas.
   const box = boxes.find((session) => !userId || session.user_id === userId) ?? null
   const lent = loans.filter((loan) => loan.created_at && dateKey(new Date(loan.created_at)) === today && (!userId || !loan.created_by_id || loan.created_by_id === userId)
     && ['active', 'paid', 'renewed'].includes(loan.status))

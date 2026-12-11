@@ -10,7 +10,7 @@ export const getCashSessions = (params) => dataOf(http.get(`${prefix}/get-all`, 
 
 export const getCashSession = (id) => dataOf(http.get(`${prefix}/show/${id}`))
 
-/** @param {{ user_id: string, collection_route_id: string, base_amount: number, note?: string }} data */
+/** @param {{ user_id: string, base_amount: number, note?: string }} data (la caja es de la persona, sirve en todas sus rutas) */
 export const openCashSession = (data) => http.post(`${prefix}/open`, data)
 
 export const topUpCashSession = ({ id, ...data }) => http.post(`${prefix}/top-up/${id}`, data)
