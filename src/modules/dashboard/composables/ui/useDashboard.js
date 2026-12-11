@@ -82,7 +82,7 @@ export const useDashboard = () => {
           note: `de ${money(goal)} · ${day.summary.visited} de ${day.summary.visits} visitas`,
           percent: `${pct(day.summary.collected, goal)} %`,
           split: [
-            { label: 'Por cobrar', value: day.summary.pending },
+            day.base !== null ? { label: 'Base', value: day.base } : { label: 'Por cobrar', value: day.summary.pending },
             { label: 'Presté', value: day.lent },
             { label: 'Gastos', value: day.expenses },
           ],

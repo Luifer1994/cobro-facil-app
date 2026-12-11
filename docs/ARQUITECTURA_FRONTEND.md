@@ -257,6 +257,12 @@ Lo demás:
 - Apple (equipo `2YRUR7HGW2`): App IDs `co.cobrofacil.app` (Push Notifications) y `co.cobrofacil.app.LiveCard` (widget / Live Activity, como Blyfast). Llaves APNs subidas en Firebase → Cloud Messaging: desarrollo "Cobro Facil Push Dev" (`JT69H967M7`, Sandbox) y producción "Cobro Facil Push" (`584397LVL4`, Production). Son de un solo entorno porque el equipo ya tiene sus dos llaves de Sandbox & Production (Voy Pa Esa y FCM). Respaldo de los `.p8` en `cobro-facil-api/storage/firebase/` (fuera de git).
 - Android compila con AGP 9 (Capacitor 9), que trae Kotlin integrado y pide JDK 21 (en esta Mac: `brew install openjdk@21` y `org.gradle.java.installations.paths` en `~/.gradle/gradle.properties`). `@capawesome/capacitor-live-update` 8.x aplica Kotlin por su cuenta y rompía la build: `patches/` lo corrige y `postinstall` (patch-package) lo reaplica en cada `npm install`. Se quita cuando Capawesome publique la versión para Capacitor 9.
 
+### Roles y liquidación
+
+- Cuatro roles: super-admin (plataforma), Administrador (el dueño, todo), Supervisor (la operación de todas las rutas, sin administrar el negocio) y Cobrador (solo lo suyo). La app decide por permisos, nunca por rol: el inicio del negocio con `dashboard-business`; el cobrador registra clientes desde el crédito (`clients-create`) sin ver el módulo Clientes.
+- Liquidación (`modules/cashSessions`, permiso `cash-settle`, solo con señal): cajas por cobrador y ruta. Base + recargas + cobrado en efectivo − créditos en efectivo − gastos = debe entregar; se cuenta el efectivo (sin billetes en la app) y si no cuadra pide nota. La siguiente caja cuenta desde la última liquidación del día.
+- Gráficas: `components/ui/charts` (Chart.js por PrimeVue Chart, tema desde los tokens), como en Blyfast.
+
 ### Sin conexión (src/sync)
 
 El cobrador trabaja igual sin señal. Plan y contrato con el API: `docs/PLAN_SIN_CONEXION.md`.

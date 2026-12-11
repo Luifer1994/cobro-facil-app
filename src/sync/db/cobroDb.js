@@ -7,7 +7,7 @@ import Dexie from 'dexie'
  * Para cambiar el esquema se agrega una versión nueva (db.version(n + 1)), nunca se edita una vieja.
  */
 export const DATA_TABLES = [
-  'clients', 'loans', 'payments', 'visits', 'expenses', 'expense_categories', 'payment_methods', 'settings', 'routes', 'holidays', 'visit_notes',
+  'clients', 'loans', 'payments', 'visits', 'expenses', 'expense_categories', 'payment_methods', 'settings', 'routes', 'holidays', 'visit_notes', 'cash_sessions',
 ]
 
 export const createCobroDb = (name) => {
@@ -30,5 +30,7 @@ export const createCobroDb = (name) => {
   })
   // v2: notas rápidas del "no pagó".
   db.version(2).stores({ visit_notes: 'id' })
+  // v3: la caja del cobrador (su base), que baja con la sincronización.
+  db.version(3).stores({ cash_sessions: 'id, status' })
   return db
 }

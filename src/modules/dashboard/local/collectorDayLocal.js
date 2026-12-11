@@ -10,15 +10,19 @@ import { dateKey } from '@/lib/loan'
  */
 export async function readCollectorDay(db, { today, here = null, userId = null, top = 5 }) {
   const settings = await readSettings(db)
-  const [day, expenses, loans] = await Promise.all([
+  const [day, expenses, loans, boxes] = await Promise.all([
     readPaymentDay(db, { today, here }),
     readExpenseSummary(db, { from: today, to: today }),
     readLoans(db, { today, overdueAfter: settings.overdue_after }),
+    db.cash_sessions.where('status').equals('open').toArray(),
   ])
+  // La caja abierta del cobrador (la abre la oficina al liquidar): con cuánto salió más las recargas.
+  const box = boxes.find((session) => !userId || session.user_id === userId) ?? null
   const lent = loans.filter((loan) => loan.created_at && dateKey(new Date(loan.created_at)) === today && (!userId || !loan.created_by_id || loan.created_by_id === userId)
     && ['active', 'paid', 'renewed'].includes(loan.status))
   return {
     summary: day.summary,
+    base: box ? box.base_amount + (box.top_ups ?? 0) : null,
     lent: lent.reduce((sum, loan) => sum + (loan.delivered_amount ?? 0), 0),
     lentCount: lent.length,
     expenses: expenses.total,

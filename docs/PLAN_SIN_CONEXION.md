@@ -12,7 +12,7 @@ Objetivo: el cobrador trabaja igual con buena señal, con señal lenta o sin se�
 | 0. Cimientos | Hecho: `src/sync` (Dexie, red con señal débil y simulación, bandeja, motor con reintentos y un solo líder), pantalla Sincronización, Vitest. API: `Syncable`, `sync/ping`, `pull`, `push`. |
 | 1. Cobrar sin señal | Hecho: ruta del día, cobrar, no pagó con notas rápidas, recibo y pagos desde el celular; reparto con fixture compartido; hora real del celular. |
 | 2. Clientes y créditos | Hecho: registrar y editar clientes (con fotos), prestar y renovar con las reglas del servidor, listas y detalle sin señal. |
-| 3. Gastos y Mi caja | Hecho: módulo de gastos (API y app) con tope diario y foto; Mi caja del cobrador. Falta la liquidación de la oficina (base, recargas y cierre). |
+| 3. Gastos y liquidación | Hecho: módulo de gastos (API y app) con tope diario y foto. Liquidación por cajas: el administrador abre la caja de cada cobrador con su base, la recarga, la liquida contando el efectivo y abre la siguiente (varias al día). El cobrador ve su base sin señal. |
 | 4. Mapa y GPS | Hecho: mapa sin señal (zona de la ruta guardada), Mi ruta con orden por cercanía, tramo por las calles y aviso al llegar; rastro GPS también con la app cerrada; Cobradores en vivo por Reverb. |
 | 5. Endurecer | Hecho: Para revisar (reintentar/descartar), gracia de 72 h, cierre de sesión protegido, aviso de rechazos, pruebas de comandos. Pendiente: métricas de sincronización y prueba de estrés con 500 comandos. |
 
