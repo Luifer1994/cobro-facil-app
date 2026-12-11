@@ -8,8 +8,9 @@ import { saveLoan } from '@/modules/loans/commands'
 export const useCreateLoan = (context) => {
   const { db, session } = useLocalSession()
   const { mutate, isPending, errors } = useSaveMutation({
-    mutationFn: (data) => saveLoan(db(), { ...data, id: data.id ?? uuidv7() }, { context: toValue(context), session: session() }),
-    redirectTo: (_, data) => ({ name: 'loans-show', params: { id: data.id } }),
+    mutationFn: ({ returnTo, ...data }) => saveLoan(db(), { ...data, id: data.id ?? uuidv7() }, { context: toValue(context), session: session() }),
+    // Al crédito nuevo; su flecha vuelve a donde se empezó (el cliente, Cobrar hoy…).
+    redirectTo: (variables, data) => ({ name: 'loans-show', params: { id: data.id }, query: variables?.returnTo ? { from: variables.returnTo } : {} }),
   })
   return { create: mutate, isPending, errors }
 }

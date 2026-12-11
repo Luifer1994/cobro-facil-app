@@ -8,6 +8,7 @@ import { loanTermsSchema } from '@/modules/loans/validations'
 import { useZodForm } from '@/lib/validation'
 import { useBackNavigation } from '@/composables/navigation'
 import { money } from '@/lib/format'
+import { useReturnTo } from '@/composables/navigation'
 
 const emptyTerms = () => ({
   amount: null,
@@ -24,6 +25,7 @@ const emptyTerms = () => ({
 
 /** Renovar: nuevo crédito con las condiciones del anterior como punto de partida; se entrega el monto menos el saldo y los cargos. */
 export const useRenewLoanForm = () => {
+  const { from } = useReturnTo()
   const route = useRoute()
   const { goBack } = useBackNavigation()
   const id = computed(() => String(route.params.id))
@@ -68,7 +70,7 @@ export const useRenewLoanForm = () => {
 
   const save = () => {
     if (notRenewable.value || blocker.value || delivery.deliveryError.value) return
-    form.submit((values) => renew({ id: id.value, ...delivery.payload(values) }))
+    form.submit((values) => renew({ id: id.value, ...delivery.payload(values), returnTo: from.value }))
   }
 
   return {

@@ -318,3 +318,11 @@
 }
 
 .p-toast { top: var(--toast-offset-top) !important; }
+
+/* Llegó a la casa del cliente: ondas que salen de la parada en el mapa (AppMap). */
+@keyframes cf-wave {
+  0% { transform: scale(1); opacity: 0.55; }
+  100% { transform: scale(3.4); opacity: 0; }
+}
+.cf-wave { animation: cf-wave 1.8s ease-out infinite; }
+.cf-wave--late { animation-delay: 0.9s; }

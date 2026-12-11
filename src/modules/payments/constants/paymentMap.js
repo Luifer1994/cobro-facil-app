@@ -6,7 +6,7 @@ export const ROUTE_NUMBERED_STOPS = 10
 export const ROUTE_TRAIL_FULL = 250
 export const ROUTE_TRAIL_STOPS = 150
 
-export const ARRIVAL_METERS = 40
+export const ARRIVAL_METERS = 50
 /** Si el GPS es más impreciso que esto no se avisa la llegada (daría falsos "llegaste"). */
 export const ARRIVAL_MAX_ACCURACY = 60
 /** Cuánto hay que moverse para volver a ordenar la ruta y pedir otra vez el camino por las calles. */

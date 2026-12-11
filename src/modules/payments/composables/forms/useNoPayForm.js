@@ -5,6 +5,7 @@ import { useCreateNoPay, useCreateVisitNote } from '@/modules/payments/composabl
 import { useCurrentPosition } from '@/composables/device'
 import { money } from '@/lib/format'
 import { uuidv7 } from '@/sync/outbox'
+import { useReturnTo } from '@/composables/navigation'
 
 /**
  * "No pagó" desde la pantalla de cobrar: el motivo, una nota rápida de un toque ("No estaba", "No tenía para la cuota"…)
@@ -17,6 +18,7 @@ export const useNoPayForm = () => {
   const { saveNoPay, isPending, errors } = useCreateNoPay()
   const { position, denied, locate } = useCurrentPosition({ immediate: false })
   let visitId = uuidv7()
+  const { from } = useReturnTo()
 
   const open = ref(false)
   const reason = ref('')
@@ -102,6 +104,7 @@ export const useNoPayForm = () => {
     canSaveNoPay: computed(() => !!reason.value && (reason.value !== 'other' || note.value.trim().length > 0)),
     savingNoPay: isPending,
     saveNoPay: () => saveNoPay({
+      returnTo: from.value,
       id: visitId,
       loanId: loanId.value,
       reason: reason.value,

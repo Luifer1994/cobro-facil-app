@@ -7,7 +7,7 @@ import { useRefreshScreen } from '@/composables/query'
 import { useOfflineMapArea } from '@/composables/map'
 import { distance, money } from '@/lib/format'
 import { optimizeRoute, straightDistance } from '@/lib/geo'
-import { etaSeconds, streetRoute } from '@/lib/map'
+import { distanceFromSnap, etaSeconds, snapToPath, streetRoute, upcomingTurns } from '@/lib/map'
 import { isOnline } from '@/sync/network'
 import { ARRIVAL_MAX_ACCURACY, ARRIVAL_METERS, REROUTE_METERS, ROUTE_NUMBERED_STOPS, ROUTE_TRAIL_FULL, ROUTE_TRAIL_STOPS, STATE_NOTE } from '@/modules/payments/constants'
 
@@ -68,16 +68,26 @@ export const usePaymentMap = () => {
   const next = computed(() => ordered.value[currentIndex.value] ?? null)
   const nextPoint = computed(() => (next.value ? { lat: next.value.client.latitude, lng: next.value.client.longitude } : null))
 
-  // El tramo por las calles hasta la siguiente parada (con señal; sin ella, el último guardado).
+  // El tramo por las calles hasta la siguiente parada, con sus giros (con señal; sin ella, el último guardado). Se vuelve
+  // a pedir cada ~11 m (como Voy Pa Esa): la indicación de giro siempre sale desde donde va. Mientras llega el nuevo se
+  // sigue mostrando el anterior (si es a la misma parada), para que la línea y el giro no parpadeen.
+  const legCell = computed(() => (here.value ? `${here.value.lat.toFixed(4)},${here.value.lng.toFixed(4)}` : anchor.value ? `a${anchor.value.lat},${anchor.value.lng}` : ''))
   const leg = ref(null)
-  watch([anchor, () => next.value?.loan_id, isOnline], async ([from]) => {
-    leg.value = null
-    // Sin señal streetRoute devuelve la última ruta guardada a ese cliente (si la hay).
-    if (!from || !nextPoint.value) return
+  let legFor = null
+  watch([legCell, () => next.value?.loan_id, isOnline], async () => {
     const target = nextPoint.value
+    const from = here.value ?? anchor.value
+    if (next.value?.loan_id !== legFor) leg.value = null
+    legFor = next.value?.loan_id ?? null
+    if (!from || !target) return
     const result = await streetRoute(from, target)
     if (result && nextPoint.value === target) leg.value = result
   }, { immediate: true })
+  const turns = computed(() => (leg.value && here.value ? upcomingTurns(leg.value, here.value) : []))
+
+  // Navegar (como Waze / Voy Pa Esa): el mapa inclinado, siguiendo y mirando hacia adelante. Se prende solo con el GPS;
+  // el botón pasa a ver la ruta completa desde arriba y vuelve.
+  const navigating = ref(true)
 
   const metersToNext = computed(() => (here.value && nextPoint.value ? straightDistance(here.value, nextPoint.value) : null))
   const arrived = computed(() => metersToNext.value !== null && metersToNext.value <= ARRIVAL_METERS && (position.value?.accuracy ?? 0) <= ARRIVAL_MAX_ACCURACY)
@@ -120,22 +130,27 @@ export const usePaymentMap = () => {
   const current = computed(() => {
     const item = next.value
     if (!item) return null
-    const meters = leg.value?.meters ?? metersToNext.value
+    // Lo que falta por las calles desde donde va (pegado al camino); si no hay camino, en línea recta.
+    const path = leg.value?.path
+    const onPath = path?.length > 1 && here.value ? distanceFromSnap(path, snapToPath(path, here.value), path.length - 1) : null
+    const meters = onPath ?? leg.value?.meters ?? metersToNext.value
+    const pace = leg.value?.meters ? leg.value.seconds / leg.value.meters : null
     const left = ordered.value.length
     return {
       ...item,
       number: currentIndex.value + 1,
       position: arrived.value
         ? 'Llegaste a la casa del cliente'
-        : meters !== null ? `Siguiente · ${distance(meters)} · ${minutes(leg.value?.seconds ?? etaSeconds(meters))}` : `Parada ${currentIndex.value + 1} de ${left}`,
+        : meters !== null ? `Siguiente · ${distance(meters)} · ${minutes(pace ? meters * pace : etaSeconds(meters))}` : `Parada ${currentIndex.value + 1} de ${left}`,
       arrived: arrived.value,
       amountLabel: money(item.to_collect_today),
       amountNote: item.overdue_count > 0 ? 'Cuota de hoy + atrasada' : 'Cuota de hoy',
       detail: [item.client.address, item.client.neighborhood].filter(Boolean).join(' · ') || item.code,
       note: [STATE_NOTE[item.state], item.overdue_count > 0 && `${item.overdue_count} ${item.overdue_count === 1 ? 'cuota atrasada' : 'cuotas atrasadas'}`].filter(Boolean).join(' · '),
       whatsappMessage: `Hola ${item.client.name.split(' ')[0]}, voy en camino a cobrar su cuota de ${money(item.to_collect_today)}.`,
-      collectTo: { name: 'payments-collect', params: { loanId: item.loan_id } },
-      noPayTo: { name: 'payments-collect', params: { loanId: item.loan_id }, query: { nopay: '1' } },
+      // Desde la ruta: al cobrar o marcar "no pagó" se vuelve al mapa (que sigue con la siguiente más cercana).
+      collectTo: { name: 'payments-collect', params: { loanId: item.loan_id }, query: { from: '/collect/map' } },
+      noPayTo: { name: 'payments-collect', params: { loanId: item.loan_id }, query: { nopay: '1', from: '/collect/map' } },
       directionsHref: `https://www.google.com/maps/dir/?api=1&destination=${item.client.latitude},${item.client.longitude}`,
       remaining: `Quedan ${left} por visitar · ${money(ordered.value.reduce((sum, row) => sum + row.to_collect_today, 0))} por cobrar`,
     }
@@ -169,6 +184,13 @@ export const usePaymentMap = () => {
     loading: isLoading,
     stops,
     points,
+    navigation: computed(() => navigating.value && !!here.value),
+    navPath: computed(() => leg.value?.path ?? null),
+    toggleNavigation: () => { navigating.value = !navigating.value },
+    canNavigate: computed(() => !!here.value),
+    // La indicación de giro: la de ahora (ícono, frase, distancia) y la siguiente para anticipar.
+    turn: computed(() => (arrived.value ? null : turns.value[0] ?? null)),
+    thenTurn: computed(() => (arrived.value ? null : turns.value[1] ?? null)),
     me: here,
     line,
     trail,

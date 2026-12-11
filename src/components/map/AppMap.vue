@@ -2,7 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { mapStyleFor } from '@/config/map';
-import { declutterMapStyle, highlightMapPlaces, offlineTransformRequest, registerOfflineMap } from '@/lib/map';
+import { bearingTo, declutterMapStyle, highlightMapPlaces, offlineTransformRequest, pointAhead, registerOfflineMap } from '@/lib/map';
 import { useTheme } from '@/composables/ui';
 
 // Mapa real (MapLibre GL + OpenStreetMap). MISMA API que MapPreview para cambiar uno por otro sin tocar la vista.
@@ -29,6 +29,10 @@ const props = defineProps({
     cluster: { type: Boolean, default: true },
     // false: no vuela solo al cambiar `selected` (la pantalla mueve el mapa con `focus` cuando el usuario elige).
     followSelected: { type: Boolean, default: true },
+    // Navegar (como Voy Pa Esa / Waze): la cámara sigue a `me`, inclinada y mirando hacia adelante por `navPath` (el
+    // camino por las calles). Si la persona mueve el mapa, vuelve sola a los RECENTER_AFTER_MS. `focus` recentra.
+    navigation: Boolean,
+    navPath: { type: Array, default: null },
     arrived: { type: [String, Number], default: null },
     zoom: { type: Number, default: 15 },
     selected: { type: [String, Number], default: null },
@@ -165,6 +169,46 @@ const drawPoints = () => {
     });
 };
 
+// ---- Navegación (como Voy Pa Esa) ----
+const NAV_PITCH = 55;
+const NAV_ZOOM = 17;
+const RECENTER_AFTER_MS = 7000;
+let following = true;
+let recenterTimer = null;
+/** Hacia dónde mira la cámara: el camino unos metros adelante (si no hay camino, deja el rumbo actual). */
+const bearingAlong = (from) => {
+    const ahead = pointAhead(props.navPath, from);
+    return ahead ? bearingTo(from, ahead) : map?.getBearing() ?? 0;
+};
+/** La persona queda abajo (se ve más camino adelante), por encima de la hoja en el celular. */
+const navPadding = () => {
+    const h = el.value?.clientHeight ?? 600;
+    const bottom = window.innerWidth < 1024 ? Math.round(h * 0.2) : 0;
+    return { top: Math.round((h - bottom) * 0.45), bottom, left: 0, right: 0 };
+};
+const followMe = (start = false) => {
+    if (!ready || !props.navigation || !props.me || !following) return;
+    map.easeTo({
+        center: [props.me.lng, props.me.lat],
+        bearing: bearingAlong(props.me),
+        padding: navPadding(),
+        ...(start ? { zoom: NAV_ZOOM, pitch: NAV_PITCH } : {}),
+        duration: start ? 700 : 800,
+    });
+};
+const recenter = () => {
+    clearTimeout(recenterTimer);
+    following = true;
+    followMe(true);
+};
+/** Solo los gestos de la persona sueltan la cámara (lo que hacemos con easeTo no trae originalEvent). */
+const releaseFollow = (event) => {
+    if (!event.originalEvent || !props.navigation) return;
+    following = false;
+    clearTimeout(recenterTimer);
+    recenterTimer = setTimeout(recenter, RECENTER_AFTER_MS);
+};
+
 const draw = () => {
     if (!ready) return;
     if (props.points) drawPoints();
@@ -186,11 +230,13 @@ const draw = () => {
         dot.className = dotClass(s.id === props.selected, isVisited(s.estado), s.small);
         dot.style.background = s.color ? token(s.color) : color(s.estado);
         if (s.id === props.arrived) {
-            // Llegó a la casa del cliente: la parada late hasta que cobra o se aleja.
-            const pulse = document.createElement('span');
-            pulse.className = 'pointer-events-none absolute -inset-2 animate-ping rounded-full opacity-50';
-            pulse.style.background = s.color ? token(s.color) : color(s.estado);
-            dot.appendChild(pulse);
+            // Llegó a la casa del cliente (a ~50 m): ondas que salen de la parada hasta que cobra o se aleja.
+            ['', 'cf-wave--late'].forEach((late) => {
+                const wave = document.createElement('span');
+                wave.className = `cf-wave ${late} pointer-events-none absolute inset-0 rounded-full`;
+                wave.style.background = s.color ? token(s.color) : color(s.estado);
+                dot.appendChild(wave);
+            });
         }
         const label = document.createElement('span');
         label.className = 'relative';
@@ -208,9 +254,16 @@ const draw = () => {
     meMarker = null;
     if (props.me) {
         const me = document.createElement('span');
-        me.className = 'block size-4 rounded-full border-[3px] border-white bg-info shadow-[0_0_0_10px_color-mix(in_srgb,var(--info)_18%,transparent)]';
         me.setAttribute('aria-label', 'Tu ubicación');
-        meMarker = new maplibre.Marker({ element: me }).setLngLat([props.me.lng, props.me.lat]).addTo(map);
+        if (props.navigation) {
+            // Navegando: una flecha acostada sobre el mapa que apunta hacia donde va.
+            me.className = 'grid size-11 place-items-center rounded-full bg-info/20';
+            me.innerHTML = '<svg viewBox="0 0 24 24" class="size-8 drop-shadow"><path d="M12 2.5 20 21l-8-4.2L4 21z" fill="var(--info)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg>';
+            meMarker = new maplibre.Marker({ element: me, rotationAlignment: 'map', pitchAlignment: 'map' }).setLngLat([props.me.lng, props.me.lat]).setRotation(bearingAlong(props.me)).addTo(map);
+        } else {
+            me.className = 'block size-4 rounded-full border-[3px] border-white bg-info shadow-[0_0_0_10px_color-mix(in_srgb,var(--info)_18%,transparent)]';
+            meMarker = new maplibre.Marker({ element: me }).setLngLat([props.me.lng, props.me.lat]).addTo(map);
+        }
     }
 
     const trailData = { type: 'Feature', geometry: { type: 'LineString', coordinates: (props.trail ?? []).map((p) => [p.lng, p.lat]) } };
@@ -261,15 +314,30 @@ onMounted(async () => {
         highlightMapPlaces(map);
         ready = true;
         draw();
+        if (props.navigation) followMe(true);
         if (!fitted && props.fit && props.selected === null) fitAll();
         fitted = true;
     });
     // El contenedor puede crecer después de montar (tarjeta, hoja que abre): sin esto el mapa queda recortado.
     resizeObserver = new ResizeObserver(() => map?.resize());
     resizeObserver.observe(el.value);
-    watch(() => [props.stops, props.me, props.selected, props.line, props.trail, props.arrived, props.points, props.selectedPoint], draw, { deep: true });
+    watch(() => [props.stops, props.me, props.selected, props.line, props.trail, props.arrived, props.points, props.selectedPoint, props.navigation, props.navPath], draw, { deep: true });
     watch(() => props.selected, () => ready && props.followSelected && flyToSelected());
-    watch(() => props.focus, (point) => point && map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), props.zoom) }));
+    watch(() => props.focus, (point) => {
+        if (!point) return;
+        if (props.navigation) return recenter();
+        map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), props.zoom) });
+    });
+    ['dragstart', 'zoomstart', 'rotatestart', 'pitchstart'].forEach((type) => map.on(type, releaseFollow));
+    // Cada lectura del GPS: la cámara viaja con la persona (sin tocar zoom ni inclinación: no le pelea lo que ajustó).
+    watch(() => props.me, () => followMe());
+    watch(() => props.navigation, (on) => {
+        if (!ready) return;
+        following = true;
+        clearTimeout(recenterTimer);
+        if (on) followMe(true);
+        else map.easeTo({ pitch: 0, bearing: 0, padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 600 });
+    });
 });
 // Claro ↔ oscuro: se cambia el estilo del mapa (no se invierte el dibujo).
 watch(isDark, (dark) => {
@@ -278,6 +346,7 @@ watch(isDark, (dark) => {
     map.setStyle(mapStyleFor(dark), { diff: false });
 });
 onBeforeUnmount(() => {
+    clearTimeout(recenterTimer);
     resizeObserver?.disconnect();
     map?.remove();
 });

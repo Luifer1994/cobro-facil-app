@@ -5,12 +5,14 @@ import { useVoidPayment } from '@/modules/payments/composables/mutations'
 import { money } from '@/lib/format'
 import { parseDate } from '@/lib/loan'
 import { validatePermissions } from '@/plugins/permissions'
+import { useReturnTo } from '@/composables/navigation'
 
 const stamp = (iso) => new Date(iso).toLocaleString('es-CO', { day: '2-digit', month: '2-digit', year: 'numeric', hour: 'numeric', minute: '2-digit' })
 const nextLabel = (key) => parseDate(key).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')
 
 /** Recibo del pago: para mostrar, mandar por WhatsApp o anular (con motivo). "Siguiente cliente" va al próximo pendiente. */
 export const usePaymentReceipt = () => {
+  const { from } = useReturnTo()
   const route = useRoute()
   const id = computed(() => String(route.params.id))
   const { payment, isLoading } = useGetPaymentById(id)
@@ -73,8 +75,18 @@ export const usePaymentReceipt = () => {
       ]
       return { phone: value.client.phone, message: lines.join('\n') }
     }),
-    nextTo: computed(() => (nextClient.value ? { name: 'payments-collect', params: { loanId: nextClient.value.loan_id } } : canCollect ? { name: 'payments-day' } : null)),
-    nextLabel: computed(() => (nextClient.value ? `Siguiente: ${nextClient.value.client.name.split(' ').slice(0, 2).join(' ')}` : 'Volver a la ruta')),
+    // Desde la ruta en el mapa: "Seguir en la ruta" (el mapa ya trae la siguiente más cercana). Si no, el siguiente de
+    // Cobrar hoy o volver a donde estaba.
+    nextTo: computed(() => {
+      if (from.value?.startsWith('/collect/map')) return from.value
+      if (nextClient.value) return { name: 'payments-collect', params: { loanId: nextClient.value.loan_id }, query: { from: from.value ?? '/collect' } }
+      return from.value ?? (canCollect ? { name: 'payments-day' } : null)
+    }),
+    nextLabel: computed(() => {
+      if (from.value?.startsWith('/collect/map')) return 'Seguir en la ruta'
+      if (nextClient.value) return `Siguiente: ${nextClient.value.client.name.split(' ').slice(0, 2).join(' ')}`
+      return from.value && !from.value.startsWith('/collect') ? 'Volver' : 'Volver a Cobrar hoy'
+    }),
     loanTo: computed(() => (payment.value?.loan && validatePermissions('loans-show') ? { name: 'loans-show', params: { id: payment.value.loan.id } } : null)),
     canVoid: computed(() => payment.value?.status === 'valid' && !payment.value?._sync && validatePermissions('payments-void')),
     voidOpen,

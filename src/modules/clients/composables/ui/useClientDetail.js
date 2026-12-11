@@ -55,6 +55,6 @@ export const useClientDetail = () => {
       to: validatePermissions('loans-show') ? { name: 'loans-show', params: { id: loan.id } } : null,
     }))),
     canLend: computed(() => validatePermissions('loans-create') && !client.value?.is_blocked),
-    lendTo: computed(() => ({ name: 'loans-create', query: { client: id.value } })),
+    lendTo: computed(() => ({ name: 'loans-create', query: { client: id.value, from: `/clients/${id.value}` } })),
   }
 }

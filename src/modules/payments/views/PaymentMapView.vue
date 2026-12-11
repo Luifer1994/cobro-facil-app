@@ -10,14 +10,14 @@ import { usePaymentMap } from '@/modules/payments/composables'
 
 const {
   loading, stops, points, listMore, showMore, me, line, trail, arrived, selected, focus, current, list, title, missingNote, empty, finishTo, backTo, syncButton, syncScreen, select, selectNext, selectPrev,
-  locateMe, locating,
+  locateMe, locating, navigation, navPath, toggleNavigation, canNavigate, turn, thenTurn,
 } = usePaymentMap()
 </script>
 
 <template>
   <MapLayout>
     <template #map>
-      <AppMap v-if="!loading" :stops="stops" :points="points" :cluster="false" :follow-selected="false" :me="me" :line="line" :trail="trail" :arrived="arrived" :selected="selected" :focus="focus" :zoom="16" class="!rounded-none" @stop-click="select($event.id)" />
+       <AppMap v-if="!loading" :navigation="navigation" :nav-path="navPath" :stops="stops" :points="points" :cluster="false" :follow-selected="false" :me="me" :line="line" :trail="trail" :arrived="arrived" :selected="selected" :focus="focus" :zoom="16" class="!rounded-none" @stop-click="select($event.id)" />
     </template>
 
     <template #top>
@@ -31,6 +31,8 @@ const {
     </template>
 
     <template #dock-end>
+      <!-- Navegar (mapa inclinado que sigue y mira hacia adelante) o ver toda la ruta desde arriba. -->
+      <AppButtonIcon v-if="canNavigate" :icon="navigation ? 'icon-[solar--map-linear]' : 'icon-[solar--routing-2-linear]'" :label="navigation ? 'Ver toda la ruta' : 'Navegar'" variant="floating" @click="toggleNavigation" />
       <AppButtonIcon :icon="locating ? 'icon-[solar--refresh-linear] animate-spin' : icons.locate" label="Mi ubicación" variant="floating" @click="locateMe" />
     </template>
 
@@ -41,6 +43,27 @@ const {
     </AppEmpty>
 
     <div v-else class="flex flex-col gap-3">
+      <!-- Llegó (a ~50 m de la casa): aviso grande con ondas. -->
+      <div v-if="current.arrived" class="flex items-center gap-3 overflow-hidden rounded-2xl bg-success-soft p-3 text-success">
+        <span class="relative grid size-11 shrink-0 place-items-center rounded-full bg-success text-white">
+          <span class="cf-wave absolute inset-0 rounded-full bg-success" aria-hidden="true" />
+          <span class="cf-wave cf-wave--late absolute inset-0 rounded-full bg-success" aria-hidden="true" />
+          <span class="icon-[solar--map-point-wave-bold] relative size-6" aria-hidden="true" />
+        </span>
+        <span class="flex min-w-0 flex-col">
+          <b class="truncate text-body-sm">Llegaste donde {{ current.client.name.split(' ')[0] }}</b>
+          <span class="text-caption text-foreground/80">Cobra o marca "No pagó".</span>
+        </span>
+      </div>
+      <!-- Indicación de giro (como Voy Pa Esa): la de ahora grande y la siguiente para anticipar. -->
+      <div v-else-if="turn" class="flex items-center gap-3 rounded-2xl bg-hero p-3 text-hero-foreground">
+        <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-white/15"><span :class="[turn.icon, 'size-8']" aria-hidden="true" /></span>
+        <span class="flex min-w-0 flex-col">
+          <b class="font-display text-heading-md tabular-nums">{{ turn.distance }}</b>
+          <span class="truncate text-body-sm">{{ turn.text }}</span>
+          <span v-if="thenTurn" class="flex items-center gap-1 truncate text-caption text-hero-muted">Luego <span :class="[thenTurn.icon, 'size-3.5']" aria-hidden="true" /> {{ thenTurn.text }}</span>
+        </span>
+      </div>
       <div class="flex items-center justify-between gap-2">
         <span :class="['flex min-w-0 items-center gap-1.5 truncate text-caption font-bold', current.arrived ? 'text-success' : 'text-muted-foreground']">
           <span v-if="current.arrived" class="icon-[solar--map-point-wave-linear] size-4 shrink-0 animate-pulse" aria-hidden="true" />

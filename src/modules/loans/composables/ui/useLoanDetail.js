@@ -103,9 +103,9 @@ export const useLoanDetail = () => {
     renewedFromTo: computed(() => (loan.value?.renewed_from ? { name: 'loans-show', params: { id: loan.value.renewed_from.id } } : null)),
     renewalTo: computed(() => (loan.value?.renewal ? { name: 'loans-show', params: { id: loan.value.renewal.id } } : null)),
     canRenew: computed(() => loan.value?.status === 'active' && !loan.value?.renewal && validatePermissions('loans-renew')),
-    renewTo: computed(() => ({ name: 'loans-renew', params: { id: id.value } })),
+    renewTo: computed(() => ({ name: 'loans-renew', params: { id: id.value }, query: { from: `/loans/${id.value}` } })),
     canCollect: computed(() => loan.value?.status === 'active' && validatePermissions('payments-create')),
-    collectTo: computed(() => ({ name: 'payments-collect', params: { loanId: id.value } })),
+    collectTo: computed(() => ({ name: 'payments-collect', params: { loanId: id.value }, query: { from: `/loans/${id.value}` } })),
     canReview: computed(() => loan.value?.status === 'pending' && validatePermissions('loans-approve')),
     // Aprobar y rechazar deciden sobre plata con el estado más fresco del servidor: solo con señal.
     reviewOffline: computed(() => !isOnline.value),

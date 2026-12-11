@@ -4,7 +4,7 @@ import { useGetPaymentContext } from '@/modules/payments/composables/queries'
 import { useCreatePayment } from '@/modules/payments/composables/mutations'
 import { useSaveClientLocation } from '@/modules/clients/composables/mutations'
 import { useCurrentPosition } from '@/composables/device'
-import { useBackNavigation } from '@/composables/navigation'
+import { useBackNavigation, useReturnTo } from '@/composables/navigation'
 import { distance as distanceLabel, documentNumber, initials, money } from '@/lib/format'
 import { dateKey } from '@/lib/loan'
 import { distanceMeters } from '@/lib/utils'
@@ -22,6 +22,7 @@ const HOUSE_MAX_ACCURACY = 100
 export const usePaymentForm = () => {
   const route = useRoute()
   const { goBack } = useBackNavigation()
+  const { from } = useReturnTo()
   const loanId = computed(() => String(route.params.loanId))
   const { context, isLoading, isError, errorMessage } = useGetPaymentContext(loanId)
   const { create, isPending, errors } = useCreatePayment()
@@ -75,6 +76,7 @@ export const usePaymentForm = () => {
   const save = () => {
     if (!amount.value || blocker.value || !split.methodId.value) return
     create({
+      returnTo: from.value,
       id: paymentId,
       groupId,
       loanId: loanId.value,

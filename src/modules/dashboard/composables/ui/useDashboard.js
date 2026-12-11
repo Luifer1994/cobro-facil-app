@@ -101,7 +101,7 @@ export const useDashboard = () => {
           ],
         },
         mapTo: { name: 'payments-map' },
-        expenseTo: validatePermissions('expenses-create') ? { name: 'expenses-create' } : null,
+        expenseTo: validatePermissions('expenses-create') ? { name: 'expenses-create', query: { from: '/' } } : null,
         allTo: { name: 'payments-day' },
         sortNote: here.value ? 'Ordenado por cercanía desde donde estás' : 'Sin GPS: primero los de mora',
         next: day.next.map((item, index) => ({
@@ -112,7 +112,7 @@ export const useDashboard = () => {
           detail: [item.client.neighborhood, item.distance_meters !== null && distance(item.distance_meters)].filter(Boolean).join(' · ') || item.code,
           amount: money(item.to_collect_today),
           badge: item.overdue_count > 0 ? { label: item.overdue_count === 1 ? 'Doble' : `${item.overdue_count + 1} cuotas`, tone: item.state === 'mora' ? 'danger' : 'warning' } : { label: STATE_NOTE['al-dia'], tone: 'neutral' },
-          to: { name: 'payments-collect', params: { loanId: item.loan_id } },
+          to: { name: 'payments-collect', params: { loanId: item.loan_id }, query: { from: '/' } },
         })),
         done: day.pendingCount === 0 && day.summary.visits > 0,
       }

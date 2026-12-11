@@ -6,6 +6,7 @@ import { useLogout } from '@/modules/auth/composables'
 import { useRefreshScreen } from '@/composables/query'
 import { useIsPhone, useTheme } from '@/composables/ui'
 import { validatePermissions } from '@/plugins/permissions'
+import { safeReturnPath } from '@/lib/utils'
 import { useOnlineOnly } from '@/sync/composables'
 
 const groupItems = (items) => items.reduce((groups, item) => {
@@ -82,7 +83,8 @@ export const useAppShell = () => {
   ])
 
   const title = computed(() => route.meta.title || 'Inicio')
-  const backTo = computed(() => route.meta.back ?? null)
+  // La flecha vuelve a donde estaba (`?from=`, p. ej. la ruta en el mapa); si no, a la pantalla de siempre.
+  const backTo = computed(() => safeReturnPath(route.query.from) ?? route.meta.back ?? null)
   const hideDock = computed(() => !!route.meta.hideBottomNav)
 
   // Sincronización (solo dentro de un negocio con ruta): el botón de la barra, el banner y la pantalla "Necesitas conexión".

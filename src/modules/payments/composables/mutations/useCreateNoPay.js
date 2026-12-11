@@ -6,8 +6,9 @@ import { createNoPay } from '@/modules/payments/commands'
 export const useCreateNoPay = () => {
   const { db, session } = useLocalSession()
   const { mutate, isPending, errors } = useSaveMutation({
-    mutationFn: (input) => createNoPay(db(), input, session()),
-    redirectTo: { name: 'payments-day' },
+    mutationFn: ({ returnTo, ...input }) => createNoPay(db(), input, session()),
+    // Vuelve a donde estaba (la ruta en el mapa, Cobrar hoy…).
+    redirectTo: (variables) => variables?.returnTo ?? { name: 'payments-day' },
   })
   return { saveNoPay: mutate, isPending, errors }
 }

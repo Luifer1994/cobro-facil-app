@@ -11,6 +11,7 @@ import { useZodForm } from '@/lib/validation'
 import { useBackNavigation } from '@/composables/navigation'
 import { documentNumber, money, phone } from '@/lib/format'
 import { validatePermissions } from '@/plugins/permissions'
+import { useReturnTo } from '@/composables/navigation'
 
 const emptyLoan = () => ({
   client_id: '',
@@ -34,6 +35,7 @@ const OPEN = ['active', 'pending']
  * Si la cédula no existe se registra ahí mismo en `ClientCreateModal` (se abre solo al buscar), sin salir del crédito.
  */
 export const useLoanForm = () => {
+  const { from } = useReturnTo()
   const route = useRoute()
   const { goBack } = useBackNavigation()
   const { context, isLoading } = useGetLoanContext()
@@ -99,7 +101,7 @@ export const useLoanForm = () => {
 
   const save = () => {
     if (clientBlocker.value || blocker.value || delivery.deliveryError.value) return
-    form.submit((values) => create(delivery.payload(values)))
+    form.submit((values) => create({ ...delivery.payload(values), returnTo: from.value }))
   }
 
   return {

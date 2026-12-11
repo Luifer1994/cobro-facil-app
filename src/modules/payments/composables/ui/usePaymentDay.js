@@ -43,7 +43,7 @@ export const usePaymentDay = () => {
       item.overdue_count > 0 && `${item.overdue_count} ${item.overdue_count === 1 ? 'cuota atrasada' : 'cuotas atrasadas'}`,
       item.distance_meters !== null && distance(item.distance_meters),
     ].filter(Boolean).join(' · '),
-    collectTo: { name: 'payments-collect', params: { loanId: item.loan_id } },
+    collectTo: { name: 'payments-collect', params: { loanId: item.loan_id }, query: { from: '/collect' } },
     whatsappMessage: `Hola ${item.client.name.split(' ')[0]}, hoy le toca su cuota de ${money(item.to_collect_today)}.`,
     mapTo: item.client.latitude !== null ? { name: 'payments-map', query: { loan: item.loan_id } } : null,
   })))
@@ -92,7 +92,7 @@ export const usePaymentDay = () => {
     emptyPending: computed(() => (search.value.trim()
       ? { title: 'Sin resultados', text: 'Nadie por cobrar con ese nombre.' }
       : { title: 'Nada por cobrar', text: (day.value?.done.length ? 'Ya visitaste a todos los de hoy.' : 'Hoy nadie de la ruta tiene cuota.') })),
-    headerAction: computed(() => (validatePermissions('loans-create') ? { label: 'Nuevo crédito', to: { name: 'loans-create' }, icon: 'icon-[solar--hand-money-linear]' } : null)),
+    headerAction: computed(() => (validatePermissions('loans-create') ? { label: 'Nuevo crédito', to: { name: 'loans-create', query: { from: '/collect' } }, icon: 'icon-[solar--hand-money-linear]' } : null)),
     listAction: computed(() => (validatePermissions('payments-list') ? { label: 'Pagos de hoy', to: { name: 'payments-list' }, icon: 'icon-[solar--bill-list-linear]' } : null)),
   }
 }
