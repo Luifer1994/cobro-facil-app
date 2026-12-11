@@ -1,6 +1,7 @@
 import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
 import { useAuthStore } from '@/modules/auth/store'
-import { useGetBusinessDashboard } from '@/modules/dashboard/composables'
+import { useGetBusinessDashboard, useGetDayStops } from '@/modules/dashboard/composables'
+import { DAY_STOP_STATUS } from '@/modules/collectionRoutes/constants'
 import { useGetCollectorTrail } from '@/modules/collectionRoutes/composables/queries'
 import { connectRealtime } from '@/lib/realtime'
 import { initials, money, relative } from '@/lib/format'
@@ -10,13 +11,17 @@ const STALE_MS = 10 * 60_000
 
 /**
  * Cobradores en vivo (docs/design-system: en-vivo): dónde va cada uno (color de su ruta), lo cobrado y las visitas de
- * hoy, quién está sin señal y el recorrido del día del elegido. Abre con lo último del panel y se mueve con Reverb
+ * hoy, quién está sin señal y el recorrido del día del elegido. Debajo, las casas de los clientes que tocan hoy con cómo
+ * van (pagó · no pagó · pendiente), filtrables por estado; al tocar una se ve quién es y cuánto pagó o debe. Abre con lo último del panel y se mueve con Reverb
  * (`tenant.{id}.live`, evento position.updated) apenas cada celular sube su posición.
  */
 export const useRouteLive = () => {
   const auth = useAuthStore()
   const routeFilter = ref(null)
   const { business, isLoading } = useGetBusinessDashboard(true, routeFilter)
+  const { dayStops } = useGetDayStops(routeFilter)
+  const statusFilter = ref(null)
+  const selectedClientId = ref(null)
   const live = reactive({})
   const selectedId = ref(null)
   const showTrail = ref(false)
@@ -45,7 +50,14 @@ export const useRouteLive = () => {
 
   const { trail } = useGetCollectorTrail(computed(() => (showTrail.value ? selectedId.value : null)))
 
+  const clientStops = computed(() => (dayStops.value?.stops ?? []).filter((stop) => !statusFilter.value || stop.status === statusFilter.value))
+
   const select = (id) => {
+    if (String(id).startsWith('c-')) {
+      selectedClientId.value = String(id).slice(2)
+      return
+    }
+    selectedClientId.value = null
     selectedId.value = id
     const collector = collectors.value.find((row) => row.id === id)
     if (collector?.position) focus.value = { ...collector.position }
@@ -55,14 +67,44 @@ export const useRouteLive = () => {
     loading: isLoading,
     routeChips: computed(() => [{ id: null, name: 'Todas las rutas' }, ...(business.value?.routes ?? [])].map((route) => ({ ...route, selected: route.id === routeFilter.value }))),
     setRoute: (id) => { routeFilter.value = id },
-    stops: computed(() => collectors.value.filter((row) => row.position).map((row) => ({
+    stops: computed(() => [
+      // Primero las casas (debajo) y encima los cobradores.
+      ...clientStops.value.map((stop) => ({
+        id: `c-${stop.loan_id}`,
+        lat: stop.lat,
+        lng: stop.lng,
+        small: true,
+        label: DAY_STOP_STATUS[stop.status].mark,
+        title: `${stop.name} · ${DAY_STOP_STATUS[stop.status].label.toLowerCase()}`,
+        color: DAY_STOP_STATUS[stop.status].color,
+      })),
+      ...collectors.value.filter((row) => row.position).map((row) => ({
       id: row.id,
       lat: row.position.lat,
       lng: row.position.lng,
       label: initials(row.name).slice(0, 2),
       title: row.name,
       color: row.offline ? '--map-done' : `--route-${row.color ?? 'emerald'}`,
+    }))]),
+    legend: computed(() => Object.entries(DAY_STOP_STATUS).map(([key, status]) => ({
+      key,
+      label: `${status.label} · ${dayStops.value?.counts?.[key] ?? 0}`,
+      color: status.color,
+      selected: statusFilter.value === key,
     }))),
+    toggleStatus: (key) => { statusFilter.value = statusFilter.value === key ? null : key },
+    clientCard: computed(() => {
+      const stop = (dayStops.value?.stops ?? []).find((row) => row.loan_id === selectedClientId.value)
+      if (!stop) return null
+      const status = DAY_STOP_STATUS[stop.status]
+      return {
+        ...stop,
+        badge: { label: stop.status === 'paid' ? `Pagó ${money(stop.amount)}` : stop.status === 'no_pay' ? 'No pagó' : `Debe hoy ${money(stop.amount)}`, tone: status.tone },
+        detail: [stop.code, stop.reason].filter(Boolean).join(' · '),
+        loanTo: { name: 'loans-show', params: { id: stop.loan_id } },
+      }
+    }),
+    closeClient: () => { selectedClientId.value = null },
     selected: selectedId,
     focus,
     line: computed(() => (showTrail.value && trail.value.length > 1 ? trail.value : null)),
@@ -86,6 +128,5 @@ export const useRouteLive = () => {
     canTrail: computed(() => !!selectedId.value),
     toggleTrail: () => { showTrail.value = !showTrail.value },
     select,
-    backTo: { name: 'dashboard' },
   }
 }

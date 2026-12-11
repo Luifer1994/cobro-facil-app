@@ -1,9 +1,12 @@
 export default [
+  // Cobradores en vivo: pantalla normal del sistema (con el menú). Ruta propia para que en el menú no se marque también "Rutas".
   {
-    path: '/routes/live',
-    name: 'routes-live',
-    component: () => import('@/modules/collectionRoutes/views/CollectionRouteLiveView.vue'),
-    meta: { requiresAuth: true, requiresTenant: true, title: 'Cobradores en vivo', permission: 'routes-live' },
+    path: '/live',
+    component: () => import('@/layout/shells/AppLayout.vue'),
+    meta: { requiresAuth: true, requiresTenant: true, title: 'Cobradores en vivo' },
+    children: [
+      { path: '', name: 'routes-live', component: () => import('@/modules/collectionRoutes/views/CollectionRouteLiveView.vue'), meta: { title: 'Cobradores en vivo', permission: 'routes-live' } },
+    ],
   },
   {
     path: '/routes',

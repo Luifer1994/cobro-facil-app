@@ -5,7 +5,7 @@ import { MAP_STYLE_URL } from '@/config/map';
 import { offlineTransformRequest, registerOfflineMap } from '@/lib/map';
 
 // Mapa real (MapLibre GL + OpenStreetMap). MISMA API que MapPreview para cambiar uno por otro sin tocar la vista.
-// stops: [{ id, lat, lng, estado, label, title?, color? }] · color: token del color (p. ej. '--route-gold') que manda sobre el estado · estado: al-dia | atrasado | mora | done (cobrado, gris) | no-pago (gris)
+// stops: [{ id, lat, lng, estado, label, title?, color?, small? }] · small: punto chico (p. ej. casas de clientes bajo los cobradores) · color: token del color (p. ej. '--route-gold') que manda sobre el estado · estado: al-dia | atrasado | mora | done (cobrado, gris) | no-pago (gris)
 // me: { lat, lng } · route: dibuja el recorrido recto en orden · line: [{ lat, lng }] recorrido ya armado (p. ej. por las
 // calles hasta la siguiente parada), con la raya punteada del diseño · arrived: id de la parada a la que ya llegó (late).
 // selected: id de la parada resaltada (el mapa vuela hasta ella) · fit: al cargar encuadra todas las paradas.
@@ -33,9 +33,10 @@ const token = (name) => getComputedStyle(document.documentElement).getPropertyVa
 const color = (estado) => token(COLOR_TOKEN[estado] ?? '--primary');
 const isVisited = (estado) => estado === 'done' || estado === 'no-pago';
 
-const dotClass = (on, visited) => [
-    'relative grid place-items-center rounded-full border-[3px] border-card font-bold text-white shadow-pop transition-transform',
-    on ? 'z-10 size-11 text-sm ring-4 ring-foreground/25' : visited ? 'size-6 text-[11px] opacity-90' : 'size-8 text-xs',
+const dotClass = (on, visited, small) => [
+    'relative grid place-items-center rounded-full font-bold text-white shadow-pop transition-transform',
+    small && !on ? 'size-5 border-2 border-card text-[10px]' : 'border-[3px] border-card',
+    on ? 'z-10 size-11 text-sm ring-4 ring-foreground/25' : small ? '' : visited ? 'size-6 text-[11px] opacity-90' : 'z-[1] size-8 text-xs',
 ].join(' ');
 
 const draw = () => {
@@ -43,7 +44,7 @@ const draw = () => {
     markers = props.stops.map((s) => {
         const dot = document.createElement('button');
         dot.type = 'button';
-        dot.className = dotClass(s.id === props.selected, isVisited(s.estado));
+        dot.className = dotClass(s.id === props.selected, isVisited(s.estado), s.small);
         dot.style.background = s.color ? token(s.color) : color(s.estado);
         if (s.id === props.arrived) {
             // Llegó a la casa del cliente: la parada late hasta que cobra o se aleja.
