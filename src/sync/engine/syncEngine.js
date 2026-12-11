@@ -28,6 +28,13 @@ export const syncState = reactive({
 })
 
 const syncedListeners = new Set()
+const rejectedListeners = new Set()
+
+/** Avisa cuando el servidor rechaza algo que subió el celular (va a "Para revisar"). */
+export const onRejected = (callback) => {
+  rejectedListeners.add(callback)
+  return () => rejectedListeners.delete(callback)
+}
 
 /** Avisa cuando una sincronización trajo o subió algo (para refrescar lo que se ve del API). */
 export const onSynced = (callback) => {
@@ -77,7 +84,8 @@ async function cycle({ pull }) {
       markReachable()
     }
     syncState.phase = 'pushing'
-    const { stalled, sent } = await pushOutbox(db)
+    const { stalled, sent, rejected } = await pushOutbox(db)
+    rejected.forEach((item) => rejectedListeners.forEach((callback) => callback(item)))
     for (const task of extraTasks) await task(session)
     let pulled = 0
     if (pull) {

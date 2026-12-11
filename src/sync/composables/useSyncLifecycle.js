@@ -3,7 +3,9 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { useAuthStore } from '@/modules/auth/store'
 import { closeLocalDb, openLocalDb } from '@/sync/db'
 import { watchNetwork } from '@/sync/network'
-import { onSynced, startSync, stopSync } from '@/sync/engine'
+import { onRejected, onSynced, startSync, stopSync } from '@/sync/engine'
+import { COMMAND_META } from '@/sync/outbox'
+import { useNotify } from '@/composables/feedback'
 
 /**
  * Abre la base del negocio y usuario, y prende el motor con la ruta activa. Al cambiar de ruta o de negocio lo
@@ -16,6 +18,9 @@ export const useSyncLifecycle = () => {
   watchNetwork()
   // Lo que se ve del API (listas con señal, panel) se refresca cuando la sincronización trae o sube algo.
   onScopeDispose(onSynced(() => queryClient.invalidateQueries({ refetchType: 'active' })))
+  // Lo que el servidor no acepta se avisa de una vez (y queda en Sincronización → Para revisar).
+  const notify = useNotify()
+  onScopeDispose(onRejected((item) => notify.error(`${COMMAND_META[item.type]?.title ?? 'Registro'} no aceptado: ${item.label}`, item.message)))
 
   watch(() => [auth.tenantId, auth.user?.id, auth.activeRouteId], ([tenantId, userId, routeId]) => {
     if (!tenantId || !userId) {

@@ -27,7 +27,7 @@ export const useAppShell = () => {
   const { toggle } = useTheme()
 
   const { refresh, refreshing, status: sync } = useRefreshScreen()
-  const { blocked: needsConnection } = useOnlineOnly()
+  const { blocked: needsConnection, expired: graceExpired, graceHours } = useOnlineOnly()
 
   const items = computed(() => MENU.filter((item) => {
     if (!router.hasRoute(item.to)) return false
@@ -94,5 +94,7 @@ export const useAppShell = () => {
   return {
     items, groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title, backTo, hideDock, home: 'dashboard', loggingOut: isPending,
     syncButton, syncScreen: refresh, offlineBanner, needsConnection, fallback,
+    graceExpired,
+    graceText: `Llevas más de ${graceHours} horas sin conexión. Conéctate para seguir: lo que guardaste en el celular sigue ahí y sube apenas haya señal.`,
   }
 }

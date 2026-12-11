@@ -6,7 +6,7 @@ import { AppBottomDock, AppSideNav, AppTopbar } from '@/layout/nav'
 import { useAppShell } from '@/layout/composables'
 import { CollectionRouteSwitcher } from '@/modules/collectionRoutes/components'
 
-const { groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title, backTo, hideDock, home, syncButton, syncScreen, offlineBanner, needsConnection, fallback } = useAppShell()
+const { groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title, backTo, hideDock, home, syncButton, syncScreen, offlineBanner, needsConnection, fallback, graceExpired, graceText } = useAppShell()
 </script>
 
 <template>
@@ -21,7 +21,8 @@ const { groups, dockItems, moreMenu, moreOpen, workspace, user, userMenu, title,
       </AppTopbar>
       <main class="flex w-full flex-1 flex-col gap-4 px-3 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-1 sm:px-4 md:gap-5 md:px-6 lg:pb-8">
         <AppOfflineBanner v-bind="offlineBanner" />
-        <AppOnlineOnly v-if="needsConnection">
+        <AppOnlineOnly v-if="graceExpired" title="Conéctate para seguir" :description="graceText" />
+        <AppOnlineOnly v-else-if="needsConnection">
           <AppButton v-if="fallback" :label="fallback.label" :to="fallback.to" />
         </AppOnlineOnly>
         <RouterView v-else />

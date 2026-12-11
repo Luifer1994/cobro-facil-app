@@ -1,6 +1,11 @@
 import { computed, reactive } from 'vue'
 import { Capacitor } from '@capacitor/core'
 import { Network } from '@capacitor/network'
+import { storageGet, storageSet } from '@/lib/storage'
+
+/** Sin hablar con el servidor más de esto, la app pide conectarse para seguir (no borra nada). */
+export const OFFLINE_GRACE_HOURS = 72
+const CONTACT_KEY = 'cf:last-contact'
 
 /**
  * ¿Hay conexión de verdad? El sistema dice si hay red (`device`), pero con señal mala puede decir "en línea" y las
@@ -11,12 +16,16 @@ export const network = reactive({
   device: typeof navigator === 'undefined' ? true : navigator.onLine,
   reachable: true,
   connectionType: 'unknown',
-  lastContactAt: null,
+  lastContactAt: storageGet(CONTACT_KEY, null),
   // "Simular que no hay señal" (pantalla Sincronización): para probar el modo sin internet con la red prendida.
   simulatedOffline: false,
 })
 
 export const isOnline = computed(() => network.device && network.reachable && !network.simulatedOffline)
+
+/** ¿Pasaron más de OFFLINE_GRACE_HOURS sin contacto con el servidor? Se revisa con `now` (reloj que avanza). */
+export const graceExpired = (now = Date.now()) => !!network.lastContactAt && !isOnline.value
+  && now - new Date(network.lastContactAt).getTime() > OFFLINE_GRACE_HOURS * 3600_000
 
 const listeners = new Set()
 
@@ -46,6 +55,7 @@ export const markReachable = () => {
   const wasOnline = isOnline.value
   network.reachable = true
   network.lastContactAt = new Date().toISOString()
+  storageSet(CONTACT_KEY, network.lastContactAt)
   if (!wasOnline && isOnline.value) listeners.forEach((callback) => callback())
 }
 
