@@ -62,3 +62,58 @@ export async function streetRoute(from, to) {
 
 /** Minutos aproximados en moto por ciudad (~20 km/h) cuando no hay ruta de OSRM. */
 export const etaSeconds = (meters) => Math.round((meters ?? 0) / (20_000 / 3600))
+
+/**
+ * El camino por las calles que pasa por varias paradas en orden (OSRM acepta varios puntos en una sola petición):
+ * para que el recorrido de la ruta siga las vías y no vaya en línea recta. Se pide en bloques de VIA_CHUNK paradas y
+ * se guarda en memoria y en el celular (sin señal sigue el último camino; si no hay, null y el mapa dibuja recto).
+ * @param {{lat,lng}[]} points  en orden de visita
+ * @returns {Promise<{ path: {lat,lng}[] } | null>}
+ */
+const VIA_CHUNK = 25
+const VIA_STORE = 'cf:via-routes'
+const viaCache = new Map()
+const readVia = (key) => { try { return JSON.parse(localStorage.getItem(VIA_STORE) ?? '{}')[key] ?? null } catch { return null } }
+const storeVia = (key, value) => {
+  try {
+    const all = JSON.parse(localStorage.getItem(VIA_STORE) ?? '{}')
+    all[key] = value
+    const keys = Object.keys(all)
+    if (keys.length > 40) delete all[keys[0]]
+    localStorage.setItem(VIA_STORE, JSON.stringify(all))
+  } catch { /* sin espacio: solo memoria */ }
+}
+
+async function viaChunk(points) {
+  const key = points.map(cell).join('|')
+  if (viaCache.has(key)) return viaCache.get(key)
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), TIMEOUT * 2)
+  try {
+    const coords = points.map((p) => `${p.lng},${p.lat}`).join(';')
+    const response = await fetch(`${BASE}/${coords}?overview=full&geometries=geojson`, { signal: controller.signal })
+    if (!response.ok) return readVia(key)
+    const route = (await response.json()).routes?.[0]
+    if (!route) return readVia(key)
+    const path = route.geometry.coordinates.map(([lng, lat]) => ({ lat, lng }))
+    viaCache.set(key, path)
+    if (viaCache.size > 60) viaCache.delete(viaCache.keys().next().value)
+    storeVia(key, path)
+    return path
+  } catch {
+    return readVia(key)
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+export async function streetRouteVia(points) {
+  if (!points || points.length < 2) return null
+  const path = []
+  for (let start = 0; start < points.length - 1; start += VIA_CHUNK - 1) {
+    const part = await viaChunk(points.slice(start, start + VIA_CHUNK))
+    // Un bloque sin camino (sin señal y nada guardado): ese pedazo va recto.
+    path.push(...(part ?? points.slice(start, start + VIA_CHUNK)))
+  }
+  return { path }
+}

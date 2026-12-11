@@ -7,7 +7,7 @@ import { useRefreshScreen } from '@/composables/query'
 import { useOfflineMapArea } from '@/composables/map'
 import { distance, money } from '@/lib/format'
 import { optimizeRoute, straightDistance } from '@/lib/geo'
-import { distanceFromSnap, etaSeconds, snapToPath, streetRoute, upcomingTurns } from '@/lib/map'
+import { distanceFromSnap, etaSeconds, snapToPath, streetRoute, streetRouteVia, upcomingTurns } from '@/lib/map'
 import { isOnline } from '@/sync/network'
 import { ARRIVAL_MAX_ACCURACY, ARRIVAL_METERS, REROUTE_METERS, ROUTE_NUMBERED_STOPS, ROUTE_TRAIL_FULL, ROUTE_TRAIL_STOPS, STATE_NOTE } from '@/modules/payments/constants'
 
@@ -115,19 +115,47 @@ export const usePaymentMap = () => {
       .map((item) => ({ id: item.loan_id, lat: item.client.latitude, lng: item.client.longitude, color: STATE_COLOR[fresh(item).state] ?? '--primary', kind: fresh(item).state })),
   ])
 
-  // La línea fuerte: de donde estoy a la parada elegida (por las calles si hay) y las próximas en orden. Tenue: el resto.
+  // Todo el recorrido va por las calles (como Voy Pa Esa), no en línea recta: la línea fuerte es el tramo hasta la
+  // parada elegida (con sus giros) y de ahí por las próximas en orden; la tenue sigue por las demás. Los caminos de
+  // varias paradas se piden solo cuando cambia el orden (no con cada paso). Sin señal: el último guardado, o recto.
   const pointOf = (item) => ({ lat: item.client.latitude, lng: item.client.longitude })
-  const line = computed(() => {
-    if (!next.value) return []
-    const soon = ordered.value.slice(currentIndex.value + 1, currentIndex.value + ROUTE_NUMBERED_STOPS).map(pointOf)
-    // El camino por las calles llega a la calle más cercana: el último tramo va hasta la casa.
-    const toNext = leg.value?.path ? [...leg.value.path, nextPoint.value] : [nextPoint.value]
-    return [...(here.value ? [here.value] : []), ...toNext, ...soon]
-  })
-  const trail = computed(() => {
+  const soonStops = computed(() => ordered.value.slice(currentIndex.value, currentIndex.value + ROUTE_NUMBERED_STOPS).map(pointOf))
+  const trailStops = computed(() => {
     const from = currentIndex.value + ROUTE_NUMBERED_STOPS - 1
     const to = ordered.value.length <= ROUTE_TRAIL_FULL ? undefined : from + ROUTE_TRAIL_STOPS
     return ordered.value.slice(from, to).map(pointOf)
+  })
+  const soonRoute = ref(null)
+  const trailRoute = ref(null)
+  const keyOf = (points) => points.map((p) => `${p.lat.toFixed(5)},${p.lng.toFixed(5)}`).join('|')
+  watch(() => keyOf(soonStops.value), async (key) => {
+    const points = soonStops.value
+    soonRoute.value = null
+    const result = await streetRouteVia(points)
+    if (result && keyOf(soonStops.value) === key) soonRoute.value = result
+  }, { immediate: true })
+  watch(() => keyOf(trailStops.value), async (key) => {
+    const points = trailStops.value
+    trailRoute.value = null
+    const result = await streetRouteVia(points)
+    if (result && keyOf(trailStops.value) === key) trailRoute.value = result
+  }, { immediate: true })
+  const line = computed(() => {
+    if (!next.value) return []
+    const toNext = leg.value?.path ?? [nextPoint.value]
+    const soon = soonRoute.value?.path ?? soonStops.value
+    return [...(here.value && !leg.value?.path ? [here.value] : []), ...toNext, ...soon]
+  })
+  const trail = computed(() => trailRoute.value?.path ?? trailStops.value)
+
+  // Lo que falta hasta la casa del cliente por las calles (pegado al camino) y el tiempo: "338 m · 1 min", "1,2 km · 4 min".
+  const remainingToNext = computed(() => {
+    const path = leg.value?.path
+    const onPath = path?.length > 1 && here.value ? distanceFromSnap(path, snapToPath(path, here.value), path.length - 1) : null
+    const meters = onPath ?? leg.value?.meters ?? metersToNext.value
+    if (meters === null || meters === undefined) return null
+    const pace = leg.value?.meters ? leg.value.seconds / leg.value.meters : null
+    return { meters, seconds: pace ? meters * pace : etaSeconds(meters) }
   })
 
   const current = computed(() => {
@@ -203,7 +231,10 @@ export const usePaymentMap = () => {
     canNavigate: computed(() => !!here.value),
     // La indicación de giro: la de ahora (ícono, frase, distancia) y la siguiente para anticipar.
     turn: computed(() => (arrived.value ? null : turns.value[0] ?? null)),
-    thenTurn: computed(() => (arrived.value ? null : turns.value[1] ?? null)),
+    laterTurns: computed(() => (arrived.value ? [] : turns.value.slice(1, 3))),
+    remainingLabel: computed(() => (remainingToNext.value ? `${distance(remainingToNext.value.meters)} · ${minutes(remainingToNext.value.seconds)}` : '')),
+    arrivedText: computed(() => (arrived.value && next.value ? `Llegaste donde ${next.value.client.name.split(' ')[0]}` : '')),
+    turnCollapsed: ref(false),
     me: here,
     line,
     trail,
@@ -248,7 +279,7 @@ export const usePaymentMap = () => {
       { key: 'al-dia', label: 'Al día', color: 'var(--primary)' },
       { key: 'atrasado', label: 'Atrasado', color: 'var(--warning)' },
       { key: 'mora', label: 'Mora', color: 'var(--danger)' },
-      { key: 'done', label: 'Ya visitado hoy', color: 'var(--map-done)' },
+      { key: 'done', label: 'Visitado', color: 'var(--map-done)' },
     ],
     selectNext: () => step(1),
     selectPrev: () => step(-1),

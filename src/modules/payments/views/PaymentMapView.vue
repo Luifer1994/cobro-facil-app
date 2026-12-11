@@ -1,5 +1,5 @@
 <script setup>
-import { AppMap } from '@/components/map'
+import { AppManeuverBanner, AppMap } from '@/components/map'
 import { AppButton, AppButtonCollect, AppButtonIcon, AppButtonIconCall } from '@/components/ui/buttons'
 import { AppLoanStatus, AppSyncButton } from '@/components/ui/cobro'
 import { AppEmpty, AppLoading } from '@/components/ui/feedback'
@@ -10,14 +10,20 @@ import { usePaymentMap } from '@/modules/payments/composables'
 
 const {
   loading, stops, points, listMore, showMore, me, line, trail, arrived, selected, focus, current, list, title, missingNote, empty, finishTo, backTo, syncButton, syncScreen, select, selectNext, selectPrev,
-  locateMe, locating, navigation, navPath, toggleNavigation, canNavigate, turn, thenTurn, followNearest, pickedByHand, legend,
+  locateMe, locating, navigation, navPath, toggleNavigation, canNavigate, turn, laterTurns, remainingLabel, arrivedText, turnCollapsed, followNearest, pickedByHand, legend,
 } = usePaymentMap()
 </script>
 
 <template>
   <MapLayout>
     <template #map>
-       <AppMap v-if="!loading" :navigation="navigation" :nav-path="navPath" :stops="stops" :points="points" :cluster="false" :follow-selected="false" :me="me" :line="line" :trail="trail" :arrived="arrived" :selected="selected" :focus="focus" :zoom="16" class="!rounded-none" @stop-click="select($event.id)" />
+       <div class="relative size-full">
+        <AppMap v-if="!loading" :navigation="navigation" :nav-path="navPath" :stops="stops" :points="points" :cluster="false" :follow-selected="false" :me="me" :line="line" :trail="trail" :arrived="arrived" :selected="selected" :focus="focus" :zoom="16" class="!rounded-none" @stop-click="select($event.id)" />
+        <!-- Indicación como Voy Pa Esa: sobre el mapa, debajo de la barra de arriba. -->
+        <div class="pointer-events-none absolute inset-x-4 top-[calc(4.25rem+var(--safe-top))] z-10 lg:left-6 lg:top-20">
+          <AppManeuverBanner v-model:collapsed="turnCollapsed" :current="turn" :later="laterTurns" :remaining="remainingLabel" :arrived="arrivedText" />
+        </div>
+      </div>
     </template>
 
     <template #top>
@@ -32,8 +38,8 @@ const {
 
     <template #dock-start>
       <!-- Qué es cada color: los grises son los que ya se visitaron hoy (pagó o no pagó). -->
-      <div class="flex max-w-[15rem] flex-wrap gap-x-2.5 gap-y-1 rounded-2xl bg-card/95 px-3 py-2 text-[11px] font-semibold shadow-pop">
-        <span v-for="item in legend" :key="item.key" class="flex items-center gap-1"><i class="size-2.5 rounded-full" :style="{ background: item.color }" />{{ item.label }}</span>
+      <div class="flex items-center gap-2 whitespace-nowrap rounded-full bg-card/95 px-2.5 py-1 text-[10.5px] font-semibold shadow-pop" title="Los grises son los que ya visitaste hoy">
+        <span v-for="item in legend" :key="item.key" class="flex items-center gap-1"><i class="size-2 rounded-full" :style="{ background: item.color }" />{{ item.label }}</span>
       </div>
     </template>
 
@@ -50,27 +56,6 @@ const {
     </AppEmpty>
 
     <div v-else class="flex flex-col gap-3">
-      <!-- Llegó (a ~50 m de la casa): aviso grande con ondas. -->
-      <div v-if="current.arrived" class="flex items-center gap-3 overflow-hidden rounded-2xl bg-success-soft p-3 text-success">
-        <span class="relative grid size-11 shrink-0 place-items-center rounded-full bg-success text-white">
-          <span class="cf-wave absolute inset-0 rounded-full bg-success" aria-hidden="true" />
-          <span class="cf-wave cf-wave--late absolute inset-0 rounded-full bg-success" aria-hidden="true" />
-          <span class="icon-[solar--map-point-wave-bold] relative size-6" aria-hidden="true" />
-        </span>
-        <span class="flex min-w-0 flex-col">
-          <b class="truncate text-body-sm">Llegaste donde {{ current.client.name.split(' ')[0] }}</b>
-          <span class="text-caption text-foreground/80">Cobra o marca "No pagó".</span>
-        </span>
-      </div>
-      <!-- Indicación de giro (como Voy Pa Esa): la de ahora grande y la siguiente para anticipar. -->
-      <div v-else-if="turn" class="flex items-center gap-3 rounded-2xl bg-hero p-3 text-hero-foreground">
-        <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-white/15"><span :class="[turn.icon, 'size-8']" aria-hidden="true" /></span>
-        <span class="flex min-w-0 flex-col">
-          <b class="font-display text-heading-md tabular-nums">{{ turn.distance }}</b>
-          <span class="truncate text-body-sm">{{ turn.text }}</span>
-          <span v-if="thenTurn" class="flex items-center gap-1 truncate text-caption text-hero-muted">Luego <span :class="[thenTurn.icon, 'size-3.5']" aria-hidden="true" /> {{ thenTurn.text }}</span>
-        </span>
-      </div>
       <div class="flex items-center justify-between gap-2">
         <span :class="['flex min-w-0 items-center gap-1.5 truncate text-caption font-bold', current.arrived ? 'text-success' : 'text-muted-foreground']">
           <span v-if="current.arrived" class="icon-[solar--map-point-wave-linear] size-4 shrink-0 animate-pulse" aria-hidden="true" />
