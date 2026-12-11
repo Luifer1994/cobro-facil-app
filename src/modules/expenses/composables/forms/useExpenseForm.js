@@ -28,7 +28,7 @@ export const useExpenseForm = () => {
   const amount = ref(0)
   const evidence = ref(null)
   const note = ref('')
-  const { data: methods } = useGetActivePaymentMethods()
+  const { data: methods } = useGetActivePaymentMethods('spend')
   const split = useMethodSplitForm(() => methods.value ?? [], amount)
 
   watch(categories, (rows) => {

@@ -1,6 +1,7 @@
 import { computed, ref, toValue, watch } from 'vue'
 import { useBusinessDay, useLocalQuery, useSyncStatus } from '@/sync/composables'
 import { readPaymentContext } from '@/modules/payments/local'
+import { useAuthStore } from '@/modules/auth/store'
 
 /**
  * Lo que necesita la pantalla de cobrar a un crédito (`loanId` ref o getter), desde la base del celular: el crédito
@@ -8,11 +9,12 @@ import { readPaymentContext } from '@/modules/payments/local'
  */
 export const useGetPaymentContext = (loanId) => {
   const today = useBusinessDay()
+  const auth = useAuthStore()
   const { ready } = useSyncStatus()
   const errorMessage = ref('')
   const { data, isLoading, error } = useLocalQuery(
     (db, args) => (args.loanId ? readPaymentContext(db, args.loanId, args) : null),
-    () => ({ loanId: toValue(loanId), today: today.value }),
+    () => ({ loanId: toValue(loanId), today: today.value, userId: auth.user?.id ?? null }),
   )
   watch(error, (value) => { errorMessage.value = value?.message ?? '' })
   // Hasta que baja la ruta por primera vez, "no encontrado" es "todavía no ha llegado".

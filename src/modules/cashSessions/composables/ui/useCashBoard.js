@@ -73,11 +73,13 @@ export const useCashBoard = () => {
         openBy: open?.opened_by ? `La abrió ${open.opened_by}` : '',
         figures: totals ? [
           { label: 'Base', value: money(open.base_amount + (totals.top_ups ?? 0)) },
-          { label: 'Cobró en efectivo', value: money(totals.cash_collected) },
-          { label: 'Prestó en efectivo', value: money(totals.lent_cash) },
-          { label: 'Gastó en efectivo', value: money(totals.expenses) },
+          { label: 'Recibió', value: money(totals.cash_collected) },
+          { label: 'Prestó', value: money(totals.lent_cash) },
+          { label: 'Gastó', value: money(totals.expenses) },
         ] : [],
-        others: totals?.other_collected ? `Además cobró ${money(totals.other_collected)} por otros medios (no pasa por su mano).` : '',
+        // Lo que debería tener en cada cuenta (efectivo y sus cuentas personales).
+        accounts: (totals?.accounts ?? []).map((account) => ({ id: account.payment_method_id, label: account.is_system ? 'Efectivo' : account.name, value: money(account.expected), negative: account.expected < 0 })),
+        others: totals?.other_collected ? `Además le pagaron ${money(totals.other_collected)} a cuentas del negocio (no pasa por su mano).` : '',
         toDeliver: open ? money(expectedOf(open)) : null,
         negative: open && expectedOf(open) < 0,
         closedText: 'Sin caja abierta: no puede cobrar, prestar ni gastar. Ábrela (puede ser con base en cero).',

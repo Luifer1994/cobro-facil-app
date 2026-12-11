@@ -1,18 +1,22 @@
 import { computed } from 'vue'
 import { useGetMyBox } from '@/modules/cashSessions/composables/queries'
 import { useCashGate } from '@/modules/cashSessions/composables/ui/useCashGate'
-import { CASH_ROWS, MOVEMENT_KIND } from '@/modules/cashSessions/constants'
+import { MOVEMENT_KIND } from '@/modules/cashSessions/constants'
+import { cashAccountRows } from '@/modules/cashSessions/local'
+import { useOwnAccountForm } from '@/modules/paymentMethods/composables'
 import { syncBadge } from '@/sync/projection'
 import { money, time } from '@/lib/format'
 
 /**
- * "Mi caja" del cobrador (solo ver): cuánto debe entregar en efectivo y cómo se llega a esa cifra, lo cobrado por otros
- * medios y cada movimiento desde que le abrieron la caja. La cierra la oficina al liquidar.
+ * "Mi caja" (solo ver): por cuenta (efectivo y sus cuentas personales) cuánto debería tener y de dónde sale, lo que le
+ * pagaron a cuentas del negocio, cada movimiento desde que le abrieron la caja y sus cuentas personales (agregar o
+ * cambiar). La cierra la oficina al liquidar.
  */
 export const useMyBox = () => {
   const { data, isLoading } = useGetMyBox()
   const box = computed(() => data.value?.box ?? null)
   const gate = useCashGate()
+  const accountForm = useOwnAccountForm()
 
   return {
     loading: computed(() => isLoading.value && data.value === undefined),
@@ -27,10 +31,11 @@ export const useMyBox = () => {
       const totals = data.value?.totals
       if (!totals) return ''
       const count = (n, one, many) => `${n} ${n === 1 ? one : many}`
-      return [count(totals.cash_payments, 'cobro en efectivo', 'cobros en efectivo'), count(totals.loans, 'crédito', 'créditos'), count(totals.expenses_count, 'gasto', 'gastos')].join(' · ')
+      return [count(totals.cash_payments, 'cobro', 'cobros'), count(totals.loans, 'crédito', 'créditos'), count(totals.expenses_count, 'gasto', 'gastos')].join(' · ')
     }),
-    rows: computed(() => CASH_ROWS.map((row) => ({ ...row, value: money(data.value?.totals?.[row.key] ?? 0) }))
-      .filter((row) => row.key !== 'top_ups' || (data.value?.totals?.top_ups ?? 0) > 0)),
+    accounts: computed(() => cashAccountRows(data.value?.totals?.accounts ?? [])),
+    expectedLabel: computed(() => money(data.value?.expected ?? 0)),
+    ...accountForm,
     others: computed(() => (data.value?.totals?.other_methods ?? []).map((method) => ({
       ...method,
       detail: `${method.count} ${method.count === 1 ? 'pago' : 'pagos'}`,

@@ -8,7 +8,7 @@ import { CashOpenModal } from '@/modules/cashSessions/components'
 import { useCashBoard } from '@/modules/cashSessions/composables'
 
 const {
-  loading, date, maxDate, dateLabel, hero, rows, canOpenMine, openMine, historyTo, openFormVisible, openTarget, openBase, openNote, openError, startOpen, saveOpen, opening,
+  loading, date, maxDate, dateLabel, hero, rows, canOpenMine, openMine, historyTo, openFormVisible, openTarget, openAccounts, openTotal, openNote, openError, startOpen, saveOpen, opening,
 } = useCashBoard()
 </script>
 
@@ -50,16 +50,19 @@ const {
                 <dd class="truncate font-display text-body-sm font-bold tabular-nums">{{ figure.value }}</dd>
               </div>
             </dl>
+            <div v-if="row.accounts.length > 1" class="flex flex-wrap gap-1.5">
+              <span v-for="account in row.accounts" :key="account.id" :class="['rounded-full bg-muted px-2.5 py-1 text-caption', account.negative && 'text-danger']">{{ account.label }} <b class="tabular-nums">{{ account.value }}</b></span>
+            </div>
             <p v-if="row.others" class="text-caption text-muted-foreground">{{ row.others }}</p>
             <AppAlert v-if="row.negative" tone="warning" title="Prestó más de lo que tenía">Falta registrar una recarga de base.</AppAlert>
             <div class="flex items-center justify-between gap-2">
-              <span class="text-body-sm">Debe entregar <b class="font-display tabular-nums">{{ row.toDeliver }}</b></span>
+              <span class="text-body-sm">Responde por <b class="font-display tabular-nums">{{ row.toDeliver }}</b></span>
               <AppButton label="Liquidar" icon="icon-[solar--calculator-linear]" size="sm" :to="row.settleTo" />
             </div>
           </section>
           <div v-else class="flex items-center justify-between gap-3 rounded-xl border border-dashed border-border p-3">
             <span class="text-caption text-muted-foreground">{{ row.closedText }}</span>
-            <AppButton label="Abrir caja" icon="icon-[solar--wallet-money-linear]" size="sm" variant="outline" class="shrink-0" @click="startOpen(row)" />
+            <AppButton label="Abrir caja" icon="icon-[solar--wallet-money-linear]" size="sm" variant="outline" class="shrink-0" @click="startOpen(row, row.suggested_base)" />
           </div>
 
           <div v-if="row.closed.length" class="flex flex-col gap-1">
@@ -82,5 +85,5 @@ const {
     <AppAlert tone="info">La cuenta de cada cobrador sale sola de lo que registró en la calle. Tú solo cuentas el efectivo que entrega.</AppAlert>
   </div>
 
-  <CashOpenModal v-model:visible="openFormVisible" v-model:base="openBase" v-model:note="openNote" :target="openTarget" :saving="opening" :error="openError" @save="saveOpen" />
+  <CashOpenModal v-model:visible="openFormVisible" v-model:accounts="openAccounts" v-model:note="openNote" :target="openTarget" :total="openTotal" :saving="opening" :error="openError" @save="saveOpen" />
 </template>

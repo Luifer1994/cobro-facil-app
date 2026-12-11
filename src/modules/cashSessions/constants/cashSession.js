@@ -23,3 +23,12 @@ export const CASH_HISTORY_COLUMNS = [
   { field: 'countedLabel', header: 'Entregó' },
   { field: 'difference', header: 'Resultado' },
 ]
+
+/** Partes de la cuenta de cada cuenta de la caja (CashAccountsList): de dónde sale lo que debería tener. */
+export const ACCOUNT_PARTS = [
+  { key: 'base', label: 'Base', tone: 'bg-muted text-foreground' },
+  { key: 'top_ups', label: '+ Recargas', tone: 'bg-success-soft text-success' },
+  { key: 'collected', label: '+ Recibió', tone: 'bg-success-soft text-success' },
+  { key: 'lent', label: '− Prestó', tone: 'bg-danger-soft text-danger' },
+  { key: 'expenses', label: '− Gastó', tone: 'bg-danger-soft text-danger' },
+]

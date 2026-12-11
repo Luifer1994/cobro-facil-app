@@ -46,7 +46,7 @@ export const useLoanDelivery = (form, context, summary) => {
     removeCharge: chargeList.remove,
     updateCharge: chargeList.update,
     deliveryRows: computed(() => parts.value.map((part, index) => (index === 0 ? { ...part, amount: Math.max(0, firstAmount.value), auto: true } : { ...part, auto: false }))),
-    methodOptions: computed(() => methods.value.map((method) => ({ label: method.name, value: method.id }))),
+    methodOptions: computed(() => methods.value.map((method) => ({ label: method.kind === 'personal' ? `Mi ${method.name}` : method.name, value: method.id }))),
     canSplit: computed(() => delivered.value > 0 && parts.value.length < Math.min(MAX_DELIVERY_PARTS, methods.value.length)),
     addPart: () => partList.add({ payment_method_id: unusedMethod(), amount: 0 }),
     removePart: partList.remove,

@@ -1,11 +1,11 @@
 import { COMMAND, CommandError, commandsFor, enqueue } from '@/sync/outbox'
-import { assertCashOpen } from '@/modules/cashSessions/local'
+import { assertAccountsCover, assertCashOpen } from '@/modules/cashSessions/local'
 import { dateKey, loanCharges, loanStatusOn, schedule } from '@/lib/loan'
 import { money } from '@/lib/format'
 import { readLoan, readLoans } from '@/modules/loans/local'
 import { readClient } from '@/modules/clients/local'
 import { readSettings } from '@/modules/settings/local'
-import { readActivePaymentMethods } from '@/modules/paymentMethods/local'
+import { readUsableMethods } from '@/modules/paymentMethods/local'
 
 const OPEN = ['active', 'pending']
 
@@ -59,9 +59,12 @@ export async function saveLoan(db, { id, previous_loan_id: previousId = null, ..
   if (route.max_portfolio && street - balance + plan.total > route.max_portfolio) {
     throw new CommandError(`Con este crédito la ruta pasaría su tope de dinero en la calle (${money(route.max_portfolio)}). Hoy hay ${money(street)} por cobrar.`)
   }
-  const methods = await readActivePaymentMethods(db)
+  // Se presta desde lo que tiene en sus manos (efectivo y sus cuentas) y sin pasarse de lo que hay en cada una.
+  const methods = await readUsableMethods(db, { userId: session.userId, purpose: 'spend', business: !!session.canSettle })
   const parts = (input.disbursements ?? []).filter((part) => part.amount > 0)
   if (delivered > 0 && parts.reduce((sum, part) => sum + part.amount, 0) !== delivered) throw new CommandError(`Lo que entregas tiene que sumar ${money(delivered)}.`)
+  if (parts.some((part) => !methods.some((method) => method.id === part.payment_method_id))) throw new CommandError('Entrega desde tu efectivo o tus cuentas: ese medio no es tuyo.')
+  await assertAccountsCover(db, session, parts.map((part) => ({ methodId: part.payment_method_id, amount: part.amount })), { today, action: 'prestar' })
 
   const limit = context.lender?.loan_limit
   const needsApproval = !!limit && plan.monto > limit

@@ -5,11 +5,13 @@ import { useCreatePaymentMethod, useUpdatePaymentMethod } from '@/modules/paymen
 import { paymentMethodSchema } from '@/modules/paymentMethods/validations'
 import { useZodForm } from '@/lib/validation'
 import { useBackNavigation } from '@/composables/navigation'
+import { useGetCollectorOptions } from '@/modules/users/composables'
 
 const emptyMethod = () => ({
   name: '', account_number: '', account_holder: '',
   logo: null, remove_logo: false, qr: null, remove_qr: false,
   require_proof: true, is_active: true,
+  kind: 'business', owner_id: null, restrict_users: false, user_ids: [],
 })
 
 /** Agregar y editar un medio de pago (la ruta trae `id` al editar). Los del sistema (el efectivo) no se editan. */
@@ -22,6 +24,7 @@ export const usePaymentMethodForm = () => {
   const { create, isPending: creating, errors: createErrors } = useCreatePaymentMethod()
   const { update, isPending: updating, errors: updateErrors } = useUpdatePaymentMethod()
   const form = useZodForm(paymentMethodSchema, emptyMethod)
+  const { options: people } = useGetCollectorOptions()
 
   watch(paymentMethod, (value) => {
     if (!value) return
@@ -32,6 +35,10 @@ export const usePaymentMethodForm = () => {
       account_holder: value.account_holder ?? '',
       require_proof: value.require_proof,
       is_active: value.is_active,
+      kind: value.owner_id ? 'personal' : 'business',
+      owner_id: value.owner_id ?? null,
+      restrict_users: !value.owner_id && (value.user_ids?.length ?? 0) > 0,
+      user_ids: value.user_ids ?? [],
     })
   }, { immediate: true })
   watch([createErrors, updateErrors], ([fromCreate, fromUpdate]) => { form.apiErrors.value = { ...fromCreate, ...fromUpdate } }, { deep: true })
@@ -51,9 +58,16 @@ export const usePaymentMethodForm = () => {
     form.values.value[`remove_${image}`] = true
   }
 
+  // Del negocio: sin dueño ('' para quitarlo al editar). Personal: sin personas asignadas (es solo de su dueño).
+  const payload = ({ kind, owner_id: ownerId, restrict_users: restrict, user_ids: userIds, ...values }) => ({
+    ...values,
+    owner_id: kind === 'personal' ? ownerId : '',
+    restrict_users: kind === 'business' && restrict,
+    user_ids: kind === 'business' && restrict ? userIds : [],
+  })
   const save = () => form.submit((values) => {
-    if (editing.value) update({ id: id.value, ...values })
-    else create({ ...values, remove_logo: undefined, remove_qr: undefined })
+    if (editing.value) update({ id: id.value, ...payload(values) })
+    else create({ ...payload(values), remove_logo: undefined, remove_qr: undefined })
   })
 
   const locked = computed(() => !!paymentMethod.value?.is_system)
@@ -80,6 +94,15 @@ export const usePaymentMethodForm = () => {
     removeQr: remove('qr'),
     requireProof: field('require_proof'),
     isActive: field('is_active'),
+    kind: field('kind'),
+    ownerId: field('owner_id'),
+    restrictUsers: field('restrict_users'),
+    userIds: field('user_ids'),
+    kindOptions: [
+      { label: 'Del negocio', value: 'business' },
+      { label: 'Cuenta de una persona', value: 'personal' },
+    ],
+    people,
     error: (key) => form.fieldError(key) || '',
     saving: computed(() => creating.value || updating.value),
     save,

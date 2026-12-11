@@ -1,4 +1,6 @@
 import { CommandError } from '@/sync/outbox'
+import { money } from '@/lib/format'
+import { ACCOUNT_PARTS } from '@/modules/cashSessions/constants'
 import { readAllPayments } from '@/modules/payments/local'
 import { readAllExpenses } from '@/modules/expenses/local'
 import { readLoans } from '@/modules/loans/local'
@@ -23,68 +25,139 @@ export async function assertCashOpen(db, session) {
 
 const DELIVERED = ['active', 'paid', 'renewed']
 const at = (iso) => (iso ? new Date(iso).getTime() : 0)
+const sum = (rows, pick) => rows.reduce((total, row) => total + pick(row), 0)
 
 /**
- * "Mi caja" del cobrador desde la base del celular (sirve sin señal, con lo que aún no sube): desde que le abrieron la
- * caja, lo cobrado en efectivo y por cada otro medio, lo prestado en efectivo, los gastos y lo que debe entregar.
- * Misma cuenta que CashAccount::expected del API: base + recargas + cobrado en efectivo − prestado en efectivo − gastos.
+ * "Mi caja" desde la base del celular (sirve sin señal, con lo que aún no sube), por cuenta: en sus manos están el
+ * efectivo y sus cuentas personales (p. ej. su Nequi). En cada una: base + recargas + cobrado − prestado − gastado = lo que
+ * debería tener. Lo cobrado en cuentas del negocio va aparte (llegó directo al negocio). Misma cuenta que
+ * CashSessionRepository::totals del API. La caja es del usuario: cuenta lo de todas sus rutas.
  */
 export async function readMyBox(db, { userId, today }) {
   const box = await readOpenBox(db, userId)
   if (!box) return null
   const since = at(box.opened_at)
-  // De todas sus rutas: la caja es del usuario.
   const mine = (row, field) => !userId || !row[field] || row[field] === userId
   const [payments, loans, expenses, methods] = await Promise.all([readAllPayments(db), readLoans(db, { today, overdueAfter: 3 }), readAllExpenses(db), db.payment_methods.toArray()])
   const methodById = new Map(methods.map((method) => [method.id, method]))
+  const cash = methods.find((method) => method.is_system)
+  const held = (methodId) => {
+    const method = methodById.get(methodId)
+    return !!method && (method.is_system || method.owner_id === userId)
+  }
 
   const paid = payments.filter((p) => p.status === 'valid' && p._sync !== 'review' && mine(p, 'collected_by_id') && at(p.recorded_at) >= since)
   const lent = loans.filter((l) => DELIVERED.includes(l.status) && mine(l, 'created_by_id') && at(l.created_at) >= since)
   const spent = expenses.filter((e) => e.status === 'valid' && e._sync !== 'review' && mine(e, 'spent_by_id') && at(e.recorded_at) >= since)
 
-  const isCash = (p) => (p.method?.is_system ?? methodById.get(p.payment_method_id)?.is_system) === true
-  const cashPaid = paid.filter(isCash)
+  // Las partes de cada movimiento por medio (los viejos sin partes: todo en efectivo).
+  const loanParts = (loan) => (loan.disbursements?.length ? loan.disbursements : [{ payment_method_id: cash?.id, amount: loan.delivered_amount ?? 0 }])
+  const expenseParts = (expense) => (expense.payments?.length ? expense.payments : [{ payment_method_id: cash?.id, amount: expense.amount }])
+
+  // Cuentas: las de la caja (base y recargas por cuenta), el efectivo siempre y las suyas con movimiento.
+  const accounts = new Map()
+  const account = (methodId) => {
+    if (!accounts.has(methodId)) {
+      const method = methodById.get(methodId) ?? {}
+      accounts.set(methodId, { payment_method_id: methodId, name: method.name ?? 'Cuenta', is_system: !!method.is_system, logo_url: method.logo_url ?? null, base: 0, top_ups: 0, collected: 0, lent: 0, expenses: 0 })
+    }
+    return accounts.get(methodId)
+  }
+  if (cash) account(cash.id)
+  const boxAccounts = box.accounts?.length ? box.accounts : [{ payment_method_id: cash?.id, base_amount: box.base_amount ?? 0, top_ups: box.top_ups ?? 0 }]
+  for (const row of boxAccounts) {
+    if (!row.payment_method_id) continue
+    const target = account(row.payment_method_id)
+    target.base += row.base_amount ?? 0
+    target.top_ups += row.top_ups ?? 0
+  }
   const others = new Map()
-  for (const p of paid.filter((row) => !isCash(row))) {
+  for (const p of paid) {
+    if (held(p.payment_method_id)) {
+      account(p.payment_method_id).collected += p.amount
+      continue
+    }
     const method = methodById.get(p.payment_method_id) ?? p.method ?? {}
     const row = others.get(p.payment_method_id) ?? { id: p.payment_method_id, name: method.name ?? 'Otro medio', logo_url: method.logo_url ?? null, amount: 0, count: 0 }
     row.amount += p.amount
     row.count += 1
     others.set(p.payment_method_id, row)
   }
-  // Del gasto solo sale de la caja lo pagado en efectivo (los gastos sin medios guardados eran todo en efectivo).
-  const expenseCash = (e) => (e.payments?.length ? e.payments.filter((part) => part.is_system).reduce((total, part) => total + part.amount, 0) : e.amount)
-  const cashOf = (loan) => (loan.disbursements?.length
-    ? loan.disbursements.filter((part) => part.is_system).reduce((sum, part) => sum + part.amount, 0)
-    : loan.delivered_amount ?? 0)
+  let lentOther = 0
+  for (const loan of lent) for (const part of loanParts(loan)) held(part.payment_method_id) ? (account(part.payment_method_id).lent += part.amount) : (lentOther += part.amount)
+  let expensesOther = 0
+  for (const expense of spent) for (const part of expenseParts(expense)) held(part.payment_method_id) ? (account(part.payment_method_id).expenses += part.amount) : (expensesOther += part.amount)
 
-  const sum = (rows, pick) => rows.reduce((total, row) => total + pick(row), 0)
+  const list = [...accounts.values()]
+    .map((row) => ({ ...row, expected: row.base + row.top_ups + row.collected - row.lent - row.expenses }))
+    .sort((a, b) => (b.is_system ? 1 : 0) - (a.is_system ? 1 : 0) || a.name.localeCompare(b.name))
   const totals = {
-    base: box.base_amount ?? 0,
-    top_ups: box.top_ups ?? 0,
-    cash_collected: sum(cashPaid, (p) => p.amount),
-    cash_payments: cashPaid.length,
+    accounts: list,
+    base: sum(list, (row) => row.base),
+    top_ups: sum(list, (row) => row.top_ups),
+    cash_collected: sum(list, (row) => row.collected),
+    cash_payments: paid.filter((p) => held(p.payment_method_id)).length,
     other_methods: [...others.values()].sort((a, b) => b.amount - a.amount),
-    lent_cash: sum(lent, cashOf),
+    lent_cash: sum(list, (row) => row.lent),
+    lent_other: lentOther,
     loans: lent.length,
-    expenses: sum(spent, expenseCash),
-    expenses_other: sum(spent, (e) => e.amount - expenseCash(e)),
+    expenses: sum(list, (row) => row.expenses),
+    expenses_other: expensesOther,
     expenses_count: spent.length,
   }
+  const methodLabel = (parts) => parts.map((part) => methodById.get(part.payment_method_id)?.name).filter(Boolean).join(' + ')
   const movements = [
-    ...paid.map((p) => ({ id: `p-${p.id}`, kind: 'payment', at: p.recorded_at, amount: p.amount, cash: isCash(p), title: p.client?.name ?? 'Cobro', method: methodById.get(p.payment_method_id)?.name ?? p.method?.name ?? '', sync: p._sync ?? null })),
-    ...lent.map((l) => ({ id: `l-${l.id}`, kind: 'loan', at: l.created_at, amount: cashOf(l), cash: true, title: l.client?.name ?? 'Crédito', method: l.code ?? '', sync: l._sync ?? null })),
-    ...spent.map((e) => ({
-      id: `e-${e.id}`, kind: 'expense', at: e.recorded_at, amount: e.amount, cash: expenseCash(e) === e.amount, title: e.category?.name ?? 'Gasto',
-      method: [(e.payments ?? []).filter((part) => !part.is_system).map((part) => part.method).join(' + '), e.note].filter(Boolean).join(' · '), sync: e._sync ?? null,
-    })),
+    ...paid.map((p) => ({ id: `p-${p.id}`, kind: 'payment', at: p.recorded_at, amount: p.amount, cash: held(p.payment_method_id), title: p.client?.name ?? 'Cobro', method: methodById.get(p.payment_method_id)?.name ?? p.method?.name ?? '', sync: p._sync ?? null })),
+    ...lent.map((l) => ({ id: `l-${l.id}`, kind: 'loan', at: l.created_at, amount: sum(loanParts(l), (part) => part.amount), cash: loanParts(l).every((part) => held(part.payment_method_id)), title: l.client?.name ?? 'Crédito', method: [l.code, methodLabel(loanParts(l))].filter(Boolean).join(' · '), sync: l._sync ?? null })),
+    ...spent.map((e) => ({ id: `e-${e.id}`, kind: 'expense', at: e.recorded_at, amount: e.amount, cash: expenseParts(e).every((part) => held(part.payment_method_id)), title: e.category?.name ?? 'Gasto', method: [methodLabel(expenseParts(e)), e.note].filter(Boolean).join(' · '), sync: e._sync ?? null })),
   ].sort((a, b) => at(b.at) - at(a.at))
 
   return {
     box,
     totals,
-    expected: totals.base + totals.top_ups + totals.cash_collected - totals.lent_cash - totals.expenses,
+    expected: sum(list, (row) => row.expected),
     otherTotal: sum(totals.other_methods, (m) => m.amount),
     movements,
   }
+}
+
+/**
+ * Gastar o prestar sale de lo que tiene en sus manos: no puede sacar de una cuenta (efectivo o la suya) más de lo que hay
+ * en ella. Si no alcanza, que le hagan una recarga a esa cuenta o que espere a cobrar. `parts`: [{ methodId, amount }].
+ * Las cuentas del negocio (solo quien liquida) no se revisan aquí.
+ */
+export async function assertAccountsCover(db, session, parts, { today, action = 'gastar' } = {}) {
+  const mine = await readMyBox(db, { userId: session.userId, today })
+  if (!mine) return
+  const balance = new Map(mine.totals.accounts.map((row) => [row.payment_method_id, row]))
+  const methods = new Map((await db.payment_methods.toArray()).map((method) => [method.id, method]))
+  const needed = new Map()
+  for (const part of parts) needed.set(part.methodId, (needed.get(part.methodId) ?? 0) + (Number(part.amount) || 0))
+  for (const [methodId, amount] of needed) {
+    const method = methods.get(methodId)
+    if (!method || !(method.is_system || method.owner_id === session.userId)) continue
+    const has = Math.max(0, balance.get(methodId)?.expected ?? 0)
+    if (amount > has) {
+      const where = method.is_system ? 'efectivo' : method.name
+      throw new CommandError(`En ${where} tienes ${money(has)}: no alcanza para ${action} ${money(amount)}. Pide una recarga a esa cuenta o espera a cobrar.`)
+    }
+  }
+}
+
+/**
+ * Filas para CashAccountsList desde `totals.accounts` (API o la caja local): nombre, lo que debería tener y las partes
+ * que no son cero (base, recargas, recibió, prestó, gastó).
+ */
+export function cashAccountRows(accounts = []) {
+  return accounts.map((account) => ({
+    id: account.payment_method_id,
+    name: account.name,
+    logo: account.logo_url ?? null,
+    isCash: !!account.is_system,
+    hint: account.is_system ? 'En su mano' : 'Su cuenta',
+    expected: account.expected,
+    expectedLabel: money(account.expected),
+    negative: account.expected < 0,
+    parts: ACCOUNT_PARTS.filter((part) => part.key === 'base' || account[part.key]).map((part) => ({ ...part, value: money(account[part.key] ?? 0) })),
+  }))
 }

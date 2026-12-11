@@ -26,8 +26,15 @@ beforeEach(async () => {
     payment_methods: [
       { id: 'CASH', name: 'Efectivo', is_system: true, is_active: true, sort: 0, sync_version: 1 },
       { id: 'NEQUI', name: 'Nequi', is_system: false, is_active: true, sort: 1, account_number: '3001234567', sync_version: 1 },
+      // Cuenta personal de U1 (su Nequi): su saldo es parte de su caja.
+      { id: 'MYNEQUI', name: 'Nequi de U1', is_system: false, owner_id: 'U1', is_active: true, sort: 2, sync_version: 1 },
+      // Del negocio, asignado solo a otra persona: U1 no lo ve al cobrar.
+      { id: 'BANCO', name: 'Banco', is_system: false, user_ids: ['U2'], is_active: true, sort: 3, sync_version: 1 },
     ],
-    cash_sessions: [{ id: 'BOX', user_id: 'U1', collection_route_id: 'R1', status: 'open', base_amount: 0, top_ups: 0, sync_version: 1 }],
+    cash_sessions: [{
+      id: 'BOX', user_id: 'U1', collection_route_id: 'R1', status: 'open', base_amount: 1100000, top_ups: 0, sync_version: 1,
+      accounts: [{ payment_method_id: 'CASH', base_amount: 1000000, top_ups: 0 }, { payment_method_id: 'MYNEQUI', base_amount: 100000, top_ups: 0 }],
+    }],
     clients: [{ id: 'C1', name: 'Ana Pérez', document_number: '12345678', latitude: 9.79, longitude: -74.78, sync_version: 1 }],
     loans: [{
       id: 'L1', code: 'CR-0001', number: 1, status: 'active', client_id: 'C1', collection_route_id: 'R1', amount: 100000, total: 120000, installment_amount: 20000, installments_count: 6,
@@ -88,23 +95,37 @@ describe('createNoPay y notas rápidas', () => {
 })
 
 describe('gasto con medios de pago', () => {
-  it('sin medios va todo en efectivo; con Nequi + efectivo solo el efectivo sale de Mi caja', async () => {
+  it('sin medios va todo en efectivo; con efectivo + su Nequi sale de cada cuenta de su caja', async () => {
     await createExpense(db, { id: 'EX1', categoryId: 'FOOD', amount: 4000 }, session)
     let [command] = await openCommands(db)
     expect(command.payload.payments).toEqual([{ payment_method_id: 'CASH', amount: 4000 }])
     const before = await readMyBox(db, { userId: 'U1', today })
-    await createExpense(db, { id: 'EX2', categoryId: 'FOOD', amount: 6000, parts: [{ methodId: 'CASH', amount: 2000 }, { methodId: 'NEQUI', amount: 4000 }] }, session)
+    await createExpense(db, { id: 'EX2', categoryId: 'FOOD', amount: 6000, parts: [{ methodId: 'CASH', amount: 2000 }, { methodId: 'MYNEQUI', amount: 4000 }] }, session)
     command = (await openCommands(db)).find((c) => c.entity_id === 'EX2')
-    expect(command.payload.payments).toEqual([{ payment_method_id: 'CASH', amount: 2000 }, { payment_method_id: 'NEQUI', amount: 4000 }])
+    expect(command.payload.payments).toEqual([{ payment_method_id: 'CASH', amount: 2000 }, { payment_method_id: 'MYNEQUI', amount: 4000 }])
     const after = await readMyBox(db, { userId: 'U1', today })
-    expect(after.totals.expenses - before.totals.expenses).toBe(2000)
-    expect(after.totals.expenses_other - before.totals.expenses_other).toBe(4000)
-    expect(before.expected - after.expected).toBe(2000)
+    const account = (box, id) => box.totals.accounts.find((row) => row.payment_method_id === id)
+    expect(account(before, 'CASH').expected - account(after, 'CASH').expected).toBe(2000)
+    expect(account(before, 'MYNEQUI').expected - account(after, 'MYNEQUI').expected).toBe(4000)
+    expect(before.expected - after.expected).toBe(6000)
+  })
+
+  it('no gasta con cuentas del negocio ni más de lo que tiene en la cuenta', async () => {
+    await expect(createExpense(db, { id: 'EX3', categoryId: 'FOOD', amount: 5000, parts: [{ methodId: 'NEQUI', amount: 5000 }] }, session)).rejects.toThrow('Ese medio no es tuyo')
+    await expect(createExpense(db, { id: 'EX4', categoryId: 'GAS', amount: 150000, parts: [{ methodId: 'MYNEQUI', amount: 150000 }], evidence: new Blob(['x'], { type: 'image/jpeg' }) }, session)).rejects.toThrow('En Nequi de U1 tienes $')
   })
 
   it('los medios deben sumar el gasto y sin repetir', async () => {
-    await expect(createExpense(db, { id: 'EX3', categoryId: 'FOOD', amount: 5000, parts: [{ methodId: 'CASH', amount: 1000 }, { methodId: 'NEQUI', amount: 1000 }] }, session)).rejects.toThrow('Los medios suman $')
-    await expect(createExpense(db, { id: 'EX4', categoryId: 'FOOD', amount: 2000, parts: [{ methodId: 'CASH', amount: 1000 }, { methodId: 'CASH', amount: 1000 }] }, session)).rejects.toThrow('No repitas')
+    await expect(createExpense(db, { id: 'EX5', categoryId: 'FOOD', amount: 5000, parts: [{ methodId: 'CASH', amount: 1000 }, { methodId: 'MYNEQUI', amount: 1000 }] }, session)).rejects.toThrow('Los medios suman $')
+    await expect(createExpense(db, { id: 'EX6', categoryId: 'FOOD', amount: 2000, parts: [{ methodId: 'CASH', amount: 1000 }, { methodId: 'CASH', amount: 1000 }] }, session)).rejects.toThrow('No repitas')
+  })
+
+  it('al cobrar no ve los medios del negocio asignados a otra persona', async () => {
+    await expect(createPayment(db, { id: 'P20', loanId: 'L1', amount: 1000, methodId: 'BANCO' }, session)).rejects.toThrow('no lo tienes asignado')
+    const { data } = await createPayment(db, { id: 'P21', loanId: 'L1', amount: 1000, methodId: 'MYNEQUI' }, session)
+    expect(data.amount).toBe(1000)
+    const box = await readMyBox(db, { userId: 'U1', today })
+    expect(box.totals.accounts.find((row) => row.payment_method_id === 'MYNEQUI').collected).toBe(1000)
   })
 })
 

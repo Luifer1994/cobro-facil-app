@@ -3,13 +3,13 @@ import { AppButton, AppButtonCancel, AppButtonGroup, AppButtonSave } from '@/com
 import { AppCard, AppPageHeader } from '@/components/ui/display'
 import { AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
-import { AppInput, AppPhotoUpload, AppSwitch } from '@/components/ui/inputs'
+import { AppCheckboxGroup, AppInput, AppPhotoUpload, AppSelect, AppSelectButton, AppSwitch } from '@/components/ui/inputs'
 import { usePaymentMethodForm } from '@/modules/paymentMethods/composables'
 
 const {
   loading, notFound, locked, title, submitLabel, name, accountNumber, accountHolder,
   logo, currentLogoUrl, canRemoveLogo, removeLogo, qr, currentQrUrl, canRemoveQr, removeQr,
-  requireProof, isActive, error, saving, save, cancel,
+  requireProof, isActive, kind, ownerId, restrictUsers, userIds, kindOptions, people, error, saving, save, cancel,
 } = usePaymentMethodForm()
 </script>
 
@@ -49,6 +49,21 @@ const {
           <div class="flex max-w-72 flex-col gap-3">
             <AppPhotoUpload v-model="qr" title="Subir imagen del QR" hint="JPG, PNG o WEBP, hasta 4 MB" icon="icon-[solar--qr-code-linear]" :preview-url="currentQrUrl" :invalid="!!error('qr')" :error-text="error('qr')" accept="image/png,image/jpeg,image/webp" />
             <AppButton v-if="canRemoveQr" type="button" label="Quitar QR" variant="ghost" size="sm" icon="icon-[solar--trash-bin-minimalistic-linear]" class="self-start" @click="removeQr" />
+          </div>
+        </AppCard>
+
+        <AppCard title="¿De quién es?" subtitle="Del negocio: el cliente le paga directo al negocio. De una persona: su Nequi o su banco, donde le consignan y desde donde presta o paga (su saldo es parte de su caja).">
+          <div class="flex flex-col gap-4">
+            <AppSelectButton v-model="kind" :options="kindOptions" size="sm" />
+            <AppField v-if="kind === 'personal'" label="¿De quién es la cuenta?" name="pm-owner" required :error="error('owner_id')">
+              <AppSelect v-model="ownerId" :options="people" placeholder="Elige la persona" filter />
+            </AppField>
+            <template v-else>
+              <AppSwitch v-model="restrictUsers" name="pm-restrict" label="Solo para algunas personas (si no, lo ven todos al cobrar)" />
+              <AppField v-if="restrictUsers" label="¿Quiénes lo ven al cobrar?" name="pm-users" :error="error('user_ids')">
+                <AppCheckboxGroup v-model="userIds" :options="people" name="pm-users" :columns="2" />
+              </AppField>
+            </template>
           </div>
         </AppCard>
 

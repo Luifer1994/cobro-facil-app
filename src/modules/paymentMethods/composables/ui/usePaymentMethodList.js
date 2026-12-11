@@ -8,7 +8,11 @@ import { validatePermissions } from '@/plugins/permissions'
 const accountLabel = (method) => {
   if (method.is_system) return 'Lo crea el sistema · no se edita'
   const account = /^\d{10}$/.test(method.account_number ?? '') ? phone(method.account_number) : method.account_number
-  return [account, method.account_holder].filter(Boolean).join(' · ') || 'Sin datos de la cuenta'
+  // De quién es: cuenta de una persona (su saldo es de su caja) o del negocio (todos o solo algunas personas).
+  const whose = method.owner_id
+    ? `Cuenta de ${method.owner ?? 'una persona'}`
+    : method.users?.length ? `Del negocio · solo ${method.users.map((user) => user.name.split(' ')[0]).join(', ')}` : 'Del negocio'
+  return [whose, account].filter(Boolean).join(' · ') || 'Sin datos de la cuenta'
 }
 
 /** Listado de medios de pago listo para AppPageHeader + AppDataView: búsqueda, filtro de estado, logos y QR. */

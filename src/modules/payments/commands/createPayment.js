@@ -7,7 +7,7 @@ import { money } from '@/lib/format'
 import { readLoan } from '@/modules/loans/local'
 import { clientsById } from '@/modules/clients/local'
 import { readSettings } from '@/modules/settings/local'
-import { readActivePaymentMethods } from '@/modules/paymentMethods/local'
+import { readUsableMethods } from '@/modules/paymentMethods/local'
 
 /**
  * Registrar un pago, con o sin señal: valida contra la copia local (crédito activo, no pasa el saldo, medio activo),
@@ -25,8 +25,8 @@ export async function createPayment(db, { id, groupId = null, loanId, amount, me
   const value = Math.round(Number(amount) || 0)
   if (value <= 0) throw new CommandError('Escribe cuánto pagó.', { amount: ['Escribe cuánto pagó.'] })
   if (value > loan.balance) throw new CommandError(`Debe ${money(loan.balance)}: no puede pagar más que el saldo.`, { amount: [`Debe ${money(loan.balance)}.`] })
-  const method = (await readActivePaymentMethods(db)).find((row) => row.id === methodId)
-  if (!method) throw new CommandError('Ese medio de pago no está activo.', { payment_method_id: ['Elige cómo pagó.'] })
+  const method = (await readUsableMethods(db, { userId: session.userId, purpose: 'collect' })).find((row) => row.id === methodId)
+  if (!method) throw new CommandError('Ese medio de pago no está activo o no lo tienes asignado.', { payment_method_id: ['Elige cómo pagó.'] })
 
   const client = (await clientsById(db, [loan.client_id])).get(loan.client_id) ?? loan.client ?? {}
   const home = client.latitude != null ? { lat: Number(client.latitude), lng: Number(client.longitude) } : null

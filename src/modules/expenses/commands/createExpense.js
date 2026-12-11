@@ -1,14 +1,14 @@
 import { COMMAND, CommandError, enqueue } from '@/sync/outbox'
-import { assertCashOpen } from '@/modules/cashSessions/local'
+import { assertAccountsCover, assertCashOpen } from '@/modules/cashSessions/local'
 import { compressImage } from '@/sync/files'
 import { dateKey } from '@/lib/loan'
 import { money } from '@/lib/format'
 import { readExpenseCategories, spentInCategory } from '@/modules/expenses/local'
-import { readActivePaymentMethods } from '@/modules/paymentMethods/local'
+import { readUsableMethods } from '@/modules/paymentMethods/local'
 
-/** Con qué se pagó: medios activos, sin repetir, que sumen el valor. Sin partes, todo en efectivo (como el API). */
-async function paymentParts(db, parts, value) {
-  const methods = await readActivePaymentMethods(db)
+/** Con qué se pagó: lo que tiene en sus manos (efectivo y sus cuentas), sin repetir, que sume el valor. Sin partes, todo en efectivo (como el API). */
+async function paymentParts(db, parts, value, session) {
+  const methods = await readUsableMethods(db, { userId: session.userId, purpose: 'spend', business: !!session.canSettle })
   const byId = new Map(methods.map((method) => [method.id, method]))
   const valid = (parts ?? []).filter((part) => part.methodId && Math.round(Number(part.amount) || 0) > 0)
   if (!valid.length) {
@@ -18,7 +18,7 @@ async function paymentParts(db, parts, value) {
   if (new Set(valid.map((part) => part.methodId)).size !== valid.length) throw new CommandError('No repitas el mismo medio: suma los valores.')
   const rows = valid.map((part) => {
     const method = byId.get(part.methodId)
-    if (!method) throw new CommandError('Uno de los medios de pago no está activo.')
+    if (!method) throw new CommandError('Ese medio no es tuyo: paga el gasto con tu efectivo o tus cuentas.')
     return { payment_method_id: method.id, method: method.name, is_system: !!method.is_system, logo_url: method.logo_url ?? null, amount: Math.round(Number(part.amount)) }
   })
   const sum = rows.reduce((total, row) => total + row.amount, 0)
@@ -49,7 +49,8 @@ export async function createExpense(db, { id, categoryId, amount, parts = [], no
     }
   }
 
-  const payments = await paymentParts(db, parts, value)
+  const payments = await paymentParts(db, parts, value, session)
+  await assertAccountsCover(db, session, payments.map((part) => ({ methodId: part.payment_method_id, amount: part.amount })), { today: dateKey(now), action: 'gastar' })
   const photo = await compressImage(evidence)
   const recordedAt = now.toISOString()
   const payload = {

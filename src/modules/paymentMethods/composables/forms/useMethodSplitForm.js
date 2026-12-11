@@ -12,7 +12,8 @@ export const useMethodSplitForm = (methods, amount) => {
   const methodId = ref('')
   const parts = ref([])
 
-  const all = computed(() => toValue(methods) ?? [])
+  // Las cuentas personales se ven como "Mi Nequi" para no confundirlas con el Nequi del negocio.
+  const all = computed(() => (toValue(methods) ?? []).map((method) => (method.owner_id ? { ...method, name: `Mi ${method.name}` } : method)))
   const byId = computed(() => new Map(all.value.map((method) => [method.id, method])))
 
   watch(all, (methods) => {

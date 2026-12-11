@@ -5,7 +5,7 @@ import { distanceMeters } from '@/lib/utils'
 import { readLoan, readLoans } from '@/modules/loans/local'
 import { clientsById } from '@/modules/clients/local'
 import { readSettings } from '@/modules/settings/local'
-import { readActivePaymentMethods } from '@/modules/paymentMethods/local'
+import { readUsableMethods } from '@/modules/paymentMethods/local'
 import { NO_PAY_REASON_LABEL, NO_PAY_REASONS } from '@/modules/payments/constants'
 
 /**
@@ -119,7 +119,7 @@ export async function readQuickNotes(db) {
 }
 
 /** Lo que necesita la pantalla de cobrar (misma forma que GET payments/context/{loan}). Lanza si no se le puede cobrar. */
-export async function readPaymentContext(db, loanId, { today }) {
+export async function readPaymentContext(db, loanId, { today, userId = null }) {
   const settings = await readSettings(db)
   const loan = await readLoan(db, loanId, { today, overdueAfter: settings.overdue_after })
   if (!loan) throw new Error('No encontramos este crédito en la ruta en la que trabajas.')
@@ -129,7 +129,8 @@ export async function readPaymentContext(db, loanId, { today }) {
     loan: { ...loan, client: { ...(loan.client ?? {}), ...client } },
     client_location: client.latitude != null ? { lat: Number(client.latitude), lng: Number(client.longitude) } : null,
     settings: { overpayment_mode: settings.overpayment_mode, overdue_after: settings.overdue_after },
-    payment_methods: await readActivePaymentMethods(db),
+    // Efectivo, sus cuentas y las del negocio que tiene asignadas (o sin nadie asignado).
+    payment_methods: await readUsableMethods(db, { userId, purpose: 'collect' }),
     no_pay_reasons: NO_PAY_REASONS,
     quick_notes: await readQuickNotes(db),
   }

@@ -14,4 +14,10 @@ export const paymentMethodSchema = z.object({
   remove_qr: z.boolean(),
   require_proof: z.boolean(),
   is_active: z.boolean(),
-})
+  // business: del negocio (opcional: solo para algunas personas) · personal: cuenta de una persona (su saldo es de su caja).
+  kind: z.enum(['business', 'personal']),
+  owner_id: z.string().nullable(),
+  restrict_users: z.boolean(),
+  user_ids: z.array(z.string()),
+}).refine((value) => value.kind !== 'personal' || !!value.owner_id, { path: ['owner_id'], message: 'Elige de quién es la cuenta' })
+  .refine((value) => value.kind !== 'business' || !value.restrict_users || value.user_ids.length > 0, { path: ['user_ids'], message: 'Elige al menos una persona' })
