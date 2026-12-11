@@ -3,8 +3,8 @@ import { AppModal } from '@/components/ui/overlays'
 
 // Dock del celular (< 1024 px) como en el diseño: píldora flotante, el activo en esmeralda suave y, al centro,
 // el botón flotante de la acción principal (`kind: 'fab'`). `kind: 'more'` abre "Todo Cobro Fácil" con el menú completo.
-// Medidas como el dock de Blyfast (probado en dispositivo): 62 px de alto, máximo 380 px, radio 31 y pegado al área
-// segura como las barras de iOS (por encima del indicador de inicio, sin dejar un hueco de más; sin área segura, a 10 px).
+// Compacto: 58 px de alto y máximo 380 px; pegado al área segura como el dock de Blyfast (por encima del indicador de
+// inicio, sin dejar un hueco de más; sin área segura, a 10 px).
 defineProps({
   items: { type: Array, required: true },
   menu: { type: Array, default: () => [] },
@@ -14,8 +14,8 @@ const moreOpen = defineModel('moreOpen', { type: Boolean, default: false })
 </script>
 
 <template>
-  <!-- Como el dock de Blyfast: solo íconos; el activo se estira y dice su nombre; el botón principal es un círculo. -->
-  <nav class="fixed inset-x-0 bottom-[max(10px,calc(var(--safe-bottom)-10px))] z-30 mx-auto flex h-[62px] w-[min(calc(100%-28px),380px)] items-center gap-0.5 rounded-[31px] bg-card p-1.5 shadow-dock lg:hidden" aria-label="Navegación principal">
+  <!-- Ícono con su nombre debajo y el botón principal levantado al centro; compacto (58 px) y pegado al área segura. -->
+  <nav class="fixed inset-x-0 bottom-[max(10px,calc(var(--safe-bottom)-10px))] z-30 mx-auto flex h-[58px] w-[min(calc(100%-28px),380px)] items-center justify-around rounded-[24px] bg-card px-1 shadow-dock lg:hidden" aria-label="Navegación principal">
     <template v-for="item in items" :key="item.to">
       <RouterLink
         v-if="item.kind === 'fab'"
@@ -23,7 +23,7 @@ const moreOpen = defineModel('moreOpen', { type: Boolean, default: false })
         :aria-label="item.label"
         :title="item.label"
         :aria-current="item.active ? 'page' : undefined"
-        :class="['mx-1 grid size-[50px] flex-[0_0_50px] place-items-center rounded-full bg-primary text-primary-foreground transition active:scale-95', item.active && 'shadow-[0_0_0_3px_var(--card),0_0_0_5px_var(--primary)]']"
+        class="-mt-[18px] grid size-[48px] flex-none place-items-center rounded-[17px] bg-primary text-primary-foreground shadow-[0_0_0_5px_var(--background)] transition active:scale-95"
       >
         <span :class="[item.icon, 'size-[23px]']" aria-hidden="true" />
       </RouterLink>
@@ -31,25 +31,27 @@ const moreOpen = defineModel('moreOpen', { type: Boolean, default: false })
       <button
         v-else-if="item.kind === 'more'"
         type="button"
-        :aria-label="item.label"
         :aria-expanded="moreOpen"
-        :class="['flex h-[50px] min-w-0 items-center justify-center gap-[7px] rounded-[25px] text-[13px] font-semibold transition-all duration-200', item.active ? 'flex-[2.1_1_0] bg-primary-soft px-3.5 text-primary-soft-foreground' : 'flex-[1_1_0] px-1.5 text-muted-foreground']"
+        :class="['flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-[16px] py-1 text-[10.5px] font-bold leading-none transition', item.active ? 'text-foreground' : 'text-muted-foreground']"
         @click="moreOpen = true"
       >
-        <span :class="[item.icon, 'size-[22px] shrink-0']" aria-hidden="true" />
-        <span v-if="item.active" class="truncate">{{ item.label }}</span>
+        <span :class="['grid h-[26px] w-11 place-items-center rounded-full', item.active && 'bg-primary-soft text-primary-soft-foreground']">
+          <span :class="[item.icon, 'size-5']" aria-hidden="true" />
+        </span>
+        <span class="truncate">{{ item.label }}</span>
       </button>
 
       <RouterLink
         v-else
         :to="{ name: item.to }"
-        :aria-label="item.label"
         :aria-current="item.active ? 'page' : undefined"
-        :class="['relative flex h-[50px] min-w-0 items-center justify-center gap-[7px] rounded-[25px] text-[13px] font-semibold transition-all duration-200', item.active ? 'flex-[2.1_1_0] bg-primary-soft px-3.5 text-primary-soft-foreground' : 'flex-[1_1_0] px-1.5 text-muted-foreground', item.needsConnection && 'opacity-45']"
+        :class="['relative flex min-w-0 flex-1 flex-col items-center gap-0.5 rounded-[16px] py-1 text-[10.5px] font-bold leading-none transition', item.active ? 'text-foreground' : 'text-muted-foreground', item.needsConnection && 'opacity-45']"
       >
-        <span :class="[item.icon, 'size-[22px] shrink-0']" aria-hidden="true" />
-        <span v-if="item.active" class="truncate">{{ item.label }}</span>
-        <span v-if="item.countKey && counts[item.countKey]" class="absolute right-[22%] top-1 grid h-4.5 min-w-4.5 place-items-center rounded-full bg-foreground px-1 text-[10px] font-bold text-background tabular-nums">{{ counts[item.countKey] }}</span>
+        <span :class="['grid h-[26px] w-11 place-items-center rounded-full', item.active && 'bg-primary-soft text-primary-soft-foreground']">
+          <span :class="[item.icon, 'size-5']" aria-hidden="true" />
+        </span>
+        <span class="max-w-full truncate px-0.5">{{ item.label }}</span>
+        <span v-if="item.countKey && counts[item.countKey]" class="absolute right-[18%] -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-foreground px-1 text-[10px] font-bold text-background tabular-nums">{{ counts[item.countKey] }}</span>
       </RouterLink>
     </template>
   </nav>
