@@ -57,7 +57,7 @@ const personMarker = (s) => {
     wrap.style.zIndex = s.id === props.selected ? '7' : '5';
 
     const tag = document.createElement('span');
-    tag.className = 'mb-1 flex max-w-40 items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-[11px] font-bold leading-none text-foreground shadow-pop';
+    tag.className = 'mb-1 flex max-w-60 items-center gap-1.5 rounded-full bg-card px-2.5 py-1 text-[11px] font-bold leading-none text-foreground shadow-pop';
     const dot = document.createElement('i');
     dot.className = `size-2 shrink-0 rounded-full ${s.live ? 'bg-success' : 'bg-muted-foreground'}`;
     const name = document.createElement('span');
