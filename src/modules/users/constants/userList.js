@@ -4,7 +4,6 @@ export const USER_COLUMNS = [
   { field: 'name', header: 'Usuario' },
   { field: 'roleName', header: 'Rol' },
   { field: 'status', header: 'Estado' },
-  { field: 'actions', header: '', align: 'right' },
 ]
 
 export const USER_STATUS_OPTIONS = statusFilterOptions('Activos', 'Inactivos')

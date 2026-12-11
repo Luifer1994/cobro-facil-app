@@ -18,6 +18,8 @@ export const useRoleList = () => {
     ...role,
     permissionsLabel: role.is_protected ? 'Todos los permisos' : permissionsLabel(role.permissions?.length ?? 0),
     editTo: canUpdate.value && !role.is_protected ? { name: 'roles-edit', params: { id: role.id } } : null,
+    // Sin detalle: tocar la fila abre el formulario (los protegidos no se tocan).
+    openTo: canUpdate.value && !role.is_protected ? { name: 'roles-edit', params: { id: role.id } } : null,
   })))
 
   return {

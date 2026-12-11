@@ -1,3 +1,7 @@
 export * from '@/modules/collectionRoutes/composables/ui/useCollectionRouteList'
 export * from '@/modules/collectionRoutes/composables/ui/useSwitchCollectionRoute'
 export * from '@/modules/collectionRoutes/composables/ui/useRouteLive'
+export * from '@/modules/collectionRoutes/composables/ui/useCollectionRouteDetail'
+export * from '@/modules/collectionRoutes/composables/ui/useRouteLoanTab'
+export * from '@/modules/collectionRoutes/composables/ui/useRoutePaymentTab'
+export * from '@/modules/collectionRoutes/composables/ui/useRouteExpenseTab'

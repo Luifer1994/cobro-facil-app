@@ -13,6 +13,8 @@ const props = defineProps({
     dataKey: { type: String, default: 'id' },
     pagination: { type: Object, default: null },
     sort: { type: Object, default: null },
+    // Con `clickable` la fila entera se puede tocar (cursor de mano y resaltada al pasar). Una función decide fila por fila.
+    clickable: { type: [Boolean, Function], default: false },
 });
 const emit = defineEmits(['update:sort', 'page-change', 'row-click']);
 
@@ -33,9 +35,10 @@ const onSort = (event) => emit('update:sort', { field: event.sortField, order: e
             :sort-field="sort?.field"
             :sort-order="sortOrder"
             removable-sort
-            class="min-w-[640px] text-body-sm"
+            :class="['min-w-[640px] text-body-sm']"
+            :row-class="(row) => ((typeof clickable === 'function' ? clickable(row) : clickable) ? 'cursor-pointer [&:hover>td]:!bg-muted/60' : '')"
             @sort="onSort"
-            @row-click="emit('row-click', $event.data)"
+            @row-click="emit('row-click', $event.data, $event.originalEvent)"
         >
             <Column
                 v-for="col in columns"

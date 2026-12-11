@@ -1,4 +1,5 @@
 import { computed, onScopeDispose, reactive, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/modules/auth/store'
 import { useGetBusinessDashboard, useGetDayStops } from '@/modules/dashboard/composables'
 import { DAY_STOP_STATUS } from '@/modules/collectionRoutes/constants'
@@ -17,7 +18,9 @@ const STALE_MS = 10 * 60_000
  */
 export const useRouteLive = () => {
   const auth = useAuthStore()
-  const routeFilter = ref(null)
+  // Abre en una ruta si llega ?route= (desde el detalle de la ruta).
+  const { query } = useRoute()
+  const routeFilter = ref(query.route ? String(query.route) : null)
   const { business, isLoading } = useGetBusinessDashboard(true, routeFilter)
   const { dayStops } = useGetDayStops(routeFilter)
   const statusFilter = ref(null)

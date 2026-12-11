@@ -2,3 +2,6 @@ export * from '@/modules/collectionRoutes/composables/queries/useGetAllCollectio
 export * from '@/modules/collectionRoutes/composables/queries/useGetCollectionRouteById'
 export * from '@/modules/collectionRoutes/composables/queries/useGetCollectionRouteOptions'
 export * from '@/modules/collectionRoutes/composables/queries/useGetCollectorTrail'
+export * from '@/modules/collectionRoutes/composables/queries/useGetRouteLoans'
+export * from '@/modules/collectionRoutes/composables/queries/useGetRoutePayments'
+export * from '@/modules/collectionRoutes/composables/queries/useGetRouteExpenses'

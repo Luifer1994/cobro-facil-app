@@ -1,5 +1,4 @@
 <script setup>
-import { AppButtonIconEdit } from '@/components/ui/buttons'
 import { AppBadge, AppPageHeader } from '@/components/ui/display'
 import { AppDataView } from '@/components/ui/data'
 import { AppInputSearch, AppSelect } from '@/components/ui/inputs'
@@ -8,7 +7,7 @@ import { useTenantList } from '@/modules/tenants/composables'
 
 const {
   search, filters, rows, columns, layout, pagination, setPage, hasMore, loadMore, summary, empty,
-  isLoading, isFetching, canUpdate, headerAction, statusOptions, filtered, clearFilters,
+  isLoading, isFetching, headerAction, statusOptions, filtered, clearFilters,
 } = useTenantList()
 </script>
 
@@ -16,6 +15,9 @@ const {
   <AppPageHeader eyebrow="Plataforma" title="Negocios" description="Cada negocio tiene su propia base de datos y su equipo." :action="headerAction" />
 
   <AppDataView
+    :row-to="(row) => row.openTo"
+    row-label="Editar"
+    row-icon="icon-[solar--pen-linear]"
     v-model:layout="layout"
     :items="rows"
     :columns="columns"
@@ -48,14 +50,10 @@ const {
     <template #cell-status="{ data }">
       <AppBadge :label="data.status.label" :tone="data.status.tone" dot />
     </template>
-    <template #cell-actions="{ data }">
-      <AppButtonIconEdit v-if="canUpdate" :to="data.editTo" size="sm" />
-    </template>
 
     <template #card="{ item }">
       <div class="flex items-center gap-3">
         <TenantIdentity :name="item.name" :detail="item.documentLabel" size="md" class="flex-1" />
-        <AppButtonIconEdit v-if="canUpdate" :to="item.editTo" size="sm" />
       </div>
       <TenantContact :phone="item.phoneLabel" :email="item.email" class="mt-3" />
       <div class="mt-3 flex items-center justify-between gap-3 border-t border-border pt-3">
@@ -68,7 +66,6 @@ const {
       <TenantIdentity :name="item.name" :detail="item.documentLabel" />
       <span class="flex shrink-0 items-center gap-2">
         <AppBadge :label="item.status.label" :tone="item.status.tone" dot />
-        <AppButtonIconEdit v-if="canUpdate" :to="item.editTo" size="sm" />
       </span>
     </template>
   </AppDataView>

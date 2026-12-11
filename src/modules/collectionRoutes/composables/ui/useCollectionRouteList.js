@@ -29,6 +29,7 @@ export const useCollectionRouteList = () => {
     maxLoanLabel: capLabel(route.max_loan_amount),
     maxPortfolioLabel: capLabel(route.max_portfolio),
     status: route.is_active ? ROUTE_STATUS.active : ROUTE_STATUS.inactive,
+    showTo: validatePermissions('routes-show') ? { name: 'routes-show', params: { id: route.id } } : null,
     editTo: { name: 'routes-edit', params: { id: route.id } },
   })))
 

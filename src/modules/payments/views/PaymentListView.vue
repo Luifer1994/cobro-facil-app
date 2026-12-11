@@ -19,6 +19,7 @@ const {
   </div>
 
   <AppDataView
+    :row-to="(row) => row.showTo"
     v-model:layout="layout"
     :items="rows"
     :columns="columns"

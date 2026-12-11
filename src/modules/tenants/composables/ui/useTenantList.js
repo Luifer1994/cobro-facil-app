@@ -25,6 +25,8 @@ export const useTenantList = () => {
       cardDetail: `${usersLabel(tenant.users_count)} · desde el ${createdLabel}`,
       status: tenant.is_active ? TENANT_STATUS.active : TENANT_STATUS.suspended,
       editTo: { name: 'tenants-edit', params: { id: tenant.id } },
+      // Sin detalle: tocar la fila abre el formulario.
+      openTo: validatePermissions('tenants-update') ? { name: 'tenants-edit', params: { id: tenant.id } } : null,
     }
   }))
 

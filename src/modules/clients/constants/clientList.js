@@ -3,7 +3,6 @@ export const CLIENT_COLUMNS = [
   { field: 'documentLabel', header: 'Cédula', hideMd: true },
   { field: 'phoneLabel', header: 'Celular' },
   { field: 'status', header: 'Estado' },
-  { field: 'actions', header: '', align: 'right' },
 ]
 
 /** El API recibe `blocked` 1 o 0; "Todos" es null. */

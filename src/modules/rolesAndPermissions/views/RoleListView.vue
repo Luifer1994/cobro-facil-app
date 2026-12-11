@@ -1,5 +1,4 @@
 <script setup>
-import { AppButtonIconEdit } from '@/components/ui/buttons'
 import { AppBadge, AppPageHeader } from '@/components/ui/display'
 import { AppDataView } from '@/components/ui/data'
 import { AppInputSearch } from '@/components/ui/inputs'
@@ -16,6 +15,9 @@ const {
   <AppPageHeader eyebrow="Ajustes" title="Roles" description="Cada rol agrupa los permisos que recibe un usuario." :action="headerAction" />
 
   <AppDataView
+    :row-to="(row) => row.openTo"
+    row-label="Editar"
+    row-icon="icon-[solar--pen-linear]"
     v-model:layout="layout"
     :items="rows"
     :columns="columns"
@@ -42,14 +44,10 @@ const {
     <template #cell-permissionsLabel="{ data }">
       <AppBadge :label="data.permissionsLabel" tone="neutral" />
     </template>
-    <template #cell-actions="{ data }">
-      <AppButtonIconEdit v-if="data.editTo" :to="data.editTo" size="sm" />
-    </template>
 
     <template #card="{ item }">
       <div class="flex items-center gap-3">
         <RoleIdentity :name="item.name" :detail="item.permissionsLabel" size="md" class="flex-1" />
-        <AppButtonIconEdit v-if="item.editTo" :to="item.editTo" size="sm" />
       </div>
     </template>
 
@@ -57,7 +55,6 @@ const {
       <RoleIdentity :name="item.name" />
       <span class="flex shrink-0 items-center gap-2">
         <AppBadge :label="item.permissionsLabel" tone="neutral" />
-        <AppButtonIconEdit v-if="item.editTo" :to="item.editTo" size="sm" />
       </span>
     </template>
   </AppDataView>

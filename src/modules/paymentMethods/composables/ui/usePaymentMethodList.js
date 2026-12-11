@@ -31,6 +31,8 @@ export const usePaymentMethodList = () => {
     status: method.is_active ? PAYMENT_METHOD_STATUS.active : PAYMENT_METHOD_STATUS.inactive,
     editable: canUpdate.value && !method.is_system,
     editTo: { name: 'payment-methods-edit', params: { id: method.id } },
+    // Sin detalle: tocar la fila abre el formulario (los del sistema no se editan).
+    openTo: canUpdate.value && !method.is_system ? { name: 'payment-methods-edit', params: { id: method.id } } : null,
   })))
 
   return {

@@ -1,3 +1,6 @@
 export { default as CollectionRouteIdentity } from '@/modules/collectionRoutes/components/CollectionRouteIdentity.vue'
 export { default as CollectionRouteColorPicker } from '@/modules/collectionRoutes/components/CollectionRouteColorPicker.vue'
 export { default as CollectionRouteSwitcher } from '@/modules/collectionRoutes/components/CollectionRouteSwitcher.vue'
+export { default as CollectionRouteLoanTab } from '@/modules/collectionRoutes/components/CollectionRouteLoanTab.vue'
+export { default as CollectionRoutePaymentTab } from '@/modules/collectionRoutes/components/CollectionRoutePaymentTab.vue'
+export { default as CollectionRouteExpenseTab } from '@/modules/collectionRoutes/components/CollectionRouteExpenseTab.vue'

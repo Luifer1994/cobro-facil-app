@@ -17,3 +17,6 @@ export const updateClient = ({ id, ...data }) => http.post(`${prefix}/update/${i
 
 /** Marca la casa con la ubicación del celular; solo si el cliente aún no tiene pin. */
 export const saveClientLocation = ({ id, ...location }) => http.post(`${prefix}/location/${id}`, location)
+
+/** Cómo paga (todas sus rutas): puntaje A–D, % a tiempo, atrasos, créditos y el calendario de las últimas 5 semanas. */
+export const getClientPayHistory = (id) => dataOf(http.get(`${prefix}/pay-history/${id}`))

@@ -1,5 +1,4 @@
 <script setup>
-import { AppButtonIconEdit } from '@/components/ui/buttons'
 import { AppBadge, AppPageHeader } from '@/components/ui/display'
 import { AppDataView } from '@/components/ui/data'
 import { AppInputSearch, AppSelect } from '@/components/ui/inputs'
@@ -16,6 +15,9 @@ const {
   <AppPageHeader eyebrow="El cliente puede pagar por aquí" title="Medios de pago" description="Las cuentas y los QR que el cobrador le muestra al cliente." :action="headerAction" />
 
   <AppDataView
+    :row-to="(row) => row.openTo"
+    row-label="Editar"
+    row-icon="icon-[solar--pen-linear]"
     v-model:layout="layout"
     :items="rows"
     :columns="columns"
@@ -43,17 +45,15 @@ const {
       <PaymentMethodIdentity :name="data.name" :logo-url="data.logo_url" :system="data.is_system" :detail="data.detail" />
     </template>
     <template #cell-status="{ data }">
-      <AppBadge :label="data.status.label" :tone="data.status.tone" dot />
-    </template>
-    <template #cell-actions="{ data }">
-      <AppButtonIconEdit v-if="data.editable" :to="data.editTo" size="sm" />
-      <AppBadge v-else-if="data.is_system" label="Del sistema" tone="neutral" />
+      <span class="flex flex-wrap items-center gap-2">
+        <AppBadge :label="data.status.label" :tone="data.status.tone" dot />
+        <AppBadge v-if="data.is_system" label="Del sistema" tone="neutral" />
+      </span>
     </template>
 
     <template #card="{ item }">
       <div class="flex items-center gap-3">
         <PaymentMethodIdentity :name="item.name" :logo-url="item.logo_url" :system="item.is_system" :detail="item.detail" class="flex-1" />
-        <AppButtonIconEdit v-if="item.editable" :to="item.editTo" size="sm" />
       </div>
       <div v-if="item.qr_url" class="mt-3 flex justify-center">
         <PaymentMethodQr :src="item.qr_url" :alt="`QR de ${item.name}`" />
@@ -71,7 +71,6 @@ const {
       <PaymentMethodIdentity :name="item.name" :logo-url="item.logo_url" :system="item.is_system" :detail="item.detail" />
       <span class="flex shrink-0 items-center gap-2">
         <AppBadge :label="item.status.label" :tone="item.status.tone" dot />
-        <AppButtonIconEdit v-if="item.editable" :to="item.editTo" size="sm" />
       </span>
     </template>
   </AppDataView>

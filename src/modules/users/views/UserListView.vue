@@ -1,5 +1,4 @@
 <script setup>
-import { AppButtonIconEdit } from '@/components/ui/buttons'
 import { AppBadge, AppPageHeader } from '@/components/ui/display'
 import { AppDataView } from '@/components/ui/data'
 import { AppInputSearch, AppSelect } from '@/components/ui/inputs'
@@ -8,7 +7,7 @@ import { useUserList } from '@/modules/users/composables'
 
 const {
   search, filters, rows, columns, layout, pagination, setPage, hasMore, loadMore, summary, empty, description,
-  isLoading, isFetching, canUpdate, headerAction, roleOptions, statusOptions, filtered, clearFilters,
+  isLoading, isFetching, headerAction, roleOptions, statusOptions, filtered, clearFilters,
 } = useUserList()
 </script>
 
@@ -16,6 +15,9 @@ const {
   <AppPageHeader eyebrow="Ajustes" title="Usuarios" :description="description" :action="headerAction" />
 
   <AppDataView
+    :row-to="(row) => row.openTo"
+    row-label="Editar"
+    row-icon="icon-[solar--pen-linear]"
     v-model:layout="layout"
     :items="rows"
     :columns="columns"
@@ -46,14 +48,10 @@ const {
     <template #cell-status="{ data }">
       <AppBadge :label="data.status.label" :tone="data.status.tone" dot />
     </template>
-    <template #cell-actions="{ data }">
-      <AppButtonIconEdit v-if="canUpdate" :to="data.editTo" size="sm" />
-    </template>
 
     <template #card="{ item }">
       <div class="flex items-center gap-3">
         <UserIdentity :name="item.name" :detail="item.contact" size="md" class="flex-1" />
-        <AppButtonIconEdit v-if="canUpdate" :to="item.editTo" size="sm" />
       </div>
       <div class="mt-3 flex items-center justify-between gap-3">
         <span class="text-body-sm text-muted-foreground">{{ item.roleName }}</span>
@@ -65,7 +63,6 @@ const {
       <UserIdentity :name="item.name" :detail="item.roleName" />
       <span class="flex shrink-0 items-center gap-2">
         <AppBadge :label="item.status.label" :tone="item.status.tone" dot />
-        <AppButtonIconEdit v-if="canUpdate" :to="item.editTo" size="sm" />
       </span>
     </template>
   </AppDataView>

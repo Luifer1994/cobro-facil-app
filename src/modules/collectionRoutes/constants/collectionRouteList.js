@@ -15,7 +15,6 @@ export const ROUTE_COLUMNS = [
   { field: 'maxLoanLabel', header: 'Tope por crédito', hideMd: true },
   { field: 'maxPortfolioLabel', header: 'Tope en la calle' },
   { field: 'status', header: 'Estado' },
-  { field: 'actions', header: '', align: 'right' },
 ]
 
 export const ROUTE_STATUS_OPTIONS = statusFilterOptions('Activas', 'Inactivas')

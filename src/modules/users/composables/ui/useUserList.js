@@ -24,6 +24,8 @@ export const useUserList = () => {
     contact: user.phone ? phone(user.phone) : user.email ?? '',
     status: user.is_active ? USER_STATUS.active : USER_STATUS.inactive,
     editTo: { name: 'users-edit', params: { id: user.id } },
+    // Sin detalle: tocar la fila abre el formulario.
+    openTo: validatePermissions('users-update') ? { name: 'users-edit', params: { id: user.id } } : null,
   })))
 
   return {
