@@ -1,6 +1,7 @@
 import { openCommands } from '@/sync/outbox'
 import { overlay, previewsFor } from '@/sync/projection'
 import { dateKey } from '@/lib/loan'
+import { localPage } from '@/lib/query'
 
 /** Gastos y categorías desde la base del celular, con lo registrado sin señal encima. */
 
@@ -19,12 +20,12 @@ export async function readAllExpenses(db) {
   return overlay(base, previewsFor(commands, 'expenses'))
 }
 
-/** Gastos entre dos días (Y-m-d, inclusivo), los más nuevos primero. */
-export async function readExpenses(db, { from, to }) {
+/** Gastos entre dos días (Y-m-d, inclusivo; sin días, todos los del celular), los más nuevos primero. */
+export async function readExpenses(db, { from = null, to = null } = {}) {
   return (await readAllExpenses(db))
     .filter((expense) => {
       const day = dayOf(expense.recorded_at)
-      return day >= from && day <= to
+      return (!from || day >= from) && (!to || day <= to)
     })
     .sort((a, b) => String(b.recorded_at).localeCompare(String(a.recorded_at)))
 }
@@ -40,7 +41,7 @@ export async function spentInCategory(db, { categoryId, day }) {
 export async function readExpenseSummary(db, { from, to }) {
   const [categories, expenses] = await Promise.all([readExpenseCategories(db), readExpenses(db, { from, to })])
   const valid = expenses.filter(countsAsSpent)
-  const oneDay = from === to
+  const oneDay = !!from && from === to
   const rows = categories.map((category) => {
     const own = valid.filter((expense) => expense.expense_category_id === category.id)
     const amount = own.reduce((sum, expense) => sum + expense.amount, 0)
@@ -52,4 +53,13 @@ export async function readExpenseSummary(db, { from, to }) {
     pending: expenses.filter((expense) => expense._sync === 'pending').length,
     categories: rows,
   }
+}
+
+/** Gastos por páginas como GET expenses/get-all (sin señal): rango, categoría, estado y persona. */
+export async function readExpensePage(db, { from = null, to = null, expense_category_id: categoryId = null, status = 'all', spent_by: spentBy = null, page = 1, limit = 10 }) {
+  const rows = (await readExpenses(db, { from, to: to ?? from }))
+    .filter((expense) => !categoryId || expense.expense_category_id === categoryId)
+    .filter((expense) => status === 'all' || expense.status === status)
+    .filter((expense) => !spentBy || expense.spent_by_id === spentBy)
+  return localPage(rows, { page, limit })
 }
