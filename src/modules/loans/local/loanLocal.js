@@ -2,6 +2,8 @@ import { COMMAND, openCommands } from '@/sync/outbox'
 import { overlay, pendingOf, previewsFor } from '@/sync/projection'
 import { applyAllocations, loanStatusOn } from '@/lib/loan'
 import { localPage, matchesSearch } from '@/lib/query'
+import { readSettings } from '@/modules/settings/local'
+import { readUsableMethods } from '@/modules/paymentMethods/local'
 
 /** La palabra del estado (las claves de loanStatus.js), igual que LoanResource. */
 const STATE = { pending: 'por-aprobar', rejected: 'rechazado', renewed: 'renovado', paid: 'pagado' }
@@ -109,4 +111,34 @@ export async function readLoansByClient(db, clientId, { today, overdueAfter }) {
 /** Lo que hay en la calle en la ruta (para el tope de cartera sin señal). */
 export async function readPortfolio(db, { today, overdueAfter }) {
   return (await readLoans(db, { today, overdueAfter })).filter((loan) => loan.status === 'active').reduce((sum, loan) => sum + loan.balance, 0)
+}
+
+/**
+ * Lo que necesita la pantalla de prestar, desde la base del celular (misma forma que GET loans/context, sin `lender`, que
+ * lo arma quien llama con la sesión): reglas del negocio, la ruta con lo que hay en la calle y los medios para entregar
+ * (su efectivo y sus cuentas; quien maneja la plata del negocio, también las del negocio). Sirve sin señal aunque nunca
+ * se haya abierto la pantalla con señal.
+ */
+export async function readLoanContext(db, { routeId, userId, business = false, today }) {
+  const settings = await readSettings(db)
+  const route = routeId ? await db.routes.get(routeId) : null
+  const methods = await readUsableMethods(db, { userId, purpose: 'spend', business })
+  return {
+    settings: {
+      interest_options: settings.interest_options ?? [],
+      default_interest: settings.default_interest,
+      frequencies: settings.frequencies ?? [],
+      off_days: settings.off_days ?? [],
+      skip_holidays: !!settings.skip_holidays,
+      rounding: settings.rounding,
+      overdue_after: settings.overdue_after,
+      show_monthly_rate: !!settings.show_monthly_rate,
+      loan_charges: settings.loan_charges ?? [],
+      collectors_can_change_interest: !!settings.collectors_can_change_interest,
+    },
+    route: route
+      ? { id: route.id, name: route.name, color: route.color, max_loan_amount: route.max_loan_amount ?? null, max_portfolio: route.max_portfolio ?? null, portfolio: await readPortfolio(db, { today, overdueAfter: settings.overdue_after }) }
+      : null,
+    payment_methods: methods.map(({ id, name, is_system, kind, logo_url }) => ({ id, name, is_system, kind, logo_url })),
+  }
 }

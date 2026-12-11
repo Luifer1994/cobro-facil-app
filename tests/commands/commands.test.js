@@ -11,6 +11,7 @@ import { readPayment, readPaymentDay } from '@/modules/payments/local'
 import { readExpenseSummary } from '@/modules/expenses/local'
 import { dateKey } from '@/lib/loan'
 import { readMyBox } from '@/modules/cashSessions/local'
+import { readLoanContext } from '@/modules/loans/local'
 
 const today = dateKey(new Date())
 const day = (offset) => { const d = new Date(); d.setDate(d.getDate() + offset); return dateKey(d) }
@@ -23,6 +24,7 @@ beforeEach(async () => {
   await db.open()
   await applyChanges(db, {
     settings: [{ id: 'S', overpayment_mode: 'next', overdue_after: 3, sync_version: 1 }],
+    routes: [{ id: 'R1', name: 'Centro', color: 'emerald', max_loan_amount: null, max_portfolio: null, sync_version: 1 }],
     payment_methods: [
       { id: 'CASH', name: 'Efectivo', is_system: true, is_active: true, sort: 0, sync_version: 1 },
       { id: 'NEQUI', name: 'Nequi', is_system: false, is_active: true, sort: 1, account_number: '3001234567', sync_version: 1 },
@@ -91,6 +93,17 @@ describe('createNoPay y notas rápidas', () => {
     const commands = await openCommands(db)
     expect(commands.map((c) => c.type)).toEqual(['visit_note.create', 'payment.no_pay'])
     expect(commands[1].depends_on).toEqual([commands[0].id])
+  })
+})
+
+describe('prestar sin señal sin haber abierto la pantalla con señal', () => {
+  it('el celular arma las reglas y los medios de entrega (su efectivo y su cuenta; no los del negocio)', async () => {
+    const context = await readLoanContext(db, { routeId: 'R1', userId: 'U1', today })
+    expect(context.route?.id).toBe('R1')
+    expect(context.settings.frequencies.length).toBeGreaterThan(0)
+    expect(context.payment_methods.map((m) => m.id)).toEqual(['CASH', 'MYNEQUI'])
+    // Quien maneja la plata del negocio también entrega desde las cuentas del negocio.
+    expect((await readLoanContext(db, { routeId: 'R1', userId: 'U1', business: true, today })).payment_methods.map((m) => m.id)).toContain('NEQUI')
   })
 })
 
