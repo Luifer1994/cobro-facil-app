@@ -10,7 +10,7 @@ import { usePaymentMap } from '@/modules/payments/composables'
 
 const {
   loading, stops, points, listMore, showMore, me, line, trail, arrived, selected, focus, current, list, title, missingNote, empty, finishTo, backTo, syncButton, syncScreen, select, selectNext, selectPrev,
-  locateMe, locating, navigation, navPath, toggleNavigation, canNavigate, turn, thenTurn,
+  locateMe, locating, navigation, navPath, toggleNavigation, canNavigate, turn, thenTurn, followNearest, pickedByHand, legend,
 } = usePaymentMap()
 </script>
 
@@ -28,6 +28,13 @@ const {
       </span>
       <span class="grow" />
       <AppSyncButton v-bind="syncButton" class="shadow-pop" @sync="syncScreen" />
+    </template>
+
+    <template #dock-start>
+      <!-- Qué es cada color: los grises son los que ya se visitaron hoy (pagó o no pagó). -->
+      <div class="flex max-w-[15rem] flex-wrap gap-x-2.5 gap-y-1 rounded-2xl bg-card/95 px-3 py-2 text-[11px] font-semibold shadow-pop">
+        <span v-for="item in legend" :key="item.key" class="flex items-center gap-1"><i class="size-2.5 rounded-full" :style="{ background: item.color }" />{{ item.label }}</span>
+      </div>
     </template>
 
     <template #dock-end>
@@ -75,6 +82,10 @@ const {
         </div>
       </div>
 
+      <!-- Elegida a mano: no es la más cercana. -->
+      <button v-if="pickedByHand" type="button" class="flex items-center justify-center gap-1.5 rounded-xl bg-warning-soft px-3 py-2 text-caption font-bold text-warning" @click="followNearest">
+        <span class="icon-[solar--map-point-search-linear] size-4" aria-hidden="true" />Elegiste esta a mano · Ir a la más cercana
+      </button>
       <div class="flex items-start gap-3">
         <ClientIdentity :name="current.client.name" :photo="current.client.photo_url" :detail="current.detail" class="min-w-0 flex-1" />
         <span class="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-caption font-bold text-accent-foreground tabular-nums">{{ current.number }}</span>

@@ -52,7 +52,9 @@ export const usePaymentMap = () => {
     const start = anchor.value ?? points[0] ?? null
     const key = `${start ? `${start.lat.toFixed(4)},${start.lng.toFixed(4)}` : ''}|${points.map((point) => point.item.loan_id).join(',')}`
     if (key === memo.key) return memo.value
-    const items = !start ? [] : anchor.value ? optimizeRoute(anchor.value, points) : [points[0], ...optimizeRoute(points[0], points.slice(1))]
+    // Las próximas (las que llevan número) siempre de la más cercana a la siguiente más cercana; el resto, sin cruces.
+    const options = { keepNearest: ROUTE_NUMBERED_STOPS }
+    const items = !start ? [] : anchor.value ? optimizeRoute(anchor.value, points, options) : [points[0], ...optimizeRoute(points[0], points.slice(1), options)]
     // Los datos de cada parada (monto, estado) sí se actualizan; el orden se guarda.
     memo = { key, value: items.map((point) => point.item) }
     return memo.value
@@ -118,7 +120,8 @@ export const usePaymentMap = () => {
   const line = computed(() => {
     if (!next.value) return []
     const soon = ordered.value.slice(currentIndex.value + 1, currentIndex.value + ROUTE_NUMBERED_STOPS).map(pointOf)
-    const toNext = leg.value?.path ?? [nextPoint.value]
+    // El camino por las calles llega a la calle más cercana: el último tramo va hasta la casa.
+    const toNext = leg.value?.path ? [...leg.value.path, nextPoint.value] : [nextPoint.value]
     return [...(here.value ? [here.value] : []), ...toNext, ...soon]
   })
   const trail = computed(() => {
@@ -165,6 +168,15 @@ export const usePaymentMap = () => {
     focus.value = { lat: item.client.latitude, lng: item.client.longitude }
     follow = false
   }
+  // Elegida a mano (tocando una parada o con las flechas): se queda hasta cobrarla o marcar "no pagó". Este botón vuelve
+  // a "la más cercana", que se recalcula sola mientras avanza.
+  const followNearest = () => {
+    selectedId.value = null
+    const { loan, ...query } = route.query
+    router.replace({ query })
+    const first = ordered.value[0]
+    if (first) focus.value = { lat: first.client.latitude, lng: first.client.longitude }
+  }
   const step = (delta) => {
     const total = ordered.value.length
     if (!total) return
@@ -185,7 +197,8 @@ export const usePaymentMap = () => {
     stops,
     points,
     navigation: computed(() => navigating.value && !!here.value),
-    navPath: computed(() => leg.value?.path ?? null),
+    // Hacia dónde mira el mapa al navegar: el camino por las calles; si aún no llega (o sin señal), recto a la parada.
+    navPath: computed(() => leg.value?.path ?? (here.value && nextPoint.value ? [here.value, nextPoint.value] : null)),
     toggleNavigation: () => { navigating.value = !navigating.value },
     canNavigate: computed(() => !!here.value),
     // La indicación de giro: la de ahora (ícono, frase, distancia) y la siguiente para anticipar.
@@ -227,6 +240,16 @@ export const usePaymentMap = () => {
     syncButton: computed(() => ({ label: status.label.value, tone: status.tone.value, busy: refreshing.value, offline: status.offline.value, pending: status.pending.value })),
     syncScreen: refresh,
     select,
+    followNearest,
+    // Hay una elegida a mano que no es la más cercana: se ofrece volver a la más cercana.
+    pickedByHand: computed(() => !!selectedId.value && currentIndex.value > 0 && ordered.value.some((item) => item.loan_id === selectedId.value)),
+    // Qué es cada color del mapa.
+    legend: [
+      { key: 'al-dia', label: 'Al día', color: 'var(--primary)' },
+      { key: 'atrasado', label: 'Atrasado', color: 'var(--warning)' },
+      { key: 'mora', label: 'Mora', color: 'var(--danger)' },
+      { key: 'done', label: 'Ya visitado hoy', color: 'var(--map-done)' },
+    ],
     selectNext: () => step(1),
     selectPrev: () => step(-1),
     locateMe: () => {

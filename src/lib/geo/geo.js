@@ -27,11 +27,12 @@ export const orderByProximity = (start, stops) => {
 };
 
 /**
- * Orden de visita que no se enreda: el más cercano y desde ahí el siguiente más cercano, y luego 2-opt (si dos tramos
- * se cruzan, invierte el pedazo del medio y el recorrido queda más corto y sin cruces). Camino abierto desde `start`:
- * no hay que volver al inicio. Tope de tiempo para no trabar el celular con rutas grandes.
+ * Orden de visita: las primeras `keepNearest` paradas son siempre "la más cercana, y desde ahí la siguiente más
+ * cercana" (lo que espera el cobrador al mirar el mapa). El resto se mejora con 2-opt (si dos tramos se cruzan, invierte
+ * el pedazo del medio): el recorrido que queda es más corto y no se enreda. Camino abierto desde `start`. Tope de tiempo
+ * para no trabar el celular con rutas grandes.
  */
-export const optimizeRoute = (start, stops, { budgetMs = 60 } = {}) => {
+export const optimizeRoute = (start, stops, { budgetMs = 60, keepNearest = 0 } = {}) => {
     // Para ordenar basta una distancia plana (mucho más rápida que la de la esfera; en una ciudad da el mismo orden).
     const k = Math.cos(((start?.lat ?? 0) * Math.PI) / 180)
     const d = (a, b) => (a && b ? Math.hypot(a.lat - b.lat, (a.lng - b.lng) * k) * 111320 : 0)
@@ -54,7 +55,7 @@ export const optimizeRoute = (start, stops, { budgetMs = 60 } = {}) => {
     let improved = true
     while (improved && Date.now() - began < budgetMs) {
         improved = false
-        for (let i = 0; i < n - 1; i++) {
+        for (let i = Math.min(keepNearest, n); i < n - 1; i++) {
             const before = i === 0 ? start : path[i - 1]
             for (let j = i + 1; j < n; j++) {
                 const after = j === n - 1 ? null : path[j + 1]

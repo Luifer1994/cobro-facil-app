@@ -121,6 +121,17 @@ describe('orden de la ruta en el mapa', () => {
     expect(new Set(better.map((p) => p.id)).size).toBe(200)
     expect(length(better)).toBeLessThan(length(greedy))
   })
+
+  it('las próximas 10 son siempre la más cercana y luego la siguiente más cercana', async () => {
+    const { orderByProximity } = await import('@/lib/geo')
+    const start = { lat: 10.96, lng: -74.80 }
+    let seed = 11
+    const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+    const stops = Array.from({ length: 150 }, (_, i) => ({ id: i, lat: 10.95 + rand() * 0.04, lng: -74.82 + rand() * 0.04 }))
+    const greedy = orderByProximity(start, stops).slice(0, 10).map((p) => p.id)
+    const route = optimizeRoute(start, stops, { keepNearest: 10, budgetMs: 300 }).slice(0, 10).map((p) => p.id)
+    expect(route).toEqual(greedy)
+  })
 })
 
 describe('mismo id dos veces', () => {
