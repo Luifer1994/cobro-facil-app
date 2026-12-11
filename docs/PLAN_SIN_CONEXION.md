@@ -5,7 +5,20 @@ Objetivo: el cobrador trabaja igual con buena señal, con señal lenta o sin se�
 
 ---
 
-## 1. Dónde estamos hoy
+## 0. Estado (10 de diciembre de 2026)
+
+| Fase | Estado |
+|---|---|
+| 0. Cimientos | Hecho: `src/sync` (Dexie, red con señal débil y simulación, bandeja, motor con reintentos y un solo líder), pantalla Sincronización, Vitest. API: `Syncable`, `sync/ping`, `pull`, `push`. |
+| 1. Cobrar sin señal | Hecho: ruta del día, cobrar, no pagó con notas rápidas, recibo y pagos desde el celular; reparto con fixture compartido; hora real del celular. |
+| 2. Clientes y créditos | Hecho: registrar y editar clientes (con fotos), prestar y renovar con las reglas del servidor, listas y detalle sin señal. |
+| 3. Gastos y Mi caja | Hecho: módulo de gastos (API y app) con tope diario y foto; Mi caja del cobrador. Falta la liquidación de la oficina (base, recargas y cierre). |
+| 4. Mapa y GPS | Hecho: mapa sin señal (zona de la ruta guardada), Mi ruta con orden por cercanía, tramo por las calles y aviso al llegar; rastro GPS también con la app cerrada; Cobradores en vivo por Reverb. |
+| 5. Endurecer | Hecho: Para revisar (reintentar/descartar), gracia de 72 h, cierre de sesión protegido, aviso de rechazos, pruebas de comandos. Pendiente: métricas de sincronización y prueba de estrés con 500 comandos. |
+
+Cómo se probó: pruebas de Vitest (33) y PHPUnit (41) más recorridos en Chrome sin cabeza contra el API local, cortando la red: cobrar y "no pagó" sin señal, crear cliente → crédito → pago sin señal y verlos llegar en orden al servidor, gasto con tope, GPS sin señal que sube al volver, mapa sin señal y mapa en vivo moviéndose por Reverb.
+
+## 1. Dónde estábamos antes
 
 | Pieza | Estado |
 |---|---|
@@ -27,7 +40,8 @@ Objetivo: el cobrador trabaja igual con buena señal, con señal lenta o sin se�
  Vista ─► composable (queries / mutations / forms / ui)
               │ lee                         │ escribe (comando)
               ▼                             ▼
-     Base local (IndexedDB · Dexie) ◄─ applyLocally(cmd)  +  outbox.put(cmd)   ← una sola transacción
+     Base local (IndexedDB · Dexie) = copia del servidor     outbox.put(cmd + preview)
+              ▲   al leer: copia + lo pendiente proyectado encima (src/sync/projection)
               ▲                                             │
               │ pull: cambios por versión                    │ push: lotes en orden, idempotentes
               │                                             ▼
@@ -45,7 +59,7 @@ Cinco reglas que lo sostienen:
 1. **La pantalla nunca espera a la red** en lo que funciona sin conexión. Lee y escribe en la base local; la red trabaja por detrás. Eso arregla también la señal lenta: no hay spinner esperando un 3G.
 2. **Se envían intenciones, no estados.** "Pagó $50.000 al crédito X a las 9:12" y no "el saldo quedó en $350.000". El servidor recalcula con sus reglas (los mismos services de hoy), así casi no hay conflictos.
 3. **El celular inventa los ids** (UUID v7, ordenables por tiempo) de todo lo que crea y de cada comando. Reintentar nunca duplica: el servidor reconoce el id.
-4. **El servidor manda.** Lo optimista del celular se reemplaza con lo que baja en el siguiente pull. Si el servidor rechaza un comando, queda en "Para revisar" con el motivo; no se borra en silencio.
+4. **El servidor manda.** La copia local es solo lo que dijo el servidor; lo pendiente se proyecta encima al leer (cada registro sabe si está `Sin subir` o `Para revisar`). Al aceptar un comando, el servidor devuelve su versión y el comando sale de la bandeja en la misma transacción: nunca hay que deshacer nada. Si el servidor rechaza un comando, queda en "Para revisar" con el motivo; no se borra en silencio.
 5. **Cada módulo declara si funciona sin conexión.** Los que no, muestran una pantalla clara ("Necesitas conexión para esto") en vez de cargar sin fin.
 
 ### Por qué Dexie (IndexedDB) y no SQLite
@@ -295,6 +309,17 @@ data: { results: [ { id, status: 'applied' | 'duplicate' | 'rejected' | 'retry',
 - `sync_commands` guarda cada comando con su resultado: si el id vuelve, responde `duplicate` (o el mismo `rejected`) sin aplicarlo otra vez.
 - Los comandos de un lote se aplican en orden; si uno queda en `retry`, los que dependen de él también quedan en `retry`.
 
+**Además del contrato inicial:**
+
+- Cada resultado `applied`, `duplicate` o `rejected` trae `changes` con la forma del pull (la versión del servidor de lo que tocó): el celular la guarda y saca el comando en una transacción.
+- Tipos nuevos: `visit_note.create` (nota rápida del "no pagó") y `client.locate` (la casa del cliente desde el cobro).
+- El pull baja también `visit_notes` y `expense_categories`; en la primera página se crean las de siempre si el negocio no tiene.
+
 ### `POST sync/positions`
 
 `{ positions: [ { id, latitude, longitude, accuracy, speed, heading, battery, recorded_at } ] }` → `data: { saved: n }`. Ignora ids repetidos. La última posición sale por Reverb en `tenant.{tenantId}.live` (evento `position.updated`: `user_id, name, route_id, latitude, longitude, accuracy, recorded_at`). Hasta 500 por lote.
+
+### Lecturas para la oficina
+
+- `GET sync/live` (routes-live): última posición de hoy de cada cobrador. `GET sync/trail/{userId}`: su recorrido del día.
+- `GET dashboard/business` (dashboard-view): el panel; cada bloque sale según el permiso de lo que muestra (cobros, cartera, gastos, en vivo, aprobar).

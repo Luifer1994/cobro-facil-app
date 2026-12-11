@@ -257,6 +257,22 @@ Lo demás:
 - Apple (equipo `2YRUR7HGW2`): App IDs `co.cobrofacil.app` (Push Notifications) y `co.cobrofacil.app.LiveCard` (widget / Live Activity, como Blyfast). Llaves APNs subidas en Firebase → Cloud Messaging: desarrollo "Cobro Facil Push Dev" (`JT69H967M7`, Sandbox) y producción "Cobro Facil Push" (`584397LVL4`, Production). Son de un solo entorno porque el equipo ya tiene sus dos llaves de Sandbox & Production (Voy Pa Esa y FCM). Respaldo de los `.p8` en `cobro-facil-api/storage/firebase/` (fuera de git).
 - Android compila con AGP 9 (Capacitor 9), que trae Kotlin integrado y pide JDK 21 (en esta Mac: `brew install openjdk@21` y `org.gradle.java.installations.paths` en `~/.gradle/gradle.properties`). `@capawesome/capacitor-live-update` 8.x aplica Kotlin por su cuenta y rompía la build: `patches/` lo corrige y `postinstall` (patch-package) lo reaplica en cada `npm install`. Se quita cuando Capawesome publique la versión para Capacitor 9.
 
+### Sin conexión (src/sync)
+
+El cobrador trabaja igual sin señal. Plan y contrato con el API: `docs/PLAN_SIN_CONEXION.md`.
+
+- **Base del celular** (`src/sync/db`, Dexie): una por negocio y usuario. Las tablas son la copia de lo que baja del servidor (`sync/pull`); `outbox` es la bandeja de lo que hizo el cobrador y aún no confirma el servidor.
+- **Comandos** (`modules/<m>/commands/{verbo}{Entidad}.js`): validan contra la copia local, arman el `preview` (el registro con la forma del API) y lo ponen en la bandeja con sus fotos. Sin Vue, stores ni HTTP: se prueban solos (`tests/commands`). Las mutations los llaman con `useLocalSession()`.
+- **Lecturas locales** (`modules/<m>/local/{entidad}Local.js`): copia + lo pendiente proyectado encima (`src/sync/projection`). Cada registro trae `_sync`: nada (en el servidor), `pending` (Sin subir) o `review` (Para revisar); `syncBadge()` da la etiqueta.
+- **Queries**: lo de la calle lee local con `useLocalQuery` (se actualiza solo). Listas que también ve la oficina: `useOfflinePagedQuery` (API con señal, celular sin ella). Detalle: `useOfflineDetailQuery` (primero el celular). Respuestas del API que se necesitan sin señal (reglas para prestar): `useCachedQuery`.
+- **Motor** (`src/sync/engine`): sube la bandeja en lotes (25, en orden, con dependencias), baja cambios por cursor, reintenta con espera, un solo líder entre pestañas. Avisa `onSynced` (se refresca lo que se ve del API) y `onRejected` (aviso de lo que el servidor no aceptó).
+- **Rutas**: `meta.offline: true` en las que funcionan sin señal; las demás muestran "Necesitas conexión" y el menú las atenúa. Aprobar, rechazar y anular: solo con señal.
+- **Sesión**: sin señal no se cierra por un 401; más de 72 h sin contacto pide conectarse; no se sale con cosas sin subir.
+- **GPS** (`src/sync/tracking`): en horario de ruta y con seguimiento en vivo, un punto cada 25 m o 2 min a la tabla `positions`; sube con la sincronización (también con la app cerrada en el celular).
+- **Mapa sin señal** (`lib/map/offlineMap`, de Voy Pa Esa): todo lo que pide MapLibre pasa por una copia en IndexedDB; `useOfflineMapArea` baja la zona de la ruta con señal.
+- **Guardián**: `local/` y `commands/` no importan Vue, stores, composables ni HTTP; una vista no importa `@/sync/{db,outbox,engine,network}` ni `local/`/`commands/`; un comando exporta una sola función con el nombre del archivo; nada de `env(safe-area-*)` en componentes (se usa `var(--safe-*)`, que mide `lib/native`).
+- **Pruebas**: `npm test` (Vitest con IndexedDB en memoria): motor, uuid, reparto (fixture compartido con PHPUnit) y comandos.
+
 ## 9. Carpetas
 
 ```
