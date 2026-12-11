@@ -21,6 +21,10 @@ const props = defineProps({
     line: { type: Array, default: null },
     // Resto del recorrido, tenue (lo que viene después de las próximas paradas).
     trail: { type: Array, default: null },
+    // Muchos puntos (p. ej. las casas de los clientes en "En vivo"): se dibujan dentro del mapa (no como marcadores
+    // sueltos) y se agrupan en burbujas con el número de puntos; al acercarse se ven sueltos. [{ id, lat, lng, color, kind }]
+    points: { type: Array, default: null },
+    selectedPoint: { type: [String, Number], default: null },
     arrived: { type: [String, Number], default: null },
     zoom: { type: Number, default: 15 },
     selected: { type: [String, Number], default: null },
@@ -96,8 +100,69 @@ const personMarker = (s) => {
     return wrap;
 };
 
+const POINT_LAYERS = ['points-cluster', 'points-count', 'points-dot', 'points-selected'];
+let pointHandlersBound = false;
+
+/** Burbujas y puntos de `points` (fuente GeoJSON con agrupación). Al tocar una burbuja se acerca; al tocar un punto, stop-click. */
+const drawPoints = () => {
+    const features = (props.points ?? []).map((p) => ({
+        type: 'Feature',
+        geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
+        properties: { id: p.id, color: token(p.color) || p.color || token('--primary'), pending: p.kind === 'pending' ? 1 : 0 },
+    }));
+    const data = { type: 'FeatureCollection', features };
+    const source = map.getSource('points');
+    if (source) {
+        source.setData(data);
+    } else {
+        map.addSource('points', { type: 'geojson', data, cluster: true, clusterRadius: 42, clusterMaxZoom: 15, clusterProperties: { pending: ['+', ['get', 'pending']] } });
+        const card = token('--card') || '#ffffff';
+        // Burbuja: verde si aún hay pendientes en la zona, gris si ya se visitaron todos; más grande con más casas.
+        map.addLayer({
+            id: 'points-cluster', type: 'circle', source: 'points', filter: ['has', 'point_count'],
+            paint: {
+                'circle-color': ['case', ['>', ['get', 'pending'], 0], token('--primary'), token('--map-done')],
+                'circle-radius': ['step', ['get', 'point_count'], 15, 10, 19, 50, 24, 200, 30],
+                'circle-stroke-width': 3, 'circle-stroke-color': card, 'circle-opacity': 0.92,
+            },
+        });
+        map.addLayer({
+            id: 'points-count', type: 'symbol', source: 'points', filter: ['has', 'point_count'],
+            layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Bold'], 'text-size': 12, 'text-allow-overlap': true },
+            paint: { 'text-color': '#ffffff' },
+        });
+        map.addLayer({
+            id: 'points-dot', type: 'circle', source: 'points', filter: ['!', ['has', 'point_count']],
+            paint: { 'circle-color': ['get', 'color'], 'circle-radius': 6.5, 'circle-stroke-width': 2, 'circle-stroke-color': card },
+        });
+        map.addLayer({
+            id: 'points-selected', type: 'circle', source: 'points', filter: ['==', ['get', 'id'], ''],
+            paint: { 'circle-color': ['get', 'color'], 'circle-radius': 10, 'circle-stroke-width': 4, 'circle-stroke-color': token('--foreground') || '#000' },
+        });
+    }
+    map.setFilter('points-selected', ['all', ['!', ['has', 'point_count']], ['==', ['get', 'id'], props.selectedPoint ?? '']]);
+    if (pointHandlersBound) return;
+    pointHandlersBound = true;
+    map.on('click', 'points-cluster', async (event) => {
+        const feature = event.features?.[0];
+        if (!feature) return;
+        const zoom = await map.getSource('points').getClusterExpansionZoom(feature.properties.cluster_id);
+        map.easeTo({ center: feature.geometry.coordinates, zoom });
+    });
+    map.on('click', 'points-dot', (event) => {
+        const feature = event.features?.[0];
+        if (feature) emit('stop-click', { id: feature.properties.id });
+    });
+    ['points-cluster', 'points-dot'].forEach((layer) => {
+        map.on('mouseenter', layer, () => { map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', layer, () => { map.getCanvas().style.cursor = ''; });
+    });
+};
+
 const draw = () => {
     if (!ready) return;
+    if (props.points) drawPoints();
+    else POINT_LAYERS.forEach((layer) => map.getLayer(layer) && map.setLayoutProperty(layer, 'visibility', 'none'));
     markers.forEach((m) => m.remove());
     markers = props.stops.map((s) => {
         if (s.person) {
@@ -163,7 +228,7 @@ const draw = () => {
 };
 
 const fitAll = () => {
-    const points = [props.me, ...props.stops].filter(Boolean);
+    const points = [props.me, ...props.stops, ...(props.points ?? [])].filter(Boolean);
     if (points.length < 2) return;
     const bounds = points.reduce((box, p) => box.extend([p.lng, p.lat]), new maplibre.LngLatBounds([points[0].lng, points[0].lat], [points[0].lng, points[0].lat]));
     map.fitBounds(bounds, { padding: 60, maxZoom: props.zoom, duration: 0 });
@@ -179,7 +244,7 @@ onMounted(async () => {
     // Si la pantalla se cerró mientras cargaba MapLibre, no hay dónde dibujar.
     if (!el.value) return;
     registerOfflineMap(maplibre);
-    const first = props.stops.find((s) => s.id === props.selected) ?? props.me ?? props.stops[0] ?? { lat: 9.79, lng: -74.78 };
+    const first = props.stops.find((s) => s.id === props.selected) ?? props.me ?? props.stops[0] ?? props.points?.[0] ?? { lat: 9.79, lng: -74.78 };
     // Todo lo que pide el mapa pasa por la copia del celular (lib/map/offlineMap): sin señal se sigue viendo.
     map = new maplibre.Map({ container: el.value, style: mapStyleFor(isDark.value), transformRequest: offlineTransformRequest, center: [first.lng, first.lat], zoom: props.zoom, attributionControl: { compact: true } });
     let fitted = false;
@@ -196,7 +261,7 @@ onMounted(async () => {
     // El contenedor puede crecer después de montar (tarjeta, hoja que abre): sin esto el mapa queda recortado.
     resizeObserver = new ResizeObserver(() => map?.resize());
     resizeObserver.observe(el.value);
-    watch(() => [props.stops, props.me, props.selected, props.line, props.trail, props.arrived], draw, { deep: true });
+    watch(() => [props.stops, props.me, props.selected, props.line, props.trail, props.arrived, props.points, props.selectedPoint], draw, { deep: true });
     watch(() => props.selected, () => ready && flyToSelected());
     watch(() => props.focus, (point) => point && map.flyTo({ center: [point.lng, point.lat], zoom: Math.max(map.getZoom(), props.zoom) }));
 });

@@ -67,17 +67,17 @@ export const useRouteLive = () => {
     loading: isLoading,
     routeChips: computed(() => [{ id: null, name: 'Todas las rutas' }, ...(business.value?.routes ?? [])].map((route) => ({ ...route, selected: route.id === routeFilter.value }))),
     setRoute: (id) => { routeFilter.value = id },
+    // Las casas van dentro del mapa y agrupadas (burbujas con el número de casas; al acercarse, cada una con su color).
+    points: computed(() => clientStops.value.map((stop) => ({
+      id: `c-${stop.loan_id}`,
+      lat: stop.lat,
+      lng: stop.lng,
+      kind: stop.status,
+      color: DAY_STOP_STATUS[stop.status].color,
+    }))),
+    selectedPoint: computed(() => (selectedClientId.value ? `c-${selectedClientId.value}` : null)),
+    // Encima, los cobradores.
     stops: computed(() => [
-      // Primero las casas (debajo) y encima los cobradores.
-      ...clientStops.value.map((stop) => ({
-        id: `c-${stop.loan_id}`,
-        lat: stop.lat,
-        lng: stop.lng,
-        small: true,
-        label: DAY_STOP_STATUS[stop.status].mark,
-        title: `${stop.name} · ${DAY_STOP_STATUS[stop.status].label.toLowerCase()}`,
-        color: DAY_STOP_STATUS[stop.status].color,
-      })),
       ...collectors.value.filter((row) => row.position).map((row) => ({
       person: true,
       live: !row.offline,

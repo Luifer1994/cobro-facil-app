@@ -8,6 +8,7 @@ import { ClientIdentity } from '@/modules/clients/components'
 import { useRouteLive } from '@/modules/collectionRoutes/composables'
 
 const {
+  points, selectedPoint,
   loading, routeChips, setRoute, stops, legend, toggleStatus, clientCard, closeClient, selected, focus, line, totals, rows, offlineAlerts, liveCount, showTrail,
   canTrail, toggleTrail, select,
 } = useRouteLive()
@@ -28,7 +29,7 @@ const {
   <div v-else class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,400px)] xl:items-start">
     <AppCard padding="none" class="overflow-hidden">
       <div class="h-[58vh] min-h-80 xl:h-[calc(100dvh-13rem)]">
-        <AppMap :stops="stops" :selected="selected" :focus="focus" :line="line" :zoom="15" fit class="!rounded-none" @stop-click="select($event.id)" />
+        <AppMap :stops="stops" :points="points" :selected-point="selectedPoint" :selected="selected" :focus="focus" :line="line" :zoom="15" fit class="!rounded-none" @stop-click="select($event.id)" />
       </div>
     </AppCard>
 
