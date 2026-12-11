@@ -4,7 +4,7 @@ import { DOCK_ACTIONS, MENU } from '@/config/navigation'
 import { useAuthStore } from '@/modules/auth/store'
 import { useLogout } from '@/modules/auth/composables'
 import { useRefreshScreen } from '@/composables/query'
-import { useTheme } from '@/composables/ui'
+import { useIsPhone, useTheme } from '@/composables/ui'
 import { validatePermissions } from '@/plugins/permissions'
 import { useOnlineOnly } from '@/sync/composables'
 
@@ -24,7 +24,8 @@ export const useAppShell = () => {
   const route = useRoute()
   const router = useRouter()
   const { logout, isPending } = useLogout()
-  const { toggle } = useTheme()
+  const { isDark, toggle } = useTheme()
+  const isPhone = useIsPhone()
 
   const { refresh, refreshing, status: sync } = useRefreshScreen()
   const { blocked: needsConnection, expired: graceExpired, graceHours } = useOnlineOnly()
@@ -73,7 +74,10 @@ export const useAppShell = () => {
   const user = computed(() => ({ name: auth.user?.name || '', email: auth.user?.email || auth.user?.phone || '', role: auth.roles?.[0] || '' }))
   const userMenu = computed(() => [
     ...(auth.hasTenant && router.hasRoute('sync') ? [{ label: 'Sincronización', icon: 'icon-[solar--cloud-upload-linear]', command: () => router.push({ name: 'sync' }) }] : []),
-    { label: 'Cambiar tema', icon: 'icon-[solar--moon-linear]', command: toggle },
+    // Solo en el teléfono: en tablet y escritorio el botón de tema ya está junto al avatar. Dice a qué tema pasa.
+    ...(isPhone.value ? [isDark.value
+      ? { label: 'Tema claro', icon: 'icon-[solar--sun-2-linear]', command: toggle }
+      : { label: 'Tema oscuro', icon: 'icon-[solar--moon-linear]', command: toggle }] : []),
     { label: 'Cerrar sesión', icon: 'icon-[solar--logout-2-linear]', danger: true, command: () => logout() },
   ])
 
