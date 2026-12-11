@@ -10,7 +10,7 @@ import { useExpenseForm } from '@/modules/expenses/composables'
 
 const {
   loading, empty, options, categoryId, amount, amountHint, photoRequired, evidence, note, blocker, capBlocker, error, canSave, saving, save, cancel,
-  methodId, methods, parts, canAddPart, addPart, removePart, partOptions, mainLabel,
+  methodId, methods, parts, canAddPart, addPart, removePart, partOptions, mainLabel, addAccountTo,
 } = useExpenseForm()
 </script>
 
@@ -46,6 +46,7 @@ const {
             :main-label="mainLabel"
             :can-add-part="canAddPart"
             add-label="Pagué con dos medios"
+            :add-account-to="addAccountTo"
             :error="blocker && !capBlocker ? blocker : error('payments')"
             @add="addPart"
             @remove="removePart"

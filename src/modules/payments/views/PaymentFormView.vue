@@ -13,7 +13,7 @@ import { useNoPayForm, usePaymentForm } from '@/modules/payments/composables'
 
 const {
   loading, failed, failedMessage, loan, clientDetail, figures, todayLabel, todayNote, amount, quick, installments, today, overpaymentMode,
-  methodId, methods, parts, splitting, canAddPart, addPart, removePart, partOptions, mainLabel, methodInfos, evidence, note, locationNote, houseAction, savingHouse, saveHouse, farFromHouse, blocker, error, canSave, submitLabel, saving, save, cancel,
+  methodId, methods, parts, splitting, canAddPart, addPart, removePart, partOptions, mainLabel, addAccountTo, methodInfos, evidence, note, locationNote, houseAction, savingHouse, saveHouse, farFromHouse, blocker, error, canSave, submitLabel, saving, save, cancel,
 } = usePaymentForm()
 const {
   noPayOpen, openNoPay, closeNoPay, reasonOptions, reason, noPayNote, quickNotes, toggleQuickNote, addingNote, newNote, newNoteError, startNewNote,
@@ -58,6 +58,7 @@ const {
               :part-options="partOptions"
               :main-label="mainLabel"
               :can-add-part="canAddPart"
+              :add-account-to="addAccountTo"
               :error="error('payment_method_id')"
               @add="addPart"
               @remove="removePart"

@@ -3,7 +3,7 @@ import { useGetMyBox } from '@/modules/cashSessions/composables/queries'
 import { useCashGate } from '@/modules/cashSessions/composables/ui/useCashGate'
 import { MOVEMENT_KIND } from '@/modules/cashSessions/constants'
 import { cashAccountRows } from '@/modules/cashSessions/local'
-import { useOwnAccountForm } from '@/modules/paymentMethods/composables'
+import { useGetOwnAccounts } from '@/modules/paymentMethods/composables'
 import { syncBadge } from '@/sync/projection'
 import { money, time } from '@/lib/format'
 
@@ -16,7 +16,7 @@ export const useMyBox = () => {
   const { data, isLoading } = useGetMyBox()
   const box = computed(() => data.value?.box ?? null)
   const gate = useCashGate()
-  const accountForm = useOwnAccountForm()
+  const { data: ownAccounts } = useGetOwnAccounts()
 
   return {
     loading: computed(() => isLoading.value && data.value === undefined),
@@ -35,7 +35,8 @@ export const useMyBox = () => {
     }),
     accounts: computed(() => cashAccountRows(data.value?.totals?.accounts ?? [])),
     expectedLabel: computed(() => money(data.value?.expected ?? 0)),
-    ...accountForm,
+    ownAccounts: computed(() => (ownAccounts.value ?? []).filter((method) => method.is_active).map((method) => ({ ...method, detail: [method.account_number, method.account_holder].filter(Boolean).join(' · ') || 'Sin número' }))),
+    accountsTo: { name: 'my-accounts' },
     others: computed(() => (data.value?.totals?.other_methods ?? []).map((method) => ({
       ...method,
       detail: `${method.count} ${method.count === 1 ? 'pago' : 'pagos'}`,

@@ -38,3 +38,10 @@ export function usableMethods(methods, { userId, purpose = 'collect', business =
 export async function readUsableMethods(db, options) {
   return usableMethods(await readActivePaymentMethods(db), options)
 }
+
+/** Las cuentas personales de `userId` (activas e inactivas), por nombre. */
+export async function readOwnAccounts(db, userId) {
+  if (!userId) return []
+  const rows = await db.payment_methods.toArray()
+  return rows.filter((method) => method.owner_id === userId).sort((a, b) => a.name.localeCompare(b.name))
+}

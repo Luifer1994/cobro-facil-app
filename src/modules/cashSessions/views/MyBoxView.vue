@@ -3,16 +3,13 @@ import { AppButton } from '@/components/ui/buttons'
 import { AppBadge, AppCard, AppListItem, AppPageHeader } from '@/components/ui/display'
 import { AppAlert, AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { AppHeroCard } from '@/components/ui/cobro'
-import { AppField } from '@/components/ui/forms'
-import { AppInput } from '@/components/ui/inputs'
-import { AppModal } from '@/components/ui/overlays'
 import { CashAccountsList } from '@/modules/cashSessions/components'
 import { OwnAccountsCard, PaymentMethodIdentity } from '@/modules/paymentMethods/components'
 import { useMyBox } from '@/modules/cashSessions/composables'
 
 const {
   loading, hasBox, closedText, openTo, expensesOther, eyebrow, expected, expectedLabel, negative, heroNote, accounts, others, othersTotal, movements,
-  ownAccounts, canEditAccounts, accountFormVisible, accountEditing, accountName, accountNumber, accountHolder, accountError, startAccount, saveAccount, savingAccount,
+  ownAccounts, accountsTo,
 } = useMyBox()
 </script>
 
@@ -24,7 +21,7 @@ const {
     <AppEmpty title="Tu caja no está abierta" :description="closedText" icon="icon-[solar--safe-square-linear]">
       <AppButton v-if="openTo" label="Abrir mi caja" icon="icon-[solar--safe-square-linear]" :to="openTo" />
     </AppEmpty>
-    <OwnAccountsCard :accounts="ownAccounts" :editable="canEditAccounts" class="max-w-xl" @add="startAccount()" @edit="startAccount" />
+    <OwnAccountsCard :accounts="ownAccounts" :manage-to="accountsTo" class="max-w-xl" />
   </div>
 
   <div v-else class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start">
@@ -47,7 +44,7 @@ const {
         <p v-if="others.length" class="mt-2 flex justify-between text-body-sm"><span class="text-muted-foreground">Total</span><b class="tabular-nums">{{ othersTotal }}</b></p>
         <p v-if="expensesOther" class="mt-2 flex justify-between border-t border-border pt-2 text-body-sm"><span class="text-muted-foreground">Gastos pagados con otros medios</span><b class="tabular-nums">{{ expensesOther }}</b></p>
       </AppCard>
-      <OwnAccountsCard :accounts="ownAccounts" :editable="canEditAccounts" @add="startAccount()" @edit="startAccount" />
+      <OwnAccountsCard :accounts="ownAccounts" :manage-to="accountsTo" />
     </div>
 
     <AppCard title="Movimientos" :subtitle="movements.length ? `${movements.length} desde que abrió` : 'Aún no hay movimientos.'">
@@ -63,15 +60,4 @@ const {
     </AppCard>
   </div>
 
-  <AppModal v-model:visible="accountFormVisible" :title="accountEditing ? 'Editar cuenta' : 'Agregar cuenta'" description="Solo tú la ves al cobrar, prestar y gastar. Su saldo hace parte de tu caja.">
-    <form class="flex flex-col gap-4" novalidate @submit.prevent="saveAccount">
-      <AppField label="Nombre" name="own-account-name" required :error="accountError('name')"><AppInput id="own-account-name" v-model="accountName" placeholder="Ej.: Nequi" :maxlength="60" /></AppField>
-      <AppField label="Número" name="own-account-number" :error="accountError('account_number')"><AppInput id="own-account-number" v-model="accountNumber" inputmode="numeric" :maxlength="40" /></AppField>
-      <AppField label="A nombre de" name="own-account-holder" :error="accountError('account_holder')"><AppInput id="own-account-holder" v-model="accountHolder" :maxlength="120" /></AppField>
-      <div class="flex justify-end gap-2">
-        <AppButton type="button" label="Cancelar" variant="ghost" @click="accountFormVisible = false" />
-        <AppButton type="submit" label="Guardar" :loading="savingAccount" :disabled="accountName.trim().length < 2" />
-      </div>
-    </form>
-  </AppModal>
 </template>

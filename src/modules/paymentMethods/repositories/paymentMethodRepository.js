@@ -12,5 +12,5 @@ export const createPaymentMethod = (data) => http.post(`${prefix}/create`, toFor
 // Por POST y multipart: puede llevar el logo y el QR.
 export const updatePaymentMethod = ({ id, ...data }) => http.post(`${prefix}/update/${id}`, toFormData(data))
 
-/** Sus propias cuentas (su Nequi, su banco): las registra el mismo usuario. Sin `id` crea. */
-export const saveOwnPaymentMethod = ({ id, ...data }) => http.post(id ? `${prefix}/mine/update/${id}` : `${prefix}/mine/create`, data)
+/** Sus propias cuentas (su Nequi, su banco): las registra el mismo usuario, con logo y QR (multipart). Sin `id` crea. */
+export const saveOwnPaymentMethod = ({ id, ...data }) => http.post(id ? `${prefix}/mine/update/${id}` : `${prefix}/mine/create`, toFormData(data))

@@ -1,5 +1,13 @@
 export default [
   {
+    path: '/my-accounts',
+    component: () => import('@/layout/shells/AppLayout.vue'),
+    meta: { requiresAuth: true, requiresTenant: true, offline: true, title: 'Mis cuentas' },
+    children: [
+      { path: '', name: 'my-accounts', component: () => import('@/modules/paymentMethods/views/MyAccountsView.vue'), meta: { title: 'Mis cuentas', permission: 'cash-own' } },
+    ],
+  },
+  {
     path: '/payment-methods',
     component: () => import('@/layout/shells/AppLayout.vue'),
     meta: { requiresAuth: true, requiresTenant: true, title: 'Medios de pago' },

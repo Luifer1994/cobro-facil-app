@@ -10,6 +10,7 @@ import { dateKey } from '@/lib/loan'
 import { distanceMeters } from '@/lib/utils'
 import { uuidv7 } from '@/sync/outbox'
 import { useMethodSplitForm } from '@/modules/paymentMethods/composables'
+import { validatePermissions } from '@/plugins/permissions'
 
 const HOUSE_MAX_ACCURACY = 100
 
@@ -116,6 +117,8 @@ export const usePaymentForm = () => {
     removePart: split.removePart,
     partOptions: split.partOptions,
     mainLabel: split.mainLabel,
+    // Sin cuentas propias: enlace para agregar su Nequi (el administrador también se la puede crear).
+    addAccountTo: computed(() => (validatePermissions('cash-own') && !(split.methods.value ?? []).some((method) => method.own) ? { name: 'my-accounts' } : null)),
     methodInfos: split.infos,
     evidence,
     note,

@@ -14,6 +14,8 @@ defineProps({
   canAddPart: Boolean,
   addLabel: { type: String, default: 'Pagó con dos medios' },
   error: { type: String, default: '' },
+  // Si se da, un enlace para agregar su propia cuenta (su Nequi) cuando no tiene ninguna.
+  addAccountTo: { type: Object, default: null },
 })
 defineEmits(['add', 'remove'])
 const methodId = defineModel({ type: String, default: '' })
@@ -35,6 +37,9 @@ const parts = defineModel('parts', { type: Array, default: () => [] })
       </AppField>
       <AppButton label="Quitar" variant="ghost" size="sm" icon="icon-[solar--trash-bin-minimalistic-linear]" @click="$emit('remove', part.key)" />
     </div>
-    <AppButton v-if="canAddPart" :label="parts.length ? 'Agregar otro medio' : addLabel" variant="ghost" size="sm" icon="icon-[solar--add-circle-linear]" class="self-start" @click="$emit('add')" />
+    <div class="flex flex-wrap gap-2">
+      <AppButton v-if="canAddPart" :label="parts.length ? 'Agregar otro medio' : addLabel" variant="ghost" size="sm" icon="icon-[solar--add-circle-linear]" @click="$emit('add')" />
+      <AppButton v-if="addAccountTo" label="Agregar mi cuenta (mi Nequi…)" variant="ghost" size="sm" icon="icon-[solar--card-2-linear]" :to="addAccountTo" />
+    </div>
   </div>
 </template>

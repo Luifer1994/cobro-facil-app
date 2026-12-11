@@ -8,6 +8,7 @@ import { useBackNavigation } from '@/composables/navigation'
 import { useBusinessDay } from '@/sync/composables'
 import { uuidv7 } from '@/sync/outbox'
 import { money } from '@/lib/format'
+import { validatePermissions } from '@/plugins/permissions'
 
 /**
  * Registrar gasto (docs/design-system: gasto-nuevo): la categoría con su ícono, el valor con lo que queda del tope de
@@ -68,6 +69,8 @@ export const useExpenseForm = () => {
     removePart: split.removePart,
     partOptions: split.partOptions,
     mainLabel: split.mainLabel,
+    // Sin cuentas propias: enlace para agregar su Nequi (el administrador también se la puede crear).
+    addAccountTo: computed(() => (validatePermissions('cash-own') && !(split.methods.value ?? []).some((method) => method.own) ? { name: 'my-accounts' } : null)),
     canSave: computed(() => !!category.value && amount.value >= 100 && !blocker.value && (!category.value.requires_photo || !!evidence.value)),
     saving: isPending,
     save: () => create({
