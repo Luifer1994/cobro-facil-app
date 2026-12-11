@@ -46,6 +46,8 @@ export async function pullChanges(db, { routeId, onProgress = () => {} }) {
       await setMeta(db, 'cursor', data.cursor)
       await setMeta(db, 'last_pull_at', new Date().toISOString())
       if (data.server_time) await setMeta(db, 'server_time', data.server_time)
+      // La caja abierta con la cuenta del servidor (todas sus rutas): base de "Mi caja".
+      if ('my_box' in data) await setMeta(db, 'my_box', data.my_box ?? null)
     })
     if (data.changes?.holidays?.length) await loadHolidays(db)
     cursor = data.cursor

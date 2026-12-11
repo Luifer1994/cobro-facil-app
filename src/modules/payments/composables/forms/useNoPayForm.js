@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useGetPaymentContext } from '@/modules/payments/composables/queries'
 import { useCreateNoPay, useCreateVisitNote } from '@/modules/payments/composables/mutations'
@@ -16,7 +16,7 @@ export const useNoPayForm = () => {
   const { context } = useGetPaymentContext(loanId)
   const { saveNoPay, isPending, errors } = useCreateNoPay()
   const { position, denied, locate } = useCurrentPosition({ immediate: false })
-  const visitId = uuidv7()
+  let visitId = uuidv7()
 
   const open = ref(false)
   const reason = ref('')
@@ -24,6 +24,15 @@ export const useNoPayForm = () => {
   const noteId = ref(null)
   const adding = ref(false)
   const newNote = ref('')
+
+  // Al pasar a otro crédito en la misma pantalla: id nuevo y la visita vacía.
+  watch(loanId, () => {
+    visitId = uuidv7()
+    open.value = false
+    reason.value = ''
+    note.value = ''
+    noteId.value = null
+  })
 
   const select = (quick) => {
     noteId.value = quick.id

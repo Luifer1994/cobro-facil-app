@@ -46,9 +46,18 @@ export async function readMyBox(db, { userId, today }) {
     return !!method && (method.is_system || method.owner_id === userId)
   }
 
-  const paid = payments.filter((p) => p.status === 'valid' && p._sync !== 'review' && mine(p, 'collected_by_id') && at(p.recorded_at) >= since)
-  const lent = loans.filter((l) => DELIVERED.includes(l.status) && mine(l, 'created_by_id') && at(l.created_at) >= since)
-  const spent = expenses.filter((e) => e.status === 'valid' && e._sync !== 'review' && mine(e, 'spent_by_id') && at(e.recorded_at) >= since)
+  const allPaid = payments.filter((p) => p.status === 'valid' && p._sync !== 'review' && mine(p, 'collected_by_id') && at(p.recorded_at) >= since)
+  const allLent = loans.filter((l) => DELIVERED.includes(l.status) && mine(l, 'created_by_id') && at(l.created_at) >= since)
+  const allSpent = expenses.filter((e) => e.status === 'valid' && e._sync !== 'review' && mine(e, 'spent_by_id') && at(e.recorded_at) >= since)
+
+  // Con la cuenta del servidor de esta caja (baja en cada sincronización: incluye todas sus rutas y otros celulares),
+  // encima solo se suma lo que aún no sube. Sin ella (nunca sincronizó con la caja abierta), todo sale del celular.
+  const snapshot = (await db.meta.get('my_box'))?.value
+  const server = snapshot && snapshot.id === box.id ? snapshot.totals : null
+  const onlyNew = (row) => !server || row._sync === 'pending'
+  const paid = allPaid.filter(onlyNew)
+  const lent = allLent.filter(onlyNew)
+  const spent = allSpent.filter(onlyNew)
 
   // Las partes de cada movimiento por medio (los viejos sin partes: todo en efectivo).
   const loanParts = (loan) => (loan.disbursements?.length ? loan.disbursements : [{ payment_method_id: cash?.id, amount: loan.delivered_amount ?? 0 }])
@@ -64,14 +73,23 @@ export async function readMyBox(db, { userId, today }) {
     return accounts.get(methodId)
   }
   if (cash) account(cash.id)
-  const boxAccounts = box.accounts?.length ? box.accounts : [{ payment_method_id: cash?.id, base_amount: box.base_amount ?? 0, top_ups: box.top_ups ?? 0 }]
-  for (const row of boxAccounts) {
-    if (!row.payment_method_id) continue
-    const target = account(row.payment_method_id)
-    target.base += row.base_amount ?? 0
-    target.top_ups += row.top_ups ?? 0
-  }
   const others = new Map()
+  let lentOther = 0
+  let expensesOther = 0
+  if (server) {
+    for (const row of server.accounts ?? []) Object.assign(account(row.payment_method_id), { base: row.base, top_ups: row.top_ups, collected: row.collected, lent: row.lent, expenses: row.expenses })
+    for (const row of server.other_methods ?? []) others.set(row.id, { ...row })
+    lentOther = server.lent_other ?? 0
+    expensesOther = server.expenses_other ?? 0
+  } else {
+    const boxAccounts = box.accounts?.length ? box.accounts : [{ payment_method_id: cash?.id, base_amount: box.base_amount ?? 0, top_ups: box.top_ups ?? 0 }]
+    for (const row of boxAccounts) {
+      if (!row.payment_method_id) continue
+      const target = account(row.payment_method_id)
+      target.base += row.base_amount ?? 0
+      target.top_ups += row.top_ups ?? 0
+    }
+  }
   for (const p of paid) {
     if (held(p.payment_method_id)) {
       account(p.payment_method_id).collected += p.amount
@@ -83,9 +101,7 @@ export async function readMyBox(db, { userId, today }) {
     row.count += 1
     others.set(p.payment_method_id, row)
   }
-  let lentOther = 0
   for (const loan of lent) for (const part of loanParts(loan)) held(part.payment_method_id) ? (account(part.payment_method_id).lent += part.amount) : (lentOther += part.amount)
-  let expensesOther = 0
   for (const expense of spent) for (const part of expenseParts(expense)) held(part.payment_method_id) ? (account(part.payment_method_id).expenses += part.amount) : (expensesOther += part.amount)
 
   const list = [...accounts.values()]
@@ -96,20 +112,23 @@ export async function readMyBox(db, { userId, today }) {
     base: sum(list, (row) => row.base),
     top_ups: sum(list, (row) => row.top_ups),
     cash_collected: sum(list, (row) => row.collected),
-    cash_payments: paid.filter((p) => held(p.payment_method_id)).length,
+    cash_payments: (server?.cash_payments ?? 0) + paid.filter((p) => held(p.payment_method_id)).length,
     other_methods: [...others.values()].sort((a, b) => b.amount - a.amount),
     lent_cash: sum(list, (row) => row.lent),
     lent_other: lentOther,
-    loans: lent.length,
+    loans: (server?.loans ?? 0) + lent.length,
     expenses: sum(list, (row) => row.expenses),
     expenses_other: expensesOther,
-    expenses_count: spent.length,
+    expenses_count: (server?.expenses_count ?? 0) + spent.length,
+    // De dónde sale: del servidor (más lo que no ha subido) o solo del celular.
+    source: server ? 'server' : 'device',
+    as_of: server ? snapshot.as_of : null,
   }
   const methodLabel = (parts) => parts.map((part) => methodById.get(part.payment_method_id)?.name).filter(Boolean).join(' + ')
   const movements = [
-    ...paid.map((p) => ({ id: `p-${p.id}`, kind: 'payment', at: p.recorded_at, amount: p.amount, cash: held(p.payment_method_id), title: p.client?.name ?? 'Cobro', method: methodById.get(p.payment_method_id)?.name ?? p.method?.name ?? '', sync: p._sync ?? null })),
-    ...lent.map((l) => ({ id: `l-${l.id}`, kind: 'loan', at: l.created_at, amount: sum(loanParts(l), (part) => part.amount), cash: loanParts(l).every((part) => held(part.payment_method_id)), title: l.client?.name ?? 'Crédito', method: [l.code, methodLabel(loanParts(l))].filter(Boolean).join(' · '), sync: l._sync ?? null })),
-    ...spent.map((e) => ({ id: `e-${e.id}`, kind: 'expense', at: e.recorded_at, amount: e.amount, cash: expenseParts(e).every((part) => held(part.payment_method_id)), title: e.category?.name ?? 'Gasto', method: [methodLabel(expenseParts(e)), e.note].filter(Boolean).join(' · '), sync: e._sync ?? null })),
+    ...allPaid.map((p) => ({ id: `p-${p.id}`, kind: 'payment', at: p.recorded_at, amount: p.amount, cash: held(p.payment_method_id), title: p.client?.name ?? 'Cobro', method: methodById.get(p.payment_method_id)?.name ?? p.method?.name ?? '', sync: p._sync ?? null })),
+    ...allLent.map((l) => ({ id: `l-${l.id}`, kind: 'loan', at: l.created_at, amount: sum(loanParts(l), (part) => part.amount), cash: loanParts(l).every((part) => held(part.payment_method_id)), title: l.client?.name ?? 'Crédito', method: [l.code, methodLabel(loanParts(l))].filter(Boolean).join(' · '), sync: l._sync ?? null })),
+    ...allSpent.map((e) => ({ id: `e-${e.id}`, kind: 'expense', at: e.recorded_at, amount: e.amount, cash: expenseParts(e).every((part) => held(part.payment_method_id)), title: e.category?.name ?? 'Gasto', method: [methodLabel(expenseParts(e)), e.note].filter(Boolean).join(' · '), sync: e._sync ?? null })),
   ].sort((a, b) => at(b.at) - at(a.at))
 
   return {

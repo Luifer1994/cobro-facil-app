@@ -94,6 +94,46 @@ describe('createNoPay y notas rápidas', () => {
   })
 })
 
+describe('mismo id dos veces', () => {
+  it('no encola dos cobros con el mismo id (dos toques o la pantalla reutilizada)', async () => {
+    await createPayment(db, { id: 'PDUP', loanId: 'L1', amount: 1000, methodId: 'CASH' }, session)
+    await createPayment(db, { id: 'PDUP', loanId: 'L1', amount: 1000, methodId: 'CASH' }, session)
+    expect((await openCommands(db)).filter((c) => c.entity_id === 'PDUP')).toHaveLength(1)
+  })
+})
+
+describe('Mi caja con la cuenta del servidor (todas sus rutas)', () => {
+  it('usa lo que manda el servidor y encima solo lo que aún no sube (sin contar dos veces lo ya subido)', async () => {
+    // Lo que ya está en el servidor: cobró 300.000 en efectivo en otra ruta (no está en este celular).
+    await db.meta.put({ key: 'my_box', value: {
+      id: 'BOX', as_of: new Date().toISOString(),
+      totals: {
+        accounts: [
+          { payment_method_id: 'CASH', name: 'Efectivo', is_system: true, base: 1000000, top_ups: 0, collected: 300000, lent: 0, expenses: 0, expected: 1300000 },
+          { payment_method_id: 'MYNEQUI', name: 'Nequi de U1', is_system: false, base: 100000, top_ups: 0, collected: 0, lent: 0, expenses: 0, expected: 100000 },
+        ],
+        other_methods: [], cash_payments: 4, loans: 0, expenses_count: 0, lent_other: 0, expenses_other: 0,
+      },
+    } })
+    // Un pago ya subido (en la copia, sin _sync): ya viene en la cuenta del servidor, no se vuelve a sumar.
+    await db.payments.put({ id: 'PSERVER', loan_id: 'L1', amount: 50000, status: 'valid', payment_method_id: 'CASH', collected_by_id: 'U1', collection_route_id: 'R1', recorded_at: new Date().toISOString(), sync_version: 9 })
+    const before = await readMyBox(db, { userId: 'U1', today })
+    expect(before.totals.source).toBe('server')
+    expect(before.expected).toBe(1400000)
+    // Uno nuevo sin señal: se suma encima.
+    await createPayment(db, { id: 'PNEW', loanId: 'L1', amount: 20000, methodId: 'CASH' }, session)
+    const after = await readMyBox(db, { userId: 'U1', today })
+    expect(after.expected).toBe(1420000)
+    // Va a la cuenta correcta (efectivo), no a otra.
+    const account = (id) => after.totals.accounts.find((row) => row.payment_method_id === id)
+    expect(account('CASH').collected).toBe(320000)
+    expect(account('MYNEQUI').collected).toBe(0)
+    expect(after.totals.cash_payments).toBe(5)
+    // Y para gastar alcanza lo de la otra ruta: tiene 1.320.000 en efectivo.
+    await expect(createExpense(db, { id: 'EXBIG', categoryId: 'GAS', amount: 1300000, evidence: new Blob(['x'], { type: 'image/jpeg' }) }, session)).resolves.toBeTruthy()
+  })
+})
+
 describe('gasto con medios de pago', () => {
   it('sin medios va todo en efectivo; con efectivo + su Nequi sale de cada cuenta de su caja', async () => {
     await createExpense(db, { id: 'EX1', categoryId: 'FOOD', amount: 4000 }, session)

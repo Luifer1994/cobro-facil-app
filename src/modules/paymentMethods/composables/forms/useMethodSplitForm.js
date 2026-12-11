@@ -59,6 +59,11 @@ export const useMethodSplitForm = (methods, amount) => {
       if (free) parts.value.push({ key: ++nextKey, methodId: free.id, amount: 0 })
     },
     removePart: (key) => { parts.value = parts.value.filter((part) => part.key !== key) },
+    /** Vuelve a empezar: sin partes y con el efectivo (o el primero) como principal. */
+    reset: () => {
+      parts.value = []
+      methodId.value = (all.value.find((method) => method.is_system) ?? all.value[0])?.id ?? ''
+    },
     partOptions: (part) => all.value.filter((method) => method.id === part.methodId || !used.value.includes(method.id)).map((method) => ({ label: method.name, value: method.id })),
     mainLabel: computed(() => (parts.value.length ? `${byId.value.get(methodId.value)?.name ?? 'Principal'}: ${money(Math.max(0, remainder.value))}` : '')),
     // Datos para pagar de cada medio elegido que no es efectivo.

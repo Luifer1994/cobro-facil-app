@@ -88,7 +88,8 @@ async function cycle({ pull }) {
     rejected.forEach((item) => rejectedListeners.forEach((callback) => callback(item)))
     for (const task of extraTasks) await task(session)
     let pulled = 0
-    if (pull) {
+    // Si subió algo, también baja: así la cuenta de su caja (my_box) incluye lo que acaba de subir.
+    if (pull || sent) {
       syncState.phase = 'pulling'
       ;({ rows: pulled } = await pullChanges(db, {
         routeId,

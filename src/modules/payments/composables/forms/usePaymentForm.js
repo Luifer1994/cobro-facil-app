@@ -28,8 +28,10 @@ export const usePaymentForm = () => {
   const { position, denied, locate } = useCurrentPosition()
   // La pantalla lee la base del celular: al guardar la casa, el contexto y el mapa se actualizan solos.
   const { saveLocation, isPending: savingHouse } = useSaveClientLocation()
-  const paymentId = uuidv7()
-  const groupId = uuidv7()
+  // El id se arma al abrir (dos toques en "Registrar" no duplican). La pantalla se reutiliza al pasar a otro crédito
+  // (p. ej. desde el mapa): ahí todo vuelve a empezar, con id nuevo.
+  let paymentId = uuidv7()
+  let groupId = uuidv7()
   const today = dateKey(new Date())
 
   const amount = ref(0)
@@ -39,10 +41,22 @@ export const usePaymentForm = () => {
   const loan = computed(() => context.value?.loan ?? null)
   const split = useMethodSplitForm(() => context.value?.payment_methods ?? [], amount)
 
+  // El valor sugerido se pone una vez por crédito (si el contexto se refresca no pisa lo que escribió).
+  let filledFor = null
   watch(context, (value) => {
-    if (!value || amount.value) return
+    if (!value || filledFor === value.loan.id) return
+    filledFor = value.loan.id
     amount.value = Math.min(value.loan.to_collect_today || value.loan.installment_amount, value.loan.balance)
   }, { immediate: true })
+  watch(loanId, () => {
+    paymentId = uuidv7()
+    groupId = uuidv7()
+    filledFor = null
+    amount.value = 0
+    evidence.value = null
+    note.value = ''
+    split.reset()
+  })
 
   const distanceToHouse = computed(() => {
     const house = context.value?.client_location
