@@ -106,3 +106,16 @@ export async function retryCommand(db, id) {
 }
 
 export const countOpen = (db) => db.outbox.where('status').anyOf(OPEN).count()
+
+/**
+ * Fotos que quedaron sin su comando (p. ej. la app se cerró a mitad de algo): ocupan espacio y ya no van a subir.
+ * Se borran al arrancar la sincronización. Devuelve cuántas borró.
+ */
+export async function removeOrphanFiles(db) {
+  return db.transaction('rw', db.outbox, db.files, async () => {
+    const commandIds = new Set(await db.outbox.toCollection().primaryKeys())
+    const orphans = (await db.files.toArray()).filter((row) => !commandIds.has(row.command_id)).map((row) => row.id)
+    if (orphans.length) await db.files.bulkDelete(orphans)
+    return orphans.length
+  })
+}

@@ -1,6 +1,6 @@
 import { reactive } from 'vue'
 import { isNetworkError, isOnline, markReachable, markUnreachable, network, onReconnect } from '@/sync/network'
-import { onEnqueue } from '@/sync/outbox'
+import { onEnqueue, removeOrphanFiles } from '@/sync/outbox'
 import { getMeta, setMeta } from '@/sync/db'
 import { onAppReturn } from '@/lib/native'
 import { backoffDelay } from '@/sync/engine/backoff'
@@ -154,6 +154,10 @@ export async function startSync({ db, routeId }) {
   syncState.ready = (await getMeta(db, 'bootstrapped', false)) && (await getMeta(db, 'route_id')) === routeId
   syncState.lastSyncAt = await getMeta(db, 'last_sync_at')
   await loadHolidays(db)
+  // Lo que se guarda sin señal (cobros, fotos) no puede perderse: se pide al navegador que no borre esta base si le
+  // falta espacio, y se limpian fotos que quedaron sin su comando.
+  navigator.storage?.persist?.().catch(() => {})
+  await removeOrphanFiles(db).catch(() => 0)
   cleanups.push(onReconnect(() => { attempt = 0; sync() }))
   cleanups.push(onEnqueue(() => { if (isOnline.value) sync({ pull: false }) }))
   cleanups.push(onAppReturn(() => sync()))
