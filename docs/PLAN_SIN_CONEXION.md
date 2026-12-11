@@ -171,7 +171,7 @@ Recomendación: aprobar, rechazar y anular **solo con conexión**, porque decide
 src/sync/                     (reemplaza src/offline)
   db/          cobroDb.js (esquema Dexie versionado) · tables.js · openForSession.js
   network/     networkStatus.js (Network + ping + timeouts)
-  outbox/      outbox.js (bandeja) · commandTypes.js · uuid.js (v7)
+  outbox/      outbox.js (bandeja) · uuid.js (v7) — los tipos de comando los declara cada módulo en su manifiesto (registry/)
   engine/      syncEngine.js (orquesta) · pushSync.js · pullSync.js · backoff.js · leader.js (Web Locks)
   files/       blobStore.js (fotos comprimidas guardadas para subir)
   composables/ useSyncStatus · useLocalQuery (liveQuery → ref) · useOnlineOnly

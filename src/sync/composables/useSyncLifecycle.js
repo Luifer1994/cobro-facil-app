@@ -4,7 +4,7 @@ import { useAuthStore } from '@/modules/auth/store'
 import { closeLocalDb, openLocalDb } from '@/sync/db'
 import { watchNetwork } from '@/sync/network'
 import { onRejected, onSynced, startSync, stopSync } from '@/sync/engine'
-import { COMMAND_META } from '@/sync/outbox'
+import { commandMeta } from '@/sync/registry'
 import { useNotify } from '@/composables/feedback'
 
 /**
@@ -20,7 +20,7 @@ export const useSyncLifecycle = () => {
   onScopeDispose(onSynced(() => queryClient.invalidateQueries({ refetchType: 'active' })))
   // Lo que el servidor no acepta se avisa de una vez (y queda en Sincronización → Para revisar).
   const notify = useNotify()
-  onScopeDispose(onRejected((item) => notify.error(`${COMMAND_META[item.type]?.title ?? 'Registro'} no aceptado: ${item.label}`, item.message)))
+  onScopeDispose(onRejected((item) => notify.error(`${commandMeta(item.type)?.title ?? 'Registro'} no aceptado: ${item.label}`, item.message)))
 
   watch(() => [auth.tenantId, auth.user?.id, auth.activeRouteId], ([tenantId, userId, routeId]) => {
     if (!tenantId || !userId) {

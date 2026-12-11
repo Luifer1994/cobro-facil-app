@@ -1,12 +1,13 @@
-import { DATA_TABLES } from '@/sync/db'
+import { dataTables } from '@/sync/registry'
 
 /**
  * Guarda en la copia local lo que manda el servidor (`changes` de pull o de push). Nunca pisa una versión más nueva
  * con una más vieja: si llega tarde la respuesta de un push, el pull que ya pasó manda.
  */
 export async function applyChanges(db, changes = {}, deletions = []) {
+  const tables = dataTables()
   for (const [table, records] of Object.entries(changes)) {
-    if (!DATA_TABLES.includes(table) || !Array.isArray(records) || !records.length) continue
+    if (!tables.includes(table) || !Array.isArray(records) || !records.length) continue
     if (table === 'holidays') {
       await db.holidays.bulkPut(records)
       continue
@@ -17,7 +18,7 @@ export async function applyChanges(db, changes = {}, deletions = []) {
   }
   const byTable = new Map()
   for (const { table, id } of deletions) {
-    if (!DATA_TABLES.includes(table)) continue
+    if (!tables.includes(table)) continue
     if (!byTable.has(table)) byTable.set(table, [])
     byTable.get(table).push(id)
   }
@@ -25,4 +26,4 @@ export async function applyChanges(db, changes = {}, deletions = []) {
 }
 
 /** Vacía la copia local (no la bandeja): al cambiar de ruta o cuando el servidor pide empezar de nuevo. */
-export const clearCopy = (db) => db.transaction('rw', DATA_TABLES.map((table) => db[table]), () => Promise.all(DATA_TABLES.map((table) => db[table].clear())))
+export const clearCopy = (db) => db.transaction('rw', dataTables().map((table) => db[table]), () => Promise.all(dataTables().map((table) => db[table].clear())))

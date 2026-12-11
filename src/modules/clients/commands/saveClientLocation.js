@@ -1,5 +1,6 @@
-import { COMMAND, CommandError, commandsFor, enqueue } from '@/sync/outbox'
+import { CommandError, commandsFor, enqueue } from '@/sync/outbox'
 import { readClient } from '@/modules/clients/local'
+import { CLIENT_COMMANDS } from '@/modules/clients/offline'
 
 /** Más impreciso que esto no sirve para encontrar la casa (igual que SaveLocationClientService::MAX_ACCURACY). */
 export const HOUSE_MAX_ACCURACY = 100
@@ -18,7 +19,7 @@ export async function saveClientLocation(db, { clientId, latitude, longitude, ac
   }
   const location = { latitude, longitude, location_accuracy: precision }
   await enqueue(db, {
-    type: COMMAND.clientLocate,
+    type: CLIENT_COMMANDS.locate,
     entityId: client.id,
     payload: location,
     dependsOn: await commandsFor(db, [client.id]),

@@ -1,10 +1,11 @@
-import { COMMAND, CommandError, commandsFor, enqueue } from '@/sync/outbox'
+import { CommandError, commandsFor, enqueue } from '@/sync/outbox'
 import { dateKey } from '@/lib/loan'
 import { distanceMeters } from '@/lib/utils'
 import { readLoan } from '@/modules/loans/local'
 import { clientsById } from '@/modules/clients/local'
 import { readSettings } from '@/modules/settings/local'
 import { NO_PAY_REASON_LABEL } from '@/modules/payments/constants'
+import { PAYMENT_COMMANDS } from '@/modules/payments/offline'
 
 /**
  * "No pagó": la visita con su motivo, la nota (escrita o una rápida) y dónde estaba el cobrador. Si tocó una nota rápida
@@ -40,7 +41,7 @@ export async function createNoPay(db, { id, loanId, reason, note = null, visitNo
   }
 
   await enqueue(db, {
-    type: COMMAND.paymentNoPay,
+    type: PAYMENT_COMMANDS.noPay,
     entityId: id,
     payload,
     dependsOn: await commandsFor(db, [loan.id, loan.client_id, visitNoteId]),

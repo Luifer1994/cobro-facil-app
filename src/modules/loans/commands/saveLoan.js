@@ -1,4 +1,4 @@
-import { COMMAND, CommandError, commandsFor, enqueue } from '@/sync/outbox'
+import { CommandError, commandsFor, enqueue } from '@/sync/outbox'
 import { assertAccountsCover, assertCashOpen } from '@/modules/cashSessions/local'
 import { dateKey, loanCharges, loanStatusOn, schedule } from '@/lib/loan'
 import { money } from '@/lib/format'
@@ -6,6 +6,7 @@ import { readLoan, readLoans } from '@/modules/loans/local'
 import { readClient } from '@/modules/clients/local'
 import { readSettings } from '@/modules/settings/local'
 import { readUsableMethods } from '@/modules/paymentMethods/local'
+import { LOAN_COMMANDS } from '@/modules/loans/offline'
 
 const OPEN = ['active', 'pending']
 
@@ -115,7 +116,7 @@ export async function saveLoan(db, { id, previous_loan_id: previousId = null, ..
   if (previous && !needsApproval) preview.loans.push({ ...previous, status: 'renewed', state: 'renovado', renewal: { id, code: NEW_LOAN_CODE } })
 
   await enqueue(db, {
-    type: previous ? COMMAND.loanRenew : COMMAND.loanCreate,
+    type: previous ? LOAN_COMMANDS.renew : LOAN_COMMANDS.create,
     entityId: id,
     payload: { ...input, ...(previous ? { previous_loan_id: previous.id } : { client_id: client.id }) },
     dependsOn: await commandsFor(db, [client.id, previous?.id]),

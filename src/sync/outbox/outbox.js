@@ -1,4 +1,4 @@
-import { COMMAND } from '@/sync/outbox/commandTypes'
+import { isCreateCommand } from '@/sync/registry'
 import { uuidv7 } from '@/sync/outbox/uuid'
 
 /**
@@ -30,13 +30,11 @@ export const onEnqueue = (callback) => {
  * Guarda un comando y sus archivos. `files`: { campo: Blob | File }. `dependsOn`: ids de comandos que deben subir
  * antes (p. ej. el crédito antes que su primer pago). Devuelve el comando guardado.
  */
-/** Comandos que crean algo con el id del celular: no se encolan dos veces con el mismo id. */
-const CREATES = new Set([COMMAND.paymentCreate, COMMAND.paymentNoPay, COMMAND.expenseCreate, COMMAND.loanCreate, COMMAND.loanRenew, COMMAND.clientCreate, COMMAND.visitNoteCreate])
-
 export async function enqueue(db, { type, entityId, payload, files = {}, dependsOn = [], preview = {}, label = '', recordedAt, routeId = null, userId = null }) {
   // Crear dos veces lo mismo (mismo id: dos toques, o una pantalla que no cambió el id) no encola otro: devuelve el que ya
   // está esperando. Ubicar o editar un cliente sí puede repetirse con el mismo id.
-  if (CREATES.has(type)) {
+  // Los que crean algo con el id del celular (`creates` en el manifiesto del módulo) no se encolan dos veces.
+  if (isCreateCommand(type)) {
     const waiting = await db.outbox.filter((row) => row.type === type && row.entity_id === entityId && row.status !== COMMAND_STATUS.rejected).first()
     if (waiting) return waiting
   }

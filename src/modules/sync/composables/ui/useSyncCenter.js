@@ -1,7 +1,8 @@
 import { computed } from 'vue'
 import { useConfirmDialog, useNotify } from '@/composables/feedback'
 import { useLocalQuery, useSyncStatus } from '@/sync/composables'
-import { COMMAND_META, COMMAND_STATUS, openCommands, removeCommand, retryCommand } from '@/sync/outbox'
+import { commandMeta } from '@/sync/registry'
+import { COMMAND_STATUS, openCommands, removeCommand, retryCommand } from '@/sync/outbox'
 import { network, simulateOffline } from '@/sync/network'
 import { requireDb } from '@/sync/db'
 import { relative, time } from '@/lib/format'
@@ -22,7 +23,7 @@ export const useSyncCenter = () => {
   const { data: commands, isLoading } = useLocalQuery(openCommands)
 
   const toRow = (command) => {
-    const meta = COMMAND_META[command.type] ?? { title: 'Registro', icon: 'icon-[solar--document-linear]' }
+    const meta = commandMeta(command.type) ?? { title: 'Registro', icon: 'icon-[solar--document-linear]' }
     const photos = command.files?.length ?? 0
     return {
       id: command.id,

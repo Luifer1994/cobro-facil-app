@@ -1,5 +1,5 @@
 import { COMMAND_STATUS, filesOf, pendingCommands, removeCommand } from '@/sync/outbox'
-import { DATA_TABLES } from '@/sync/db'
+import { dataTables } from '@/sync/registry'
 import { applyChanges } from '@/sync/engine/applyChanges'
 import { pushBatch } from '@/sync/engine/syncApi'
 
@@ -72,7 +72,7 @@ export async function pushOutbox(db) {
           : { attempts, error: result?.message ?? null })
         continue
       }
-      await db.transaction('rw', [...DATA_TABLES.map((table) => db[table]), db.outbox, db.files], async () => {
+      await db.transaction('rw', [...dataTables().map((table) => db[table]), db.outbox, db.files], async () => {
         if (result.changes) await applyChanges(db, result.changes)
         if (result.status === 'rejected') {
           await db.outbox.update(command.id, { status: COMMAND_STATUS.rejected, error: result.message || 'El servidor no lo aceptó.', code: result.code ?? null })

@@ -1,4 +1,5 @@
-import { DATA_TABLES, getMeta, setMeta } from '@/sync/db'
+import { getMeta, setMeta } from '@/sync/db'
+import { dataTables } from '@/sync/registry'
 import { setHolidays } from '@/lib/loan'
 import { applyChanges, clearCopy } from '@/sync/engine/applyChanges'
 import { pullPage } from '@/sync/engine/syncApi'
@@ -41,7 +42,7 @@ export async function pullChanges(db, { routeId, onProgress = () => {} }) {
       await setMeta(db, 'cursor', 0)
       continue
     }
-    await db.transaction('rw', [...DATA_TABLES.map((table) => db[table]), db.meta], async () => {
+    await db.transaction('rw', [...dataTables().map((table) => db[table]), db.meta], async () => {
       await applyChanges(db, data.changes, data.deletions)
       await setMeta(db, 'cursor', data.cursor)
       await setMeta(db, 'last_pull_at', new Date().toISOString())

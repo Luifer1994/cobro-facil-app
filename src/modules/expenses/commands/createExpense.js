@@ -1,10 +1,11 @@
-import { COMMAND, CommandError, enqueue } from '@/sync/outbox'
+import { CommandError, enqueue } from '@/sync/outbox'
 import { assertAccountsCover, assertCashOpen } from '@/modules/cashSessions/local'
 import { compressImage } from '@/sync/files'
 import { dateKey } from '@/lib/loan'
 import { money } from '@/lib/format'
 import { readExpenseCategories, spentInCategory } from '@/modules/expenses/local'
 import { readUsableMethods } from '@/modules/paymentMethods/local'
+import { EXPENSE_COMMANDS } from '@/modules/expenses/offline'
 
 /** Con qué se pagó: lo que tiene en sus manos (efectivo y sus cuentas), sin repetir, que sume el valor. Sin partes, todo en efectivo (como el API). */
 async function paymentParts(db, parts, value, session) {
@@ -79,7 +80,7 @@ export async function createExpense(db, { id, categoryId, amount, parts = [], no
   }
 
   await enqueue(db, {
-    type: COMMAND.expenseCreate,
+    type: EXPENSE_COMMANDS.create,
     entityId: id,
     payload,
     files: { evidence: photo },

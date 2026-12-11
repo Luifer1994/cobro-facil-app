@@ -1,5 +1,6 @@
-import { COMMAND, CommandError, enqueue } from '@/sync/outbox'
+import { CommandError, enqueue } from '@/sync/outbox'
 import { readQuickNotes } from '@/modules/payments/local'
+import { PAYMENT_COMMANDS } from '@/modules/payments/offline'
 
 const clean = (text) => String(text ?? '').replace(/\s+/g, ' ').trim()
 
@@ -16,7 +17,7 @@ export async function createVisitNote(db, { id, text }, session) {
 
   const record = { id, text: value.charAt(0).toUpperCase() + value.slice(1), uses: 0, is_active: true }
   await enqueue(db, {
-    type: COMMAND.visitNoteCreate,
+    type: PAYMENT_COMMANDS.visitNote,
     entityId: id,
     payload: { text: record.text },
     preview: { visit_notes: [record] },

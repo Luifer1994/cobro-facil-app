@@ -1,4 +1,4 @@
-import { COMMAND, CommandError, commandsFor, enqueue } from '@/sync/outbox'
+import { CommandError, commandsFor, enqueue } from '@/sync/outbox'
 import { assertCashOpen } from '@/modules/cashSessions/local'
 import { compressImage } from '@/sync/files'
 import { allocatePayment, dateKey } from '@/lib/loan'
@@ -8,6 +8,7 @@ import { readLoan } from '@/modules/loans/local'
 import { clientsById } from '@/modules/clients/local'
 import { readSettings } from '@/modules/settings/local'
 import { readUsableMethods } from '@/modules/paymentMethods/local'
+import { PAYMENT_COMMANDS } from '@/modules/payments/offline'
 
 /**
  * Registrar un pago, con o sin señal: valida contra la copia local (crédito activo, no pasa el saldo, medio activo),
@@ -69,7 +70,7 @@ export async function createPayment(db, { id, groupId = null, loanId, amount, me
   }
 
   await enqueue(db, {
-    type: COMMAND.paymentCreate,
+    type: PAYMENT_COMMANDS.create,
     entityId: id,
     payload,
     files: { evidence: photo },

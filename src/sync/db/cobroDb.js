@@ -1,36 +1,29 @@
 import Dexie from 'dexie'
+import { offlineTables } from '@/sync/registry'
 
 /**
  * La base del celular. Las tablas de datos son una copia de lo que baja del servidor (mismos campos que el API); la
  * bandeja (`outbox`) guarda lo que el cobrador hizo y todavía no confirma el servidor. Al leer, lo pendiente se
  * proyecta encima de la copia: si el servidor rechaza algo, basta con sacarlo de la bandeja.
- * Para cambiar el esquema se agrega una versión nueva (db.version(n + 1)), nunca se edita una vieja.
+ * Las tablas de datos las declara cada módulo en su manifiesto (src/sync/registry).
  */
-export const DATA_TABLES = [
-  'clients', 'loans', 'payments', 'visits', 'expenses', 'expense_categories', 'payment_methods', 'settings', 'routes', 'holidays', 'visit_notes', 'cash_sessions',
-]
+/** Tablas del motor: la bandeja, sus fotos, las posiciones por subir y datos sueltos (cursor, ruta, última vez). */
+export const ENGINE_TABLES = {
+  outbox: 'id, status, entity_id, type',
+  files: 'id, command_id',
+  positions: 'id, recorded_at',
+  meta: 'key',
+}
 
+/**
+ * Versión del esquema. Súbela (+1) cuando un manifiesto agrega una tabla o cambia índices: Dexie compara y migra solo
+ * (tests/sync/schema.test.js avisa si se olvida). Historia: 1 base · 2 notas rápidas · 3 la caja · 4 manifiestos.
+ */
+export const SCHEMA_VERSION = 4
+
+/** Las tablas de datos son las que declaran los módulos (src/sync/registry, src/config/offline). */
 export const createCobroDb = (name) => {
   const db = new Dexie(name)
-  db.version(1).stores({
-    clients: 'id, document_number, sync_version',
-    loans: 'id, client_id, status, sync_version',
-    payments: 'id, loan_id, client_id, recorded_at, sync_version',
-    visits: 'id, loan_id, recorded_at, sync_version',
-    expenses: 'id, recorded_at, expense_category_id, sync_version',
-    expense_categories: 'id',
-    payment_methods: 'id',
-    settings: 'id',
-    routes: 'id',
-    holidays: 'date',
-    outbox: 'id, status, entity_id, type',
-    files: 'id, command_id',
-    positions: 'id, recorded_at',
-    meta: 'key',
-  })
-  // v2: notas rápidas del "no pagó".
-  db.version(2).stores({ visit_notes: 'id' })
-  // v3: la caja del cobrador (su base), que baja con la sincronización.
-  db.version(3).stores({ cash_sessions: 'id, status' })
+  db.version(SCHEMA_VERSION).stores({ ...offlineTables(), ...ENGINE_TABLES })
   return db
 }

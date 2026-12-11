@@ -267,7 +267,10 @@ Lo demás:
 
 El cobrador trabaja igual sin señal. Plan y contrato con el API: `docs/PLAN_SIN_CONEXION.md`.
 
-- **Base del celular** (`src/sync/db`, Dexie): una por negocio y usuario. Las tablas son la copia de lo que baja del servidor (`sync/pull`); `outbox` es la bandeja de lo que hizo el cobrador y aún no confirma el servidor.
+- **Manifiesto por módulo** (`modules/<m>/offline/{módulo}Offline.js`, `src/sync/registry`): cada módulo declara con `defineOfflineModule()` lo que baja al celular (`tables`, con sus índices de Dexie) y lo que se puede hacer sin señal (`commands`: el tipo, igual al de `CommandHandlers` del API, con `title`/`icon` para Sincronización, `creates` si crea con el id del celular y `field` si es trabajo de calle que prende el GPS). `src/config/offline` los registra al arrancar, como el router junta las rutas. El motor no conoce módulos: el botón Sincronizar sube la bandeja entera en orden y baja todas las tablas registradas.
+  - **Módulo nuevo sin señal**: su manifiesto + una línea en `src/config/offline` + sus `commands/` y `local/` + su handler en el API (`CommandHandlers` y la tabla en `PullChangesService`). Si agrega una tabla o cambia índices, sube `SCHEMA_VERSION` (`src/sync/db/cobroDb.js`); `tests/sync/schema.test.js` avisa si se olvida.
+- **Base del celular** (`src/sync/db`, Dexie): una por negocio y usuario. Las tablas de datos son la copia de lo que baja del servidor (`sync/pull`) y salen de los manifiestos; las del motor son `outbox` (la bandeja de lo que hizo el cobrador y aún no confirma el servidor), `files` (sus fotos, ya comprimidas), `positions` y `meta`.
+- **Fotos sin señal** (`src/sync/files`): se achican en el celular (1200 px, WebP o JPEG) y se guardan en `files` con su comando. Suben con él (multipart) y se borran del celular cuando el servidor lo confirma; si no lo acepta, quedan en "Para revisar" hasta reintentar o descartar. El servidor las vuelve a optimizar (`Illuminate\Image`, WebP) y las guarda en R2. Al arrancar se pide almacenamiento persistente y se borran fotos huérfanas.
 - **Comandos** (`modules/<m>/commands/{verbo}{Entidad}.js`): validan contra la copia local, arman el `preview` (el registro con la forma del API) y lo ponen en la bandeja con sus fotos. Sin Vue, stores ni HTTP: se prueban solos (`tests/commands`). Las mutations los llaman con `useLocalSession()`.
 - **Lecturas locales** (`modules/<m>/local/{entidad}Local.js`): copia + lo pendiente proyectado encima (`src/sync/projection`). Cada registro trae `_sync`: nada (en el servidor), `pending` (Sin subir) o `review` (Para revisar); `syncBadge()` da la etiqueta.
 - **Queries**: lo de la calle lee local con `useLocalQuery` (se actualiza solo). Listas que también ve la oficina: `useOfflinePagedQuery` (API con señal, celular sin ella). Detalle: `useOfflineDetailQuery` (primero el celular). Respuestas del API que se necesitan sin señal (reglas para prestar): `useCachedQuery`.
@@ -276,7 +279,7 @@ El cobrador trabaja igual sin señal. Plan y contrato con el API: `docs/PLAN_SIN
 - **Sesión**: sin señal no se cierra por un 401; más de 72 h sin contacto pide conectarse; no se sale con cosas sin subir.
 - **GPS** (`src/sync/tracking`): en horario de ruta y con seguimiento en vivo, un punto cada 25 m o 2 min a la tabla `positions`; sube con la sincronización (también con la app cerrada en el celular).
 - **Mapa sin señal** (`lib/map/offlineMap`, de Voy Pa Esa): todo lo que pide MapLibre pasa por una copia en IndexedDB; `useOfflineMapArea` baja la zona de la ruta con señal.
-- **Guardián**: `local/` y `commands/` no importan Vue, stores, composables ni HTTP; una vista no importa `@/sync/{db,outbox,engine,network}` ni `local/`/`commands/`; un comando exporta una sola función con el nombre del archivo; nada de `env(safe-area-*)` en componentes (se usa `var(--safe-*)`, que mide `lib/native`).
+- **Guardián**: un manifiesto solo importa `@/sync/registry`; el motor (`src/sync/{db,engine,outbox,registry,…}`) no importa módulos; `local/` y `commands/` no importan Vue, stores, composables ni HTTP; una vista no importa `@/sync/{db,outbox,engine,network}` ni `local/`/`commands/`; un comando exporta una sola función con el nombre del archivo; nada de `env(safe-area-*)` en componentes (se usa `var(--safe-*)`, que mide `lib/native`).
 - **Pruebas**: `npm test` (Vitest con IndexedDB en memoria): motor, uuid, reparto (fixture compartido con PHPUnit) y comandos.
 
 ## 9. Carpetas
@@ -287,11 +290,11 @@ src/
   components/ui/           design system (ver §2)
   components/map/          mapa real y mapa ilustrado
   composables/             api · data (useListFilters, useListState) · query (usePagedQuery, useDetailQuery, useCountQuery, useSaveMutation) · device · feedback · navigation · ui
-  config/                  menú · TanStack Query · tema y locale de PrimeVue
+  config/                  menú · TanStack Query · tema y locale de PrimeVue · offline (módulos sin señal)
   layout/                  composables · nav · shells
   lib/                     format (pesos, fechas) · loan (cuotas, festivos, reparto) · geo · http · native · query · storage · utils · validation
-  modules/<módulo>/        cache · components · composables (queries · mutations · forms · ui) · constants · repositories · router · store · validations · views
-  offline/                 cola sin conexión (IndexedDB + Idempotency-Key)
+  modules/<módulo>/        cache · commands · components · composables (queries · mutations · forms · ui) · constants · local · offline · repositories · router · store · validations · views
+  sync/                    sin conexión: db · engine · outbox · registry (manifiestos) · projection · files · tracking
   plugins/                 permisos
   router/                  router raíz y guardas
   store/                   uiStore

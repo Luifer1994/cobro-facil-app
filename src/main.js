@@ -9,6 +9,8 @@ import Tooltip from 'primevue/tooltip'
 import '@fontsource-variable/plus-jakarta-sans'
 import '@fontsource-variable/sora'
 import '@/assets/styles/main.css'
+// Los módulos que funcionan sin señal, antes de abrir la base del celular.
+import '@/config/offline'
 import App from '@/App.vue'
 import { router } from '@/router'
 import { vueQueryConfig } from '@/config/query'

@@ -1,9 +1,10 @@
-import { COMMAND, openCommands } from '@/sync/outbox'
+import { openCommands } from '@/sync/outbox'
 import { overlay, pendingOf, previewsFor } from '@/sync/projection'
 import { applyAllocations, loanStatusOn } from '@/lib/loan'
 import { localPage, matchesSearch } from '@/lib/query'
 import { readSettings } from '@/modules/settings/local'
 import { readUsableMethods } from '@/modules/paymentMethods/local'
+import { PAYMENT_COMMANDS } from '@/modules/payments/offline'
 
 /** La palabra del estado (las claves de loanStatus.js), igual que LoanResource. */
 const STATE = { pending: 'por-aprobar', rejected: 'rechazado', renewed: 'renovado', paid: 'pagado' }
@@ -32,7 +33,7 @@ const groupBy = (rows, key) => rows.reduce((map, row) => map.set(row[key], [...(
 export async function readLoans(db, { today, overdueAfter }) {
   const [base, commands] = await Promise.all([db.loans.toArray(), openCommands(db)])
   const loans = overlay(base, previewsFor(commands, 'loans'))
-  const payments = groupBy(previewsFor(pendingOf(commands, COMMAND.paymentCreate), 'payments'), 'loan_id')
+  const payments = groupBy(previewsFor(pendingOf(commands, PAYMENT_COMMANDS.create), 'payments'), 'loan_id')
   return loans.map((loan) => projectLoan(loan, payments.get(loan.id) ?? [], today, overdueAfter))
 }
 
@@ -40,7 +41,7 @@ export async function readLoan(db, id, { today, overdueAfter }) {
   const [base, commands] = await Promise.all([db.loans.get(id), openCommands(db)])
   const [loan] = overlay(base ? [base] : [], previewsFor(commands, 'loans').filter((row) => row.id === id))
   if (!loan) return null
-  const payments = previewsFor(pendingOf(commands, COMMAND.paymentCreate), 'payments').filter((payment) => payment.loan_id === id)
+  const payments = previewsFor(pendingOf(commands, PAYMENT_COMMANDS.create), 'payments').filter((payment) => payment.loan_id === id)
   return projectLoan(loan, payments, today, overdueAfter)
 }
 

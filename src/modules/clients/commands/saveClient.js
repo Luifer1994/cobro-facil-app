@@ -1,6 +1,7 @@
-import { COMMAND, CommandError, commandsFor, enqueue } from '@/sync/outbox'
+import { CommandError, commandsFor, enqueue } from '@/sync/outbox'
 import { compressImage } from '@/sync/files'
 import { findClientByDocument, readClient } from '@/modules/clients/local'
+import { CLIENT_COMMANDS } from '@/modules/clients/offline'
 
 /** Las fotos que puede llevar un cliente (Client::PHOTOS del API). */
 export const CLIENT_PHOTO_FIELDS = ['photo', 'document_photo', 'house_photo', 'business_photo']
@@ -50,7 +51,7 @@ export async function saveClient(db, { id, ...input }, session) {
   for (const field of CLIENT_PHOTO_FIELDS) delete record[`remove_${field}`]
 
   await enqueue(db, {
-    type: existing ? COMMAND.clientUpdate : COMMAND.clientCreate,
+    type: existing ? CLIENT_COMMANDS.update : CLIENT_COMMANDS.create,
     entityId: id,
     payload,
     files,

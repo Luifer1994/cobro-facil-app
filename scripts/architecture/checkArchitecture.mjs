@@ -37,6 +37,7 @@ const NAMING = [
   [/^modules\/[^/]+\/composables\/forms\/.+\.js$/, /^(index|use[A-Z]\w*Form)\.js$/, 'un formulario se llama use{Entidad}Form.js'],
   [/^modules\/[^/]+\/local\/.+\.js$/, /^(index|[a-z]\w*Local)\.js$/, 'la lectura local de un módulo se llama {entidad}Local.js'],
   [/^modules\/[^/]+\/commands\/.+\.js$/, /^(index|[a-z][A-Za-z]*)\.js$/, 'un comando se llama {verbo}{Entidad}.js (createPayment)'],
+  [/^modules\/[^/]+\/offline\/.+\.js$/, /^(index|[a-z]\w*Offline)\.js$/, 'el manifiesto sin señal de un módulo se llama {módulo}Offline.js (src/sync/registry)'],
 ]
 
 const COMPOSABLE_KINDS = ['queries', 'mutations', 'forms', 'ui']
@@ -201,6 +202,12 @@ export function checkArchitecture(srcDir) {
 
       if (/\/composables\//.test(`/${rel}`) && (spec === 'axios' || spec === '@/lib/http')) {
         add(file, line, `"${spec}": un composable llama al repository, nunca al cliente HTTP`)
+      }
+      if (/^modules\/[^/]+\/offline\/(?!index\.js$)/.test(rel) && spec.startsWith('@/') && spec !== '@/sync/registry') {
+        add(file, line, `"${spec}": un manifiesto sin señal solo declara (tablas y comandos) con defineOfflineModule de @/sync/registry`)
+      }
+      if (/^sync\/(db|engine|outbox|registry|projection|files|network|tracking)\//.test(rel) && spec.startsWith('@/modules/')) {
+        add(file, line, `"${spec}": el motor sin señal no conoce módulos: cada módulo se declara en su manifiesto (src/config/offline)`)
       }
       if (/^modules\/[^/]+\/(local|commands)\//.test(rel) && (/^(vue|vue-router|pinia|@tanstack\/vue-query|axios)$/.test(spec) || spec === '@/lib/http' || /\/(store|composables|repositories)$/.test(spec))) {
         add(file, line, `"${spec}": local/ y commands/ son lógica pura sobre la base del celular (sin Vue, stores ni HTTP): así se prueban solos`)

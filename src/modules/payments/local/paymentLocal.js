@@ -1,4 +1,4 @@
-import { COMMAND, openCommands, shortId } from '@/sync/outbox'
+import { openCommands, shortId } from '@/sync/outbox'
 import { overlay, pendingOf, previewsFor } from '@/sync/projection'
 import { dateKey, nextInstallment } from '@/lib/loan'
 import { distanceMeters } from '@/lib/utils'
@@ -7,6 +7,7 @@ import { clientsById } from '@/modules/clients/local'
 import { readSettings } from '@/modules/settings/local'
 import { readUsableMethods } from '@/modules/paymentMethods/local'
 import { NO_PAY_REASON_LABEL, NO_PAY_REASONS } from '@/modules/payments/constants'
+import { PAYMENT_COMMANDS } from '@/modules/payments/offline'
 
 /**
  * El "repository" local de cobros: la ruta del día, lo que necesita la pantalla de cobrar, el recibo y la lista de pagos,
@@ -230,5 +231,5 @@ export async function readPaymentsByLoan(db, loanId) {
 
 /** ¿Hay pagos por subir de este crédito? (la pantalla de anular lo avisa). */
 export async function hasPendingPayments(db, loanId) {
-  return pendingOf(await openCommands(db), COMMAND.paymentCreate).some((command) => command.payload.loan_id === loanId)
+  return pendingOf(await openCommands(db), PAYMENT_COMMANDS.create).some((command) => command.payload.loan_id === loanId)
 }
