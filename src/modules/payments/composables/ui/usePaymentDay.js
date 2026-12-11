@@ -2,6 +2,7 @@ import { computed, ref, watch } from 'vue'
 import { useGetPaymentDay } from '@/modules/payments/composables/queries'
 import { PAYMENT_DAY_TABS } from '@/modules/payments/constants'
 import { useCurrentPosition } from '@/composables/device'
+import { useOfflineMapArea } from '@/composables/map'
 import { distance, longDate, money, time } from '@/lib/format'
 import { containsText } from '@/lib/utils'
 import { validatePermissions } from '@/plugins/permissions'
@@ -17,6 +18,8 @@ export const usePaymentDay = () => {
   const { position, denied } = useCurrentPosition()
   const here = computed(() => (position.value && !denied.value ? position.value : null))
   const { day, isLoading, refetch } = useGetPaymentDay(here)
+  // Con señal deja guardado el mapa de la zona de la ruta (Mi ruta se ve sin señal aunque no se haya abierto antes).
+  useOfflineMapArea(computed(() => (day.value?.pending ?? []).map((item) => ({ lat: item.client.latitude, lng: item.client.longitude }))))
   const tab = ref('pending')
   const search = ref('')
   const shown = ref(STEP)

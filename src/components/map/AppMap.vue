@@ -1,6 +1,8 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import 'maplibre-gl/dist/maplibre-gl.css';
+import { MAP_STYLE_URL } from '@/config/map';
+import { offlineTransformRequest, registerOfflineMap } from '@/lib/map';
 
 // Mapa real (MapLibre GL + OpenStreetMap). MISMA API que MapPreview para cambiar uno por otro sin tocar la vista.
 // stops: [{ id, lat, lng, estado, label, title?, color? }] · color: token del color (p. ej. '--route-gold') que manda sobre el estado · estado: al-dia | atrasado | mora | done (cobrado, gris) | no-pago (gris)
@@ -8,7 +10,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 // calles hasta la siguiente parada), con la raya punteada del diseño · arrived: id de la parada a la que ya llegó (late).
 // selected: id de la parada resaltada (el mapa vuela hasta ella) · fit: al cargar encuadra todas las paradas.
 // focus: { lat, lng } nuevo cada vez que hay que llevar el mapa a un punto (p. ej. "mi ubicación").
-// El estilo sale de VITE_MAP_STYLE_URL (p. ej. OpenFreeMap) y toma los colores del tema en `--map-*`.
+// Funciona sin señal (lib/map/offlineMap). El estilo sale de VITE_MAP_STYLE_URL (p. ej. OpenFreeMap) y toma los colores del tema en `--map-*`.
 const props = defineProps({
     stops: { type: Array, default: () => [] },
     me: { type: Object, default: null },
@@ -97,8 +99,10 @@ const flyToSelected = () => {
 
 onMounted(async () => {
     maplibre = (await import('maplibre-gl')).default;
+    registerOfflineMap(maplibre);
     const first = props.stops.find((s) => s.id === props.selected) ?? props.me ?? props.stops[0] ?? { lat: 9.79, lng: -74.78 };
-    map = new maplibre.Map({ container: el.value, style: import.meta.env.VITE_MAP_STYLE_URL || 'https://tiles.openfreemap.org/styles/liberty', center: [first.lng, first.lat], zoom: props.zoom, attributionControl: { compact: true } });
+    // Todo lo que pide el mapa pasa por la copia del celular (lib/map/offlineMap): sin señal se sigue viendo.
+    map = new maplibre.Map({ container: el.value, style: MAP_STYLE_URL, transformRequest: offlineTransformRequest, center: [first.lng, first.lat], zoom: props.zoom, attributionControl: { compact: true } });
     map.on('load', () => {
         draw();
         if (props.fit && props.selected === null) fitAll();

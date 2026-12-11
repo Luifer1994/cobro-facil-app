@@ -4,6 +4,7 @@ import { useGetPaymentDay } from '@/modules/payments/composables/queries'
 import { useAuthStore } from '@/modules/auth/store'
 import { useCurrentPosition } from '@/composables/device'
 import { useRefreshScreen } from '@/composables/query'
+import { useOfflineMapArea } from '@/composables/map'
 import { distance, money } from '@/lib/format'
 import { orderByProximity, straightDistance } from '@/lib/geo'
 import { etaSeconds, streetRoute } from '@/lib/map'
@@ -29,6 +30,9 @@ export const usePaymentMap = () => {
   const selectedId = ref(route.query.loan ? String(route.query.loan) : null)
   const focus = ref(null)
   const { refresh, refreshing, status } = useRefreshScreen()
+  // El mapa de la zona de la ruta queda guardado en el celular para verlo sin señal.
+  useOfflineMapArea(computed(() => [...(day.value?.pending ?? []), ...(day.value?.done ?? [])].map((item) => ({ lat: item.client.latitude, lng: item.client.longitude }))))
+
 
   // Punto desde el que se ordena: solo cambia al moverse REROUTE_METERS (no a cada lectura del GPS).
   const anchor = ref(null)
