@@ -1,5 +1,6 @@
 import { isCreateCommand } from '@/sync/registry'
 import { uuidv7 } from '@/sync/outbox/uuid'
+import { isOnline } from '@/sync/network'
 
 /**
  * La bandeja de salida: cada cosa que hace el cobrador es un comando (una intención: "pagó $50.000 al crédito X"),
@@ -49,6 +50,8 @@ export async function enqueue(db, { type, entityId, payload, files = {}, depends
     payload: plain(payload),
     files: fileRows.map(({ id: fileId, field }) => ({ id: fileId, field })),
     recorded_at: recordedAt ?? new Date().toISOString(),
+    // Hecho sin señal: la bitácora del servidor lo marca así aunque suba enseguida.
+    offline: !isOnline.value,
     depends_on: [...new Set(dependsOn.filter(Boolean))],
     status: COMMAND_STATUS.pending,
     attempts: 0,

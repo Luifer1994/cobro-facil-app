@@ -19,7 +19,7 @@ export const pullPage = ({ cursor, limit, routeId }) => dataOf(http.get('sync/pu
  * `filesByCommand`: { [commandId]: { campo: File } }.
  */
 export function pushBatch({ commands, filesByCommand = {}, routeId }) {
-  const body = commands.map(({ id, type, entity_id, payload, recorded_at, depends_on }) => ({ id, type, entity_id, payload, recorded_at, depends_on }))
+  const body = commands.map(({ id, type, entity_id, payload, recorded_at, depends_on, offline }) => ({ id, type, entity_id, payload, recorded_at, depends_on, offline: offline ?? null }))
   const entries = Object.entries(filesByCommand).flatMap(([commandId, files]) => Object.entries(files).map(([field, file]) => [commandId, field, file]))
   const headers = routeHeader(routeId)
   if (!entries.length) return dataOf(http.post('sync/push', { commands: body }, { timeout: SYNC_TIMEOUTS.push, headers }))

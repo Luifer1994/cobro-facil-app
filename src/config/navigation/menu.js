@@ -22,6 +22,7 @@ export const MENU = [
   { label: 'Usuarios', icon: 'icon-[solar--shield-user-linear]', to: 'users-list', permission: 'users-list', group: 'Ajustes' },
   { label: 'Roles', icon: 'icon-[solar--shield-check-linear]', to: 'roles-list', permission: 'roles-list', group: 'Ajustes' },
   { label: 'Configuración', icon: 'icon-[solar--settings-linear]', to: 'settings', permission: 'settings-show', requiresTenant: true, group: 'Ajustes' },
+  { label: 'Bitácora', icon: 'icon-[solar--history-linear]', to: 'audit-list', permission: 'audit-list', group: 'Ajustes' },
 ]
 
 // Botón flotante del dock: la primera acción que el usuario pueda hacer (por permiso, nunca por rol). Quien cobra ve
