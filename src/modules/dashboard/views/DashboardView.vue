@@ -87,7 +87,10 @@ const { greeting, today, subtitle, roleLabel, platformStats, shortcuts, collecto
 
       <div class="flex min-w-0 flex-col gap-4">
         <AppCard v-if="business.collectors.length" title="Cobradores ahora">
-          <template #actions><AppBadge :label="`${business.liveCount} en vivo`" :tone="business.liveCount ? 'danger' : 'neutral'" dot /></template>
+          <template #actions>
+            <AppBadge :label="`${business.liveCount} en vivo`" :tone="business.liveCount ? 'danger' : 'neutral'" dot />
+            <AppButton v-if="business.liveTo" label="Ver en vivo" size="sm" variant="ghost" :to="business.liveTo" />
+          </template>
           <ul class="flex flex-col divide-y divide-border">
             <li v-for="collector in business.collectors" :key="collector.id" class="flex items-center gap-3 py-2.5">
               <ClientIdentity :name="collector.name" :detail="collector.detail" class="min-w-0 flex-1" />

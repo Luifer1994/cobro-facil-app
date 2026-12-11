@@ -153,6 +153,7 @@ export const useDashboard = () => {
         liveCount: (data.collectors ?? []).filter((collector) => collector.position && !collector.offline).length,
         alerts: (data.alerts ?? []).map((alert, index) => ({ key: `${alert.kind}-${index}`, ...alert, ...(ALERT_TONES[alert.kind] ?? ALERT_TONES.offline), to: alert.to ? { name: alert.to } : null })),
         newLoanTo: validatePermissions('loans-create') ? { name: 'loans-create' } : null,
+        liveTo: validatePermissions('routes-live') ? { name: 'routes-live' } : null,
       }
     }),
   }

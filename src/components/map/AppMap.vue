@@ -3,7 +3,7 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import 'maplibre-gl/dist/maplibre-gl.css';
 
 // Mapa real (MapLibre GL + OpenStreetMap). MISMA API que MapPreview para cambiar uno por otro sin tocar la vista.
-// stops: [{ id, lat, lng, estado, label, title? }] · estado: al-dia | atrasado | mora | done (cobrado, gris) | no-pago (gris)
+// stops: [{ id, lat, lng, estado, label, title?, color? }] · color: token del color (p. ej. '--route-gold') que manda sobre el estado · estado: al-dia | atrasado | mora | done (cobrado, gris) | no-pago (gris)
 // me: { lat, lng } · route: dibuja el recorrido recto en orden · line: [{ lat, lng }] recorrido ya armado (p. ej. por las
 // calles hasta la siguiente parada), con la raya punteada del diseño · arrived: id de la parada a la que ya llegó (late).
 // selected: id de la parada resaltada (el mapa vuela hasta ella) · fit: al cargar encuadra todas las paradas.
@@ -42,12 +42,12 @@ const draw = () => {
         const dot = document.createElement('button');
         dot.type = 'button';
         dot.className = dotClass(s.id === props.selected, isVisited(s.estado));
-        dot.style.background = color(s.estado);
+        dot.style.background = s.color ? token(s.color) : color(s.estado);
         if (s.id === props.arrived) {
             // Llegó a la casa del cliente: la parada late hasta que cobra o se aleja.
             const pulse = document.createElement('span');
             pulse.className = 'pointer-events-none absolute -inset-2 animate-ping rounded-full opacity-50';
-            pulse.style.background = color(s.estado);
+            pulse.style.background = s.color ? token(s.color) : color(s.estado);
             dot.appendChild(pulse);
         }
         const label = document.createElement('span');

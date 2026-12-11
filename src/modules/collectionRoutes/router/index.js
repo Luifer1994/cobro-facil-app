@@ -1,5 +1,11 @@
 export default [
   {
+    path: '/routes/live',
+    name: 'routes-live',
+    component: () => import('@/modules/collectionRoutes/views/CollectionRouteLiveView.vue'),
+    meta: { requiresAuth: true, requiresTenant: true, title: 'Cobradores en vivo', permission: 'routes-live' },
+  },
+  {
     path: '/routes',
     component: () => import('@/layout/shells/AppLayout.vue'),
     meta: { requiresAuth: true, requiresTenant: true, title: 'Rutas' },
