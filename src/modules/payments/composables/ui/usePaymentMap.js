@@ -273,7 +273,8 @@ export const usePaymentMap = () => {
     select,
     followNearest,
     // Hay una elegida a mano que no es la más cercana: se ofrece volver a la más cercana.
-    pickedByHand: computed(() => !!selectedId.value && currentIndex.value > 0 && ordered.value.some((item) => item.loan_id === selectedId.value)),
+    // No está en la más cercana (cambió con las flechas o tocó otra en el mapa): se ofrece volver.
+    pickedByHand: computed(() => currentIndex.value > 0),
     // Qué es cada color del mapa.
     legend: [
       { key: 'al-dia', label: 'Al día', color: 'var(--primary)' },
