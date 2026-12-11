@@ -18,7 +18,6 @@ export const userSchemaFor = ({ inTenant, creating }) => z.object({
   role_id: roleId,
   is_active: z.boolean().default(true),
   route_ids: z.array(z.string()),
-  daily_base: amount,
   loan_limit: amount,
   can_change_interest: z.boolean(),
   require_payment_photo: z.boolean(),

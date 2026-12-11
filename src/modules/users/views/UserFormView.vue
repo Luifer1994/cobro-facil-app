@@ -9,7 +9,7 @@ import { useUserForm } from '@/modules/users/composables'
 const {
   loading, title, description, dataSubtitle, passwordHint, submitLabel, editing, inTenant,
   name, email, phone, documentNumber, password, roleId, isActive,
-  routeIds, dailyBase, loanLimit, canChangeInterest, requirePaymentPhoto,
+  routeIds, loanLimit, canChangeInterest, requirePaymentPhoto,
   roleOptions, routeOptions, error, saving, save, cancel,
 } = useUserForm()
 </script>
@@ -50,17 +50,15 @@ const {
         </div>
       </AppCard>
 
-      <AppCard v-if="inTenant" title="Cobro en la calle" subtitle="Solo aplica si sale a cobrar: sus rutas, la base del día y sus límites." class="xl:col-span-2">
+      <AppCard v-if="inTenant" title="Cobro en la calle" subtitle="Solo aplica si sale a cobrar: sus rutas y sus límites." class="xl:col-span-2">
         <div class="grid gap-6 lg:grid-cols-2">
           <AppField label="Rutas" name="user-routes" :error="error('route_ids')">
             <AppCheckboxGroup v-if="routeOptions.length" v-model="routeIds" :options="routeOptions" name="user-routes" :columns="2" />
             <p v-else class="text-body-sm text-muted-foreground">Aún no hay rutas activas. Créalas en Rutas.</p>
           </AppField>
           <div class="flex flex-col gap-4">
+            <!-- La base con la que sale no es del usuario: va al abrir la caja y en la liquidación. -->
             <div class="grid gap-4 sm:grid-cols-2">
-              <AppField label="Base diaria" name="user-base" hint="Efectivo con el que sale." :error="error('daily_base')">
-                <AppInputMoney id="user-base" v-model="dailyBase" />
-              </AppField>
               <AppField label="Tope por préstamo" name="user-loan-limit" hint="Vacío = sin tope." :error="error('loan_limit')">
                 <AppInputMoney id="user-loan-limit" v-model="loanLimit" />
               </AppField>

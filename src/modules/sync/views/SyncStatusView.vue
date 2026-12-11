@@ -13,7 +13,9 @@ const {
 <template>
   <AppPageHeader title="Sincronización" description="Si te quedas sin señal sigues cobrando y prestando. Todo queda guardado en el celular y sube solo cuando vuelve." />
 
-  <div class="mx-auto flex w-full max-w-2xl flex-col gap-4">
+  <!-- Celular: una columna. Escritorio: el estado y la cola a la izquierda, cómo funciona a la derecha. -->
+  <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start">
+  <div class="flex min-w-0 flex-col gap-4">
     <AppCard tone="muted">
       <div class="flex items-center gap-3">
         <span class="grid size-11 shrink-0 place-items-center rounded-full bg-card"><span class="icon-[solar--cloud-x-linear] size-6" aria-hidden="true" /></span>
@@ -59,10 +61,13 @@ const {
       </ul>
     </AppCard>
 
+  </div>
+
+  <div class="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20">
     <AppCard title="Así funciona">
       <AppTimeline :items="steps" />
     </AppCard>
-
     <p class="text-center text-caption text-muted-foreground">{{ footer }}</p>
+  </div>
   </div>
 </template>

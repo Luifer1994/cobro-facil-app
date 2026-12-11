@@ -1,8 +1,15 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, useAttrs, watch } from 'vue';
 
 // Casilla para una foto (cliente, cédula, casa, negocio o evidencia del pago) con vista previa. v-model = File | null.
 defineOptions({ inheritAttrs: false });
+// `class` y `style` van al marco (p. ej. max-w-48); lo demás (name, id, required…) al input de archivo.
+const attrs = useAttrs();
+const frameAttrs = computed(() => ({ class: attrs.class, style: attrs.style }));
+const inputAttrs = computed(() => {
+    const { class: _class, style: _style, ...rest } = attrs;
+    return rest;
+});
 const props = defineProps({
     title: { type: String, required: true },
     hint: { type: String, default: undefined },
@@ -34,6 +41,7 @@ const onChange = (event) => {
 
 <template>
     <label
+        v-bind="frameAttrs"
         :class="[
             'relative flex aspect-[4/3] max-w-full cursor-pointer flex-col items-center justify-center gap-2 overflow-hidden rounded-xl p-4 text-center transition',
             preview ? '' : 'border-2 border-dashed bg-muted',
@@ -51,6 +59,6 @@ const onChange = (event) => {
             <span class="text-label font-semibold">{{ title }}</span>
             <span :class="['text-caption', invalid ? 'font-semibold text-danger' : 'text-muted-foreground']">{{ invalid && errorText ? errorText : hint }}</span>
         </template>
-        <input v-bind="$attrs" class="absolute inset-0 cursor-pointer opacity-0" type="file" :accept="accept" :capture="capture" :aria-label="title" @change="onChange" />
+        <input v-bind="inputAttrs" class="absolute inset-0 cursor-pointer opacity-0" type="file" :accept="accept" :capture="capture" :aria-label="title" @change="onChange" />
     </label>
 </template>

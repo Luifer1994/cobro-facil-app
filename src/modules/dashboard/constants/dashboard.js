@@ -1,8 +1,8 @@
 /** Cartera por estado (AppDonut): etiqueta y color del token de gráfico. */
 export const PORTFOLIO_STATES = [
-  { key: 'al-dia', label: 'Al día', color: 'var(--chart-1)' },
-  { key: 'atrasado', label: 'Atrasados', color: 'var(--chart-2)' },
-  { key: 'mora', label: 'En mora', color: 'var(--chart-4)' },
+  { key: 'al-dia', label: 'Al día', token: '--chart-1' },
+  { key: 'atrasado', label: 'Atrasados', token: '--chart-2' },
+  { key: 'mora', label: 'En mora', token: '--chart-4' },
 ]
 
 /** Tono de cada aviso de "Para revisar". */

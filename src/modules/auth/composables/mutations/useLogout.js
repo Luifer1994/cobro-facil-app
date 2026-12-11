@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useRouter } from 'vue-router'
 import { forgetPushToken, takePushToken } from '@/lib/push'
+import { clearStoredRoutes } from '@/lib/map'
 import { logout, removeDevice } from '@/modules/auth/repositories'
 import { useAuthStore } from '@/modules/auth/store'
 import { useConfirmDialog } from '@/composables/feedback'
@@ -40,6 +41,7 @@ export const useLogout = () => {
       stopSync()
       auth.logout()
       queryClient.clear()
+      clearStoredRoutes()
       if (wipe && tenantId && userId) await deleteLocalDb(tenantId, userId).catch(() => {})
       router.push({ name: 'login' })
     },

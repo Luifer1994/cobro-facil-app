@@ -10,7 +10,6 @@ export const MENU = [
   { label: 'Clientes', icon: 'icon-[solar--users-group-rounded-linear]', to: 'clients-list', offline: true, permission: 'clients-list', requiresTenant: true, group: 'Cobro' },
   { label: 'Créditos', icon: 'icon-[solar--hand-money-linear]', to: 'loans-list', offline: true, permission: 'loans-list', requiresTenant: true, group: 'Cobro' },
   { label: 'Pagos', icon: 'icon-[solar--bill-list-linear]', to: 'payments-list', offline: true, permission: 'payments-list', requiresTenant: true, group: 'Cobro' },
-  { label: 'Mi caja', icon: 'icon-[solar--wallet-2-linear]', to: 'cash-day', offline: true, permission: 'payments-create', requiresTenant: true, group: 'Caja', hideWith: 'routes-all-access' },
   { label: 'Gastos', icon: 'icon-[solar--gas-station-linear]', to: 'expenses-list', offline: true, permission: 'expenses-list', requiresTenant: true, group: 'Caja' },
   { label: 'Registrar gasto', icon: 'icon-[solar--gas-station-linear]', to: 'expenses-create', offline: true, permission: 'expenses-create', requiresTenant: true, group: 'Caja', hideWith: 'expenses-list' },
   { label: 'Negocios', icon: 'icon-[solar--shop-2-linear]', to: 'tenants-list', permission: 'tenants-list', centralOnly: true, group: 'Plataforma' },

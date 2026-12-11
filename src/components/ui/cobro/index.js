@@ -1,4 +1,3 @@
-export { default as AppCashCount } from '@/components/ui/cobro/AppCashCount.vue';
 export { default as AppHeroCard } from '@/components/ui/cobro/AppHeroCard.vue';
 export { default as AppInstallments } from '@/components/ui/cobro/AppInstallments.vue';
 export { default as AppKeypad } from '@/components/ui/cobro/AppKeypad.vue';

@@ -17,7 +17,7 @@ const pct = (value, goal) => (goal ? Math.min(100, Math.round((value / goal) * 1
 /**
  * El inicio, armado por permisos (nunca por rol):
  * - quien cobra en sus rutas (sin routes-all-access) ve su día (docs/design-system: hoy), calculado en el celular: funciona sin señal;
- * - quien ve cobros, cartera o cobradores ve el panel del negocio (docs/design-system: panel), del API;
+ * - quien tiene dashboard-business (Administrador, Supervisor) ve el panel del negocio (docs/design-system: panel), del API;
  * - el panel central de la plataforma (negocios, usuarios, roles) cuando no está dentro de un negocio.
  */
 export const useDashboard = () => {
@@ -43,7 +43,7 @@ export const useDashboard = () => {
   const { collectorDay } = useGetCollectorDay(here, computed(() => auth.user?.id))
 
   // --- Negocio ---
-  const seesBusiness = computed(() => inTenant.value && ['payments-list', 'loans-list', 'routes-live'].some((permission) => validatePermissions(permission)))
+  const seesBusiness = computed(() => inTenant.value && validatePermissions('dashboard-business'))
   const { business, isLoading: loadingBusiness } = useGetBusinessDashboard(seesBusiness)
 
   const firstName = computed(() => (auth.user?.name || '').split(' ')[0])
@@ -140,10 +140,10 @@ export const useDashboard = () => {
           portfolio && { key: 'mora', label: 'En mora', value: number(portfolio.mora_count), icon: 'icon-[solar--danger-triangle-linear]', note: `${money(portfolio.mora_overdue)} sin pagar` },
           data.month && { key: 'profit', label: 'Utilidad del mes', value: moneyShort(data.month.profit), icon: 'icon-[solar--money-bag-linear]', trend: data.month.trend ?? undefined, note: 'vs. el mes pasado' },
         ].filter(Boolean),
-        daily: (data.daily ?? []).map((row) => ({ label: row.date.slice(8), value: row.amount })),
-        portfolioChart: portfolio && PORTFOLIO_STATES.map((state) => ({ label: state.label, value: portfolio.states[state.key].amount, count: portfolio.states[state.key].count, color: state.color })),
+        daily: (data.daily ?? []).map((row) => ({ label: row.date.slice(8), value: row.amount, current: row.today })),
+        portfolioChart: portfolio && PORTFOLIO_STATES.map((state) => ({ label: state.label, value: portfolio.states[state.key].amount, count: portfolio.states[state.key].count, color: state.token })),
         portfolioTotal: portfolio ? moneyShort(portfolio.in_street) : '',
-        routes: (data.by_route ?? []).map((route) => ({ ...route, label: money(route.collected), percent: pct(route.collected, route.goal), goalLabel: route.goal ? `de ${moneyShort(route.goal)}` : 'Sin cobros hoy' })),
+        routes: (data.by_route ?? []).map((route) => ({ id: route.id, label: route.name, value: route.collected, goal: route.goal, color: `--route-${route.color ?? 'emerald'}` })),
         collectors: (data.collectors ?? []).map((collector) => ({
           ...collector,
           detail: `${collector.route} · ${collector.offline ? `sin señal ${relative(collector.seen_at)}` : collector.seen_at ? `visto ${relative(collector.seen_at)}` : 'sin ubicación hoy'}`,

@@ -49,7 +49,8 @@ const restCols = computed(() => props.columns.slice(1).filter((c) => c.header));
 <template>
     <div class="flex min-w-0 flex-col gap-3">
         <div v-if="$slots.toolbar || $slots.filters" class="flex min-w-0 flex-col gap-2 md:flex-row md:items-center">
-            <div v-if="$slots.toolbar" class="min-w-0 md:w-80 md:shrink-0 lg:w-96"><slot name="toolbar" /></div>
+            <!-- Fila: la búsqueda crece y lo demás (p. ej. la fecha) va a su lado, nunca debajo. -->
+            <div v-if="$slots.toolbar" class="flex min-w-0 items-center gap-2 *:min-w-0 md:w-[26rem] md:shrink-0 lg:w-[32rem] [&>*:first-child]:flex-1"><slot name="toolbar" /></div>
             <div v-if="$slots.filters" class="-mx-3 flex min-w-0 gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:-mx-4 sm:px-4 md:mx-0 md:flex-wrap md:overflow-visible md:px-0">
                 <slot name="filters" />
             </div>

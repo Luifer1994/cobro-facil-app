@@ -9,11 +9,11 @@ import { useZodForm } from '@/lib/validation'
 import { useBackNavigation } from '@/composables/navigation'
 import { useAuthStore } from '@/modules/auth/store'
 
-const COLLECTOR_KEYS = ['route_ids', 'daily_base', 'loan_limit', 'can_change_interest', 'require_payment_photo']
+const COLLECTOR_KEYS = ['route_ids', 'loan_limit', 'can_change_interest', 'require_payment_photo']
 
 const emptyUser = () => ({
   name: '', email: '', phone: '', document_number: '', password: '', role_id: null, is_active: true,
-  route_ids: [], daily_base: null, loan_limit: null, can_change_interest: false, require_payment_photo: false,
+  route_ids: [], loan_limit: null, can_change_interest: false, require_payment_photo: false,
 })
 
 /** Crear y editar usuario (la ruta trae `id` al editar). En un negocio suma celular obligatorio y los datos de cobro. */
@@ -42,7 +42,6 @@ export const useUserForm = () => {
       role_id: value.roles?.[0]?.id ?? null,
       is_active: value.is_active,
       route_ids: (value.routes ?? []).map((item) => item.id),
-      daily_base: value.daily_base ?? null,
       loan_limit: value.loan_limit ?? null,
       can_change_interest: !!value.can_change_interest,
       require_payment_photo: !!value.require_payment_photo,
@@ -80,7 +79,6 @@ export const useUserForm = () => {
     roleId: field('role_id'),
     isActive: field('is_active'),
     routeIds: field('route_ids'),
-    dailyBase: field('daily_base'),
     loanLimit: field('loan_limit'),
     canChangeInterest: field('can_change_interest'),
     requirePaymentPhoto: field('require_payment_photo'),

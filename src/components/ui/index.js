@@ -8,5 +8,6 @@ export * from '@/components/ui/tabs';
 export * from '@/components/ui/data';
 export * from '@/components/ui/navigation';
 export * from '@/components/ui/cobro';
+export * from '@/components/ui/charts';
 export * from '@/components/ui/global';
 export * from '@/components/ui/icons';

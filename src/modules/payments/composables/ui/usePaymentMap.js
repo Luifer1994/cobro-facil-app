@@ -52,11 +52,12 @@ export const usePaymentMap = () => {
   const next = computed(() => ordered.value[currentIndex.value] ?? null)
   const nextPoint = computed(() => (next.value ? { lat: next.value.client.latitude, lng: next.value.client.longitude } : null))
 
-  // El tramo por las calles hasta la siguiente parada (con señal).
+  // El tramo por las calles hasta la siguiente parada (con señal; sin ella, el último guardado).
   const leg = ref(null)
-  watch([anchor, () => next.value?.loan_id, isOnline], async ([from, , online]) => {
+  watch([anchor, () => next.value?.loan_id, isOnline], async ([from]) => {
     leg.value = null
-    if (!from || !nextPoint.value || !online) return
+    // Sin señal streetRoute devuelve la última ruta guardada a ese cliente (si la hay).
+    if (!from || !nextPoint.value) return
     const target = nextPoint.value
     const result = await streetRoute(from, target)
     if (result && nextPoint.value === target) leg.value = result

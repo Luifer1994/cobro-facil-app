@@ -1,9 +1,11 @@
+import { readStoredRoute, storeRoute } from '@/lib/map/offlineRoutes'
+
 /**
- * El camino por las calles entre dos puntos (OSRM). Solo con señal: sin ella el mapa dibuja la línea recta. El servidor
- * se configura con VITE_ROUTING_URL (uno propio en producción; el de demostración de OSRM es para uso liviano).
- * Guarda en memoria los últimos tramos: moverse unos metros no vuelve a pedir.
+ * El camino por las calles entre dos puntos (OSRM, el mismo servidor y variable que Voy Pa Esa: VITE_OSRM_URL).
+ * Guarda en memoria los últimos tramos (moverse unos metros no vuelve a pedir) y en el celular la última ruta a cada
+ * destino: si se va la señal, el camino sigue en pantalla. Sin ninguna de las dos, el mapa dibuja la línea recta.
  */
-const BASE = (import.meta.env.VITE_ROUTING_URL || 'https://router.project-osrm.org').replace(/\/$/, '')
+const BASE = (import.meta.env.VITE_OSRM_URL || 'https://router.project-osrm.org/route/v1/driving').replace(/\/$/, '')
 const TIMEOUT = 6000
 const cache = new Map()
 const MAX_CACHE = 30
@@ -19,17 +21,19 @@ export async function streetRoute(from, to) {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), TIMEOUT)
   try {
-    const url = `${BASE}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`
+    const url = `${BASE}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`
     const response = await fetch(url, { signal: controller.signal })
-    if (!response.ok) return null
+    if (!response.ok) return readStoredRoute(to) ?? null
     const route = (await response.json()).routes?.[0]
-    if (!route) return null
+    if (!route) return readStoredRoute(to) ?? null
     const result = { path: route.geometry.coordinates.map(([lng, lat]) => ({ lat, lng })), meters: Math.round(route.distance), seconds: Math.round(route.duration) }
     cache.set(key, result)
     if (cache.size > MAX_CACHE) cache.delete(cache.keys().next().value)
+    storeRoute(to, result)
     return result
   } catch {
-    return null
+    // Sin señal o el servidor no contestó: la última ruta guardada a ese destino (o recto).
+    return readStoredRoute(to) ?? null
   } finally {
     clearTimeout(timer)
   }

@@ -36,6 +36,7 @@
     "@tanstack/vue-query": "^5.108.7",
     "@vueuse/core": "^15.1.0",
     "axios": "^1.22.0",
+    "chart.js": "^4.6.3",
     "dexie": "^4.4.7",
     "firebase": "^12.19.0",
     "laravel-echo": "^2.6.3",

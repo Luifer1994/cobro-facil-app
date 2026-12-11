@@ -1,7 +1,8 @@
 <script setup>
 import { AppButton } from '@/components/ui/buttons'
-import { AppDonut, AppHeroCard, AppLineChart } from '@/components/ui/cobro'
-import { AppBadge, AppCard, AppListItem, AppPageHeader, AppProgress, AppSection, AppStatCard } from '@/components/ui/display'
+import { AppChartBars, AppChartDonut, AppChartHBars } from '@/components/ui/charts'
+import { AppHeroCard } from '@/components/ui/cobro'
+import { AppBadge, AppCard, AppListItem, AppPageHeader, AppSection, AppStatCard } from '@/components/ui/display'
 import { AppAlert, AppLoading } from '@/components/ui/feedback'
 import { ClientIdentity } from '@/modules/clients/components'
 import { useDashboard } from '@/modules/dashboard/composables'
@@ -63,24 +64,16 @@ const { greeting, today, subtitle, roleLabel, platformStats, shortcuts, collecto
           <AppStatCard v-for="kpi in business.kpis" :key="kpi.key" :label="kpi.label" :value="kpi.value" :icon="kpi.icon" :trend="kpi.trend" :trend-text="kpi.note" />
         </div>
 
-        <AppCard v-if="business.daily.length" title="Recaudo diario" subtitle="Últimos 15 días · el último es hoy, en curso">
-          <AppLineChart :data="business.daily" :height="180" :format="(value) => (value >= 1e6 ? `${(value / 1e6).toFixed(1).replace('.', ',')} M` : `${Math.round(value / 1e3)} mil`)" />
+        <AppCard v-if="business.daily.length" title="Recaudo diario" subtitle="Últimos 15 días · hoy, en curso, en oro">
+          <AppChartBars :items="business.daily" :height="220" />
         </AppCard>
 
         <div class="grid gap-4 md:grid-cols-2">
           <AppCard v-if="business.portfolioChart" title="Cartera por estado">
-            <AppDonut :data="business.portfolioChart" :center-value="business.portfolioTotal" center-label="en la calle" />
+            <AppChartDonut :items="business.portfolioChart" :total="business.portfolioTotal" caption="en la calle" />
           </AppCard>
           <AppCard v-if="business.routes.length" title="Recaudo por ruta">
-            <ul class="flex flex-col gap-3">
-              <li v-for="route in business.routes" :key="route.id" class="flex flex-col gap-1.5">
-                <div class="flex items-baseline justify-between gap-2 text-body-sm">
-                  <b class="truncate">{{ route.name }}</b>
-                  <span class="shrink-0 tabular-nums"><b>{{ route.label }}</b> <span class="text-muted-foreground">{{ route.goalLabel }}</span></span>
-                </div>
-                <AppProgress :value="route.percent" :label="`${route.name}: ${route.percent} %`" class="!h-2" />
-              </li>
-            </ul>
+            <AppChartHBars :items="business.routes" />
           </AppCard>
         </div>
       </div>
