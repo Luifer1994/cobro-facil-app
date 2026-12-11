@@ -113,9 +113,10 @@ let pointHandlersBound = false;
 
 /** Burbujas y puntos de `points` (fuente GeoJSON con agrupación). Al tocar una burbuja se acerca; al tocar un punto, stop-click. */
 const drawPoints = () => {
-    const features = (props.points ?? []).map((p) => ({
+    // Un punto sin coordenadas (cliente sin pin) no se dibuja: MapLibre se queja de "found null".
+    const features = (props.points ?? []).filter((p) => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)) && p.lat !== null && p.lng !== null).map((p) => ({
         type: 'Feature',
-        geometry: { type: 'Point', coordinates: [p.lng, p.lat] },
+        geometry: { type: 'Point', coordinates: [Number(p.lng), Number(p.lat)] },
         properties: { id: p.id, color: token(p.color) || p.color || token('--primary'), pending: p.kind === 'pending' || p.kind === 'al-dia' || p.kind === 'atrasado' || p.kind === 'mora' ? 1 : 0 },
     }));
     const data = { type: 'FeatureCollection', features };
