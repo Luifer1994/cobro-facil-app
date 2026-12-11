@@ -55,33 +55,41 @@ const {
         </AppHeroCard>
 
         <AppCard v-if="installments.length" title="Cuotas" subtitle="Toca una para ver cuánto pagó y con qué pagos.">
-          <AppInstallments :cuotas="installments" :today="today" @select="selectInstallment" />
-          <div v-if="selectedInstallment" class="mt-3 rounded-xl bg-muted/70 p-3" aria-live="polite">
-            <div class="flex items-start gap-3">
-              <div class="flex min-w-0 flex-1 flex-col">
-                <b class="text-body-sm">{{ selectedInstallment.title }}</b>
-                <span class="text-caption text-muted-foreground">{{ selectedInstallment.subtitle }}</span>
+          <AppInstallments :cuotas="installments" :today="today" :selected="selectedNumber" @select="selectInstallment" />
+          <Transition
+            enter-active-class="transition duration-200 ease-out"
+            enter-from-class="-translate-y-1 opacity-0"
+            leave-active-class="transition duration-150 ease-in"
+            leave-to-class="-translate-y-1 opacity-0"
+            mode="out-in"
+          >
+            <div v-if="selectedInstallment" :key="selectedNumber" class="mt-3 rounded-xl bg-muted/70 p-3" aria-live="polite">
+              <div class="flex items-start gap-3">
+                <div class="flex min-w-0 flex-1 flex-col">
+                  <b class="text-body-sm">{{ selectedInstallment.title }}</b>
+                  <span class="text-caption text-muted-foreground">{{ selectedInstallment.subtitle }}</span>
+                </div>
+                <AppBadge :label="selectedInstallment.state.label" :tone="selectedInstallment.state.tone" />
+                <AppButtonIcon icon="icon-[solar--close-circle-linear]" label="Cerrar" variant="ghost" size="sm" @click="closeInstallment" />
               </div>
-              <AppBadge :label="selectedInstallment.state.label" :tone="selectedInstallment.state.tone" />
-              <AppButtonIcon icon="icon-[solar--close-circle-linear]" label="Cerrar" variant="ghost" size="sm" @click="closeInstallment" />
+              <dl class="mt-2 grid grid-cols-3 gap-2">
+                <div v-for="figure in selectedInstallment.figures" :key="figure.label" class="flex flex-col rounded-lg bg-card px-3 py-2">
+                  <dt class="text-caption text-muted-foreground">{{ figure.label }}</dt>
+                  <dd class="font-semibold tabular-nums">{{ figure.value }}</dd>
+                </div>
+              </dl>
+              <ul v-if="selectedInstallment.payments.length" class="mt-2 flex flex-col divide-y divide-border">
+                <li v-for="payment in selectedInstallment.payments" :key="payment.id" class="flex items-center gap-3 py-2">
+                  <span class="flex min-w-0 flex-1 flex-col">
+                    <b class="text-body-sm tabular-nums">{{ payment.amount }}</b>
+                    <span class="truncate text-caption text-muted-foreground">{{ payment.meta }}</span>
+                  </span>
+                  <AppButton v-if="payment.to" label="Recibo" variant="ghost" size="sm" :to="payment.to" />
+                </li>
+              </ul>
+              <p v-else class="mt-2 text-caption text-muted-foreground">Aún no tiene pagos.</p>
             </div>
-            <dl class="mt-2 grid grid-cols-3 gap-2">
-              <div v-for="figure in selectedInstallment.figures" :key="figure.label" class="flex flex-col rounded-lg bg-card px-3 py-2">
-                <dt class="text-caption text-muted-foreground">{{ figure.label }}</dt>
-                <dd class="font-semibold tabular-nums">{{ figure.value }}</dd>
-              </div>
-            </dl>
-            <ul v-if="selectedInstallment.payments.length" class="mt-2 flex flex-col divide-y divide-border">
-              <li v-for="payment in selectedInstallment.payments" :key="payment.id" class="flex items-center gap-3 py-2">
-                <span class="flex min-w-0 flex-1 flex-col">
-                  <b class="text-body-sm tabular-nums">{{ payment.amount }}</b>
-                  <span class="truncate text-caption text-muted-foreground">{{ payment.meta }}</span>
-                </span>
-                <AppButton v-if="payment.to" label="Recibo" variant="ghost" size="sm" :to="payment.to" />
-              </li>
-            </ul>
-            <p v-else class="mt-2 text-caption text-muted-foreground">Aún no tiene pagos.</p>
-          </div>
+          </Transition>
         </AppCard>
 
         <!-- El plan de pagos completo: lo que se le puede mandar al cliente. -->
