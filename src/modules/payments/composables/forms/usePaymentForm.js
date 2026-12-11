@@ -9,7 +9,7 @@ import { distance as distanceLabel, documentNumber, initials, money } from '@/li
 import { dateKey } from '@/lib/loan'
 import { distanceMeters } from '@/lib/utils'
 import { uuidv7 } from '@/sync/outbox'
-import { usePaymentSplitForm } from '@/modules/payments/composables/forms/usePaymentSplitForm'
+import { useMethodSplitForm } from '@/modules/paymentMethods/composables'
 
 const HOUSE_MAX_ACCURACY = 100
 
@@ -36,7 +36,7 @@ export const usePaymentForm = () => {
   const note = ref('')
 
   const loan = computed(() => context.value?.loan ?? null)
-  const split = usePaymentSplitForm(context, amount)
+  const split = useMethodSplitForm(() => context.value?.payment_methods ?? [], amount)
 
   watch(context, (value) => {
     if (!value || amount.value) return

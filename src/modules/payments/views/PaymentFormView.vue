@@ -1,12 +1,13 @@
 <script setup>
 import { AppButton, AppButtonCancel, AppButtonNoPay, AppButtonSave } from '@/components/ui/buttons'
-import { AppKeypad, AppLoanStatus, AppPayMethod, AppPaymentSplit } from '@/components/ui/cobro'
+import { AppKeypad, AppLoanStatus, AppPaymentSplit } from '@/components/ui/cobro'
 import { AppCard, AppPageHeader } from '@/components/ui/display'
 import { AppAlert, AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
-import { AppChip, AppInput, AppInputMoney, AppPhotoUpload, AppRadioGroup, AppSelect, AppTextarea } from '@/components/ui/inputs'
+import { AppChip, AppInput, AppInputMoney, AppPhotoUpload, AppRadioGroup, AppTextarea } from '@/components/ui/inputs'
 import { AppModal } from '@/components/ui/overlays'
 import { ClientIdentity } from '@/modules/clients/components'
+import { PaymentMethodSplit } from '@/modules/paymentMethods/components'
 import { PaymentMethodInfo } from '@/modules/payments/components'
 import { useNoPayForm, usePaymentForm } from '@/modules/payments/composables'
 
@@ -50,21 +51,17 @@ const {
 
         <AppCard title="¿Cómo pagó?" :subtitle="splitting ? 'El principal se lleva lo que falta del total.' : undefined">
           <div class="flex flex-col gap-3">
-            <AppField name="payment-method" :error="error('payment_method_id')">
-              <AppPayMethod v-model="methodId" :methods="methods" />
-            </AppField>
-            <p v-if="mainLabel" class="text-body-sm font-semibold">{{ mainLabel }}</p>
-            <!-- Otra parte en otro medio (p. ej. efectivo + Nequi). -->
-            <div v-for="part in parts" :key="part.key" class="flex flex-wrap items-end gap-2 rounded-xl border border-dashed border-border p-2.5">
-              <AppField label="Otro medio" :name="`payment-part-${part.key}`" class="min-w-36 flex-1">
-                <AppSelect v-model="part.methodId" :options="partOptions(part)" />
-              </AppField>
-              <AppField label="Valor" :name="`payment-part-amount-${part.key}`" class="min-w-36 flex-1">
-                <AppInputMoney :id="`payment-part-amount-${part.key}`" v-model="part.amount" />
-              </AppField>
-              <AppButton label="Quitar" variant="ghost" size="sm" icon="icon-[solar--trash-bin-minimalistic-linear]" @click="removePart(part.key)" />
-            </div>
-            <AppButton v-if="canAddPart" :label="splitting ? 'Agregar otro medio' : 'Pagó con dos medios'" variant="ghost" size="sm" icon="icon-[solar--add-circle-linear]" class="self-start" @click="addPart" />
+            <PaymentMethodSplit
+              v-model="methodId"
+              v-model:parts="parts"
+              :methods="methods"
+              :part-options="partOptions"
+              :main-label="mainLabel"
+              :can-add-part="canAddPart"
+              :error="error('payment_method_id')"
+              @add="addPart"
+              @remove="removePart"
+            />
             <PaymentMethodInfo v-for="info in methodInfos" :key="info.id" :method="info" />
           </div>
         </AppCard>

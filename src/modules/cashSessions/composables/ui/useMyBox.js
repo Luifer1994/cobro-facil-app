@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { useGetMyBox } from '@/modules/cashSessions/composables/queries'
-import { CASH_CLOSED_MESSAGE } from '@/modules/cashSessions/local'
+import { useCashGate } from '@/modules/cashSessions/composables/ui/useCashGate'
 import { CASH_ROWS, MOVEMENT_KIND } from '@/modules/cashSessions/constants'
 import { syncBadge } from '@/sync/projection'
 import { money, time } from '@/lib/format'
@@ -12,11 +12,14 @@ import { money, time } from '@/lib/format'
 export const useMyBox = () => {
   const { data, isLoading } = useGetMyBox()
   const box = computed(() => data.value?.box ?? null)
+  const gate = useCashGate()
 
   return {
     loading: computed(() => isLoading.value && data.value === undefined),
     hasBox: computed(() => !!box.value),
-    closedText: CASH_CLOSED_MESSAGE,
+    closedText: gate.text,
+    openTo: gate.openTo,
+    expensesOther: computed(() => (data.value?.totals?.expenses_other ? money(data.value.totals.expenses_other) : '')),
     eyebrow: computed(() => (box.value ? `Abierta desde las ${time(box.value.opened_at)}` : 'Caja')),
     expected: computed(() => data.value?.expected ?? 0),
     negative: computed(() => (data.value?.expected ?? 0) < 0),

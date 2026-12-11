@@ -12,7 +12,7 @@ export const MENU = [
   { label: 'Clientes', icon: 'icon-[solar--users-group-rounded-linear]', to: 'clients-list', offline: true, permission: 'clients-list', requiresTenant: true, group: 'Cobro' },
   { label: 'En vivo', icon: 'icon-[solar--map-point-wave-linear]', to: 'routes-live', permission: 'routes-live', requiresTenant: true, group: 'Rutas' },
   { label: 'Rutas', icon: 'icon-[solar--route-linear]', to: 'routes-list', permission: 'routes-list', requiresTenant: true, group: 'Rutas' },
-  { label: 'Mi caja', icon: 'icon-[solar--safe-square-linear]', to: 'cash-mine', offline: true, permission: 'cash-own', requiresTenant: true, group: 'Caja', hideWith: 'cash-settle' },
+  { label: 'Mi caja', icon: 'icon-[solar--safe-square-linear]', to: 'cash-mine', offline: true, permission: 'cash-own', requiresTenant: true, group: 'Caja' },
   { label: 'Liquidación', icon: 'icon-[solar--calculator-linear]', to: 'settlement', permission: 'cash-settle', requiresTenant: true, group: 'Caja' },
   { label: 'Gastos', icon: 'icon-[solar--gas-station-linear]', to: 'expenses-list', offline: true, permission: 'expenses-list', requiresTenant: true, group: 'Caja' },
   { label: 'Registrar gasto', icon: 'icon-[solar--gas-station-linear]', to: 'expenses-create', offline: true, permission: 'expenses-create', requiresTenant: true, group: 'Caja', hideWith: 'expenses-list' },

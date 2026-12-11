@@ -87,6 +87,27 @@ describe('createNoPay y notas rápidas', () => {
   })
 })
 
+describe('gasto con medios de pago', () => {
+  it('sin medios va todo en efectivo; con Nequi + efectivo solo el efectivo sale de Mi caja', async () => {
+    await createExpense(db, { id: 'EX1', categoryId: 'FOOD', amount: 4000 }, session)
+    let [command] = await openCommands(db)
+    expect(command.payload.payments).toEqual([{ payment_method_id: 'CASH', amount: 4000 }])
+    const before = await readMyBox(db, { userId: 'U1', routeId: 'R1', today })
+    await createExpense(db, { id: 'EX2', categoryId: 'FOOD', amount: 6000, parts: [{ methodId: 'CASH', amount: 2000 }, { methodId: 'NEQUI', amount: 4000 }] }, session)
+    command = (await openCommands(db)).find((c) => c.entity_id === 'EX2')
+    expect(command.payload.payments).toEqual([{ payment_method_id: 'CASH', amount: 2000 }, { payment_method_id: 'NEQUI', amount: 4000 }])
+    const after = await readMyBox(db, { userId: 'U1', routeId: 'R1', today })
+    expect(after.totals.expenses - before.totals.expenses).toBe(2000)
+    expect(after.totals.expenses_other - before.totals.expenses_other).toBe(4000)
+    expect(before.expected - after.expected).toBe(2000)
+  })
+
+  it('los medios deben sumar el gasto y sin repetir', async () => {
+    await expect(createExpense(db, { id: 'EX3', categoryId: 'FOOD', amount: 5000, parts: [{ methodId: 'CASH', amount: 1000 }, { methodId: 'NEQUI', amount: 1000 }] }, session)).rejects.toThrow('Los medios suman $')
+    await expect(createExpense(db, { id: 'EX4', categoryId: 'FOOD', amount: 2000, parts: [{ methodId: 'CASH', amount: 1000 }, { methodId: 'CASH', amount: 1000 }] }, session)).rejects.toThrow('No repitas')
+  })
+})
+
 describe('createExpense', () => {
   it('respeta el tope diario con lo ya gastado en el celular y pide la foto', async () => {
     await createExpense(db, { id: 'E1', categoryId: 'FOOD', amount: 15000 }, session)
@@ -131,12 +152,17 @@ describe('saveClient y saveLoan', () => {
 })
 
 describe('caja abierta', () => {
-  it('sin caja abierta no cobra, no gasta ni presta; quien liquida sí', async () => {
+  it('sin caja abierta nadie cobra, gasta ni presta: tampoco el administrador (a él le dice que la abra en Liquidación)', async () => {
     await db.cash_sessions.clear()
-    await expect(createPayment(db, { id: 'P9', loanId: 'L1', amount: 1000, methodId: 'CASH' }, session)).rejects.toThrow('No tienes la caja abierta')
+    await expect(createPayment(db, { id: 'P9', loanId: 'L1', amount: 1000, methodId: 'CASH' }, session)).rejects.toThrow('pide en la oficina')
     await expect(createExpense(db, { id: 'E9', categoryId: 'FOOD', amount: 1000 }, session)).rejects.toThrow('No tienes la caja abierta')
-    const { data } = await createPayment(db, { id: 'P10', loanId: 'L1', amount: 1000, methodId: 'CASH' }, { ...session, canSettle: true })
-    expect(data.amount).toBe(1000)
+    await expect(createPayment(db, { id: 'P10', loanId: 'L1', amount: 1000, methodId: 'CASH' }, { ...session, canSettle: true })).rejects.toThrow('ábrela en Liquidación')
+  })
+
+  it('la caja es de la ruta: con caja en otra ruta tampoco', async () => {
+    await db.cash_sessions.clear()
+    await db.cash_sessions.put({ id: 'BOX2', user_id: 'U1', collection_route_id: 'R2', status: 'open', base_amount: 0, top_ups: 0, sync_version: 1 })
+    await expect(createPayment(db, { id: 'P11', loanId: 'L1', amount: 1000, methodId: 'CASH' }, session)).rejects.toThrow('No tienes la caja abierta')
   })
 })
 

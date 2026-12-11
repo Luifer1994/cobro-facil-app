@@ -5,10 +5,12 @@ import { AppCard, AppPageHeader } from '@/components/ui/display'
 import { AppField } from '@/components/ui/forms'
 import { AppInputMoney, AppPhotoUpload, AppTextarea } from '@/components/ui/inputs'
 import { ExpenseCategoryPicker } from '@/modules/expenses/components'
+import { PaymentMethodSplit } from '@/modules/paymentMethods/components'
 import { useExpenseForm } from '@/modules/expenses/composables'
 
 const {
-  loading, empty, options, categoryId, amount, amountHint, photoRequired, evidence, note, blocker, error, canSave, saving, save, cancel,
+  loading, empty, options, categoryId, amount, amountHint, photoRequired, evidence, note, blocker, capBlocker, error, canSave, saving, save, cancel,
+  methodId, methods, parts, canAddPart, addPart, removePart, partOptions, mainLabel,
 } = useExpenseForm()
 </script>
 
@@ -27,13 +29,28 @@ const {
           <ExpenseCategoryPicker v-model="categoryId" :options="options" />
         </AppField>
         <div class="grid gap-4 md:grid-cols-2">
-          <AppField label="Valor" name="expense-amount" required :hint="amountHint" :error="blocker || error('amount')">
-            <AppInputMoney id="expense-amount" v-model="amount" :invalid="!!blocker || !!error('amount')" />
+          <AppField label="Valor" name="expense-amount" required :hint="amountHint" :error="capBlocker || error('amount')">
+            <AppInputMoney id="expense-amount" v-model="amount" :invalid="!!capBlocker || !!error('amount')" />
           </AppField>
           <AppField label="Nota" name="expense-note">
             <AppTextarea id="expense-note" v-model="note" :maxlength="255" :rows="2" placeholder="Opcional · p. ej. tanqueo para la ruta" />
           </AppField>
         </div>
+        <AppField label="¿Con qué pagaste?" name="expense-method" hint="Solo lo pagado en efectivo sale de tu caja.">
+          <PaymentMethodSplit
+            v-model="methodId"
+            v-model:parts="parts"
+            name="expense-method"
+            :methods="methods"
+            :part-options="partOptions"
+            :main-label="mainLabel"
+            :can-add-part="canAddPart"
+            add-label="Pagué con dos medios"
+            :error="blocker && !capBlocker ? blocker : error('payments')"
+            @add="addPart"
+            @remove="removePart"
+          />
+        </AppField>
       </div>
     </AppCard>
 

@@ -4,7 +4,7 @@ export const CASH_ROWS = [
   { key: 'top_ups', op: '+', label: 'Recargas de base', tone: 'bg-success-soft text-success' },
   { key: 'cash_collected', op: '+', label: 'Cobrado en efectivo', tone: 'bg-success-soft text-success' },
   { key: 'lent_cash', op: '−', label: 'Créditos entregados en efectivo', tone: 'bg-danger-soft text-danger' },
-  { key: 'expenses', op: '−', label: 'Gastos', tone: 'bg-danger-soft text-danger' },
+  { key: 'expenses', op: '−', label: 'Gastos pagados en efectivo', tone: 'bg-danger-soft text-danger' },
 ]
 
 /** Movimientos de "Mi caja": ícono y tono por tipo. */

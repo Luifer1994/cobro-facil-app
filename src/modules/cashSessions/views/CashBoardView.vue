@@ -8,13 +8,14 @@ import { CashOpenModal } from '@/modules/cashSessions/components'
 import { useCashBoard } from '@/modules/cashSessions/composables'
 
 const {
-  loading, date, maxDate, dateLabel, hero, rows, openFormVisible, openTarget, openBase, openNote, openError, startOpen, saveOpen, opening,
+  loading, date, maxDate, dateLabel, hero, rows, canOpenMine, openMine, openFormVisible, openTarget, openBase, openNote, openError, startOpen, saveOpen, opening,
 } = useCashBoard()
 </script>
 
 <template>
   <AppPageHeader :eyebrow="dateLabel" title="Liquidación del día" description="Abre la caja de cada cobrador con su base y liquídala cuando vuelva.">
     <AppDatePicker v-model="date" :max-date="maxDate" class="w-40" />
+    <AppButton v-if="canOpenMine" label="Abrir mi caja" icon="icon-[solar--safe-square-linear]" variant="outline" collapse @click="openMine" />
   </AppPageHeader>
 
   <AppLoading v-if="loading" variant="cards" :rows="3" />

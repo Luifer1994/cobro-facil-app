@@ -1,18 +1,21 @@
 <script setup>
+import { AppButton } from '@/components/ui/buttons'
 import { AppBadge, AppCard, AppListItem, AppPageHeader } from '@/components/ui/display'
 import { AppAlert, AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { AppHeroCard } from '@/components/ui/cobro'
 import { PaymentMethodIdentity } from '@/modules/paymentMethods/components'
 import { useMyBox } from '@/modules/cashSessions/composables'
 
-const { loading, hasBox, closedText, eyebrow, expected, negative, heroNote, rows, others, othersTotal, movements } = useMyBox()
+const { loading, hasBox, closedText, openTo, expensesOther, eyebrow, expected, negative, heroNote, rows, others, othersTotal, movements } = useMyBox()
 </script>
 
 <template>
   <AppPageHeader :eyebrow="eyebrow" title="Mi caja" description="Cómo va tu caja con cada cobro, crédito y gasto. La cierra la oficina al liquidar." />
 
   <AppLoading v-if="loading" variant="cards" :rows="2" />
-  <AppEmpty v-else-if="!hasBox" title="Tu caja no está abierta" :description="closedText" icon="icon-[solar--safe-square-linear]" />
+  <AppEmpty v-else-if="!hasBox" title="Tu caja no está abierta" :description="closedText" icon="icon-[solar--safe-square-linear]">
+    <AppButton v-if="openTo" label="Abrir mi caja" icon="icon-[solar--safe-square-linear]" :to="openTo" />
+  </AppEmpty>
 
   <div v-else class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start">
     <div class="flex min-w-0 flex-col gap-4">
@@ -38,6 +41,7 @@ const { loading, hasBox, closedText, eyebrow, expected, negative, heroNote, rows
           </li>
         </ul>
         <p v-if="others.length" class="mt-2 flex justify-between text-body-sm"><span class="text-muted-foreground">Total</span><b class="tabular-nums">{{ othersTotal }}</b></p>
+        <p v-if="expensesOther" class="mt-2 flex justify-between border-t border-border pt-2 text-body-sm"><span class="text-muted-foreground">Gastos pagados con otros medios</span><b class="tabular-nums">{{ expensesOther }}</b></p>
       </AppCard>
     </div>
 

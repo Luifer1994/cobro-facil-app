@@ -4,12 +4,34 @@ import { compressImage } from '@/sync/files'
 import { dateKey } from '@/lib/loan'
 import { money } from '@/lib/format'
 import { readExpenseCategories, spentInCategory } from '@/modules/expenses/local'
+import { readActivePaymentMethods } from '@/modules/paymentMethods/local'
+
+/** Con qué se pagó: medios activos, sin repetir, que sumen el valor. Sin partes, todo en efectivo (como el API). */
+async function paymentParts(db, parts, value) {
+  const methods = await readActivePaymentMethods(db)
+  const byId = new Map(methods.map((method) => [method.id, method]))
+  const valid = (parts ?? []).filter((part) => part.methodId && Math.round(Number(part.amount) || 0) > 0)
+  if (!valid.length) {
+    const cash = methods.find((method) => method.is_system)
+    return cash ? [{ payment_method_id: cash.id, method: cash.name, is_system: true, logo_url: cash.logo_url ?? null, amount: value }] : []
+  }
+  if (new Set(valid.map((part) => part.methodId)).size !== valid.length) throw new CommandError('No repitas el mismo medio: suma los valores.')
+  const rows = valid.map((part) => {
+    const method = byId.get(part.methodId)
+    if (!method) throw new CommandError('Uno de los medios de pago no está activo.')
+    return { payment_method_id: method.id, method: method.name, is_system: !!method.is_system, logo_url: method.logo_url ?? null, amount: Math.round(Number(part.amount)) }
+  })
+  const sum = rows.reduce((total, row) => total + row.amount, 0)
+  if (sum !== value) throw new CommandError(`Los medios suman ${money(sum)} y el gasto es de ${money(value)}.`, { payments: ['Revisa los valores de cada medio.'] })
+  return rows
+}
 
 /**
- * Registrar un gasto de la ruta, con o sin señal: la categoría activa, la foto si la pide y sin pasar el tope del día
- * (con lo ya gastado en el celular). El servidor vuelve a validar al subir. Devuelve { message, data } como el API.
+ * Registrar un gasto de la ruta, con o sin señal: la categoría activa, la foto si la pide, sin pasar el tope del día
+ * (con lo ya gastado en el celular) y con qué se pagó (`parts`: [{ methodId, amount }], uno o varios medios; solo el
+ * efectivo sale de la caja). El servidor vuelve a validar al subir. Devuelve { message, data } como el API.
  */
-export async function createExpense(db, { id, categoryId, amount, note = null, evidence = null, position = null }, session) {
+export async function createExpense(db, { id, categoryId, amount, parts = [], note = null, evidence = null, position = null }, session) {
   await assertCashOpen(db, session)
   const category = (await readExpenseCategories(db, { onlyActive: true })).find((row) => row.id === categoryId)
   if (!category) throw new CommandError('Elige en qué gastaste.', { expense_category_id: ['Elige en qué gastaste.'] })
@@ -27,12 +49,14 @@ export async function createExpense(db, { id, categoryId, amount, note = null, e
     }
   }
 
+  const payments = await paymentParts(db, parts, value)
   const photo = await compressImage(evidence)
   const recordedAt = now.toISOString()
   const payload = {
     expense_category_id: category.id,
     amount: value,
     note: note?.trim() || null,
+    payments: payments.map(({ payment_method_id, amount: part }) => ({ payment_method_id, amount: part })),
     ...(position ? { latitude: position.lat, longitude: position.lng } : {}),
   }
   const record = {
@@ -42,6 +66,7 @@ export async function createExpense(db, { id, categoryId, amount, note = null, e
     category: { id: category.id, name: category.name, icon: category.icon },
     amount: value,
     note: payload.note,
+    payments,
     evidence_url: null,
     has_evidence: !!photo,
     latitude: position?.lat ?? null,

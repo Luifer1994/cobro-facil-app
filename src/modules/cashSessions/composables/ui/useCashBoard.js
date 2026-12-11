@@ -1,5 +1,6 @@
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/modules/auth/store'
 import { useGetCashBoard } from '@/modules/cashSessions/composables/queries'
 import { useOpenCashForm } from '@/modules/cashSessions/composables/forms'
 import { dateKey, parseDate } from '@/lib/loan'
@@ -17,6 +18,19 @@ export const useCashBoard = () => {
   const date = ref(dateKey(new Date()))
   const { board, isLoading, isFetching } = useGetCashBoard(date)
   const openForm = useOpenCashForm({ onOpened: (session) => router.push({ name: 'settlement-show', params: { id: session.id } }) })
+  const auth = useAuthStore()
+  const route = useRoute()
+
+  // Quien liquida también cobra o presta: necesita su propia caja en la ruta activa (aunque no esté asignado a ella).
+  const myRow = computed(() => (board.value?.rows ?? []).find((row) => row.user_id === auth.user?.id && row.route_id === auth.activeRouteId) ?? null)
+  const canOpenMine = computed(() => !!auth.activeRouteId && !myRow.value?.open)
+  const openMine = () => openForm.startOpen(myRow.value ?? { user_id: auth.user?.id, name: auth.user?.name ?? 'Tú', route_id: auth.activeRouteId, route: auth.activeRoute?.name ?? '' })
+  // Desde el aviso "Tu caja no está abierta" llega con ?open=me: abre el formulario de una vez.
+  watch(board, (value) => {
+    if (!value || route.query.open !== 'me') return
+    router.replace({ query: {} })
+    if (canOpenMine.value) openMine()
+  }, { immediate: true })
 
   return {
     loading: isLoading,
@@ -65,5 +79,7 @@ export const useCashBoard = () => {
       }
     })),
     ...openForm,
+    canOpenMine,
+    openMine,
   }
 }

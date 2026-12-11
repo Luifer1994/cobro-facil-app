@@ -1,6 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import { useGetExpenseCategories, useGetExpenses } from '@/modules/expenses/composables/queries'
 import { useCreateExpense } from '@/modules/expenses/composables/mutations'
+import { useGetActivePaymentMethods, useMethodSplitForm } from '@/modules/paymentMethods/composables'
 import { expenseIcon } from '@/modules/expenses/constants'
 import { useCurrentPosition } from '@/composables/device'
 import { useBackNavigation } from '@/composables/navigation'
@@ -10,7 +11,8 @@ import { money } from '@/lib/format'
 
 /**
  * Registrar gasto (docs/design-system: gasto-nuevo): la categoría con su ícono, el valor con lo que queda del tope de
- * hoy, la foto del recibo (obligatoria si la categoría la pide) y una nota. Funciona sin señal. El id se arma al abrir:
+ * hoy, con qué se pagó (uno o varios medios: solo el efectivo sale de la caja), la foto del recibo (obligatoria si la
+ * categoría la pide) y una nota. Funciona sin señal. El id se arma al abrir:
  * dos toques en "Guardar" no lo duplican.
  */
 export const useExpenseForm = () => {
@@ -26,6 +28,8 @@ export const useExpenseForm = () => {
   const amount = ref(0)
   const evidence = ref(null)
   const note = ref('')
+  const { data: methods } = useGetActivePaymentMethods()
+  const split = useMethodSplitForm(() => methods.value ?? [], amount)
 
   watch(categories, (rows) => {
     if (!categoryId.value && rows.length) categoryId.value = rows[0].id
@@ -33,9 +37,10 @@ export const useExpenseForm = () => {
 
   const category = computed(() => categories.value.find((row) => row.id === categoryId.value) ?? null)
   const left = computed(() => summary.value?.categories.find((row) => row.id === categoryId.value)?.left ?? null)
-  const blocker = computed(() => (category.value?.daily_cap != null && left.value !== null && amount.value > left.value
+  const capBlocker = computed(() => (category.value?.daily_cap != null && left.value !== null && amount.value > left.value
     ? `${category.value.name} tiene tope de ${money(category.value.daily_cap)} al día: ${left.value ? `te quedan ${money(left.value)}` : 'ya se usó todo'}.`
     : ''))
+  const blocker = computed(() => capBlocker.value || (amount.value > 0 ? split.splitError.value : ''))
 
   const error = (key) => (errors.value?.[key] ? [].concat(errors.value[key])[0] : '')
 
@@ -53,13 +58,23 @@ export const useExpenseForm = () => {
     evidence,
     note,
     blocker,
+    capBlocker,
     error,
+    methodId: split.methodId,
+    methods: split.methods,
+    parts: split.parts,
+    canAddPart: split.canAddPart,
+    addPart: split.addPart,
+    removePart: split.removePart,
+    partOptions: split.partOptions,
+    mainLabel: split.mainLabel,
     canSave: computed(() => !!category.value && amount.value >= 100 && !blocker.value && (!category.value.requires_photo || !!evidence.value)),
     saving: isPending,
     save: () => create({
       id,
       categoryId: categoryId.value,
       amount: amount.value,
+      parts: split.payloadParts(),
       note: note.value,
       evidence: evidence.value,
       position: position.value && !denied.value ? position.value : null,

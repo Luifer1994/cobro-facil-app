@@ -4,15 +4,15 @@ import { initials, money } from '@/lib/format'
 let nextKey = 0
 
 /**
- * Cómo pagó: uno o varios medios en el mismo cobro (p. ej. una parte en efectivo y otra en Nequi). El medio principal se
- * lleva lo que falta del total; las otras partes llevan su valor. De cada medio que no es efectivo muestra la cuenta, el
- * titular y el QR para que el cliente pague ahí mismo. `context`: ref del contexto de cobro · `amount`: ref del total.
+ * Con qué se pagó: uno o varios medios (p. ej. una parte en efectivo y otra en Nequi), en un cobro o en un gasto. El
+ * medio principal se lleva lo que falta del total; las otras partes llevan su valor. De cada medio que no es efectivo
+ * da la cuenta, el titular y el QR (`infos`). `methods`: ref o getter con los medios activos · `amount`: ref del total.
  */
-export const usePaymentSplitForm = (context, amount) => {
+export const useMethodSplitForm = (methods, amount) => {
   const methodId = ref('')
   const parts = ref([])
 
-  const all = computed(() => toValue(context)?.payment_methods ?? [])
+  const all = computed(() => toValue(methods) ?? [])
   const byId = computed(() => new Map(all.value.map((method) => [method.id, method])))
 
   watch(all, (methods) => {

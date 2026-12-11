@@ -9,6 +9,13 @@ import { addDays, dateKey, parseDate } from '@/lib/loan'
 import { money, time } from '@/lib/format'
 import { validatePermissions } from '@/plugins/permissions'
 
+// "Efectivo $2.000 + Nequi $4.000" si no fue todo en efectivo (lo pagado en efectivo es lo que sale de la caja).
+const methodsLabel = (expense) => {
+  const parts = expense.payments ?? []
+  if (!parts.some((part) => !part.is_system)) return ''
+  return parts.length === 1 ? parts[0].method : parts.map((part) => `${part.method} ${money(part.amount)}`).join(' + ')
+}
+
 const startOf = (range, today) => {
   const day = parseDate(today)
   if (range === 'week') return dateKey(addDays(day, -((day.getDay() + 6) % 7)))
@@ -51,7 +58,7 @@ export const useExpenseList = () => {
       id: expense.id,
       title: expense.category?.name ?? 'Gasto',
       ...expenseIcon(expense.category?.icon),
-      subtitle: [expense.spent_by, range.value === 'day' ? time(expense.recorded_at) : new Date(expense.recorded_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }), expense.note].filter(Boolean).join(' · '),
+      subtitle: [expense.spent_by, range.value === 'day' ? time(expense.recorded_at) : new Date(expense.recorded_at).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }), methodsLabel(expense), expense.note].filter(Boolean).join(' · '),
       amount: money(expense.amount),
       voided: expense.status === 'voided',
       evidence: expense.evidence_url || expense.has_evidence ? 'Soporte' : 'Sin soporte',

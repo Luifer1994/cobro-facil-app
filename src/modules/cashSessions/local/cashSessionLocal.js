@@ -3,8 +3,9 @@ import { readAllPayments } from '@/modules/payments/local'
 import { readAllExpenses } from '@/modules/expenses/local'
 import { readLoans } from '@/modules/loans/local'
 
-/** Igual que EnsureCashOpenService::MESSAGE del API. */
+/** Igual que EnsureCashOpenService::MESSAGE y SETTLER_MESSAGE del API (quien liquida se la abre él mismo). */
 export const CASH_CLOSED_MESSAGE = 'No tienes la caja abierta en esta ruta: pide en la oficina que te la abran (puede ser con base en cero).'
+export const CASH_CLOSED_SETTLER_MESSAGE = 'No tienes la caja abierta en esta ruta: ábrela en Liquidación (puede ser con base en cero).'
 
 /** La caja abierta del cobrador en la ruta (baja con la sincronización), o null. */
 export async function readOpenBox(db, userId, routeId) {
@@ -13,12 +14,11 @@ export async function readOpenBox(db, userId, routeId) {
 }
 
 /**
- * Sin caja abierta no se mueve plata: cobrar, prestar y gastar lo revisan antes de guardar (también sin señal). Quien
- * liquida (`session.canSettle`, la oficina) no la necesita. El servidor vuelve a revisarlo con la hora real.
+ * Sin caja abierta no se mueve plata: cobrar, prestar y gastar lo revisan antes de guardar (también sin señal). Vale para
+ * todos (cobrador, supervisor o administrador). El servidor vuelve a revisarlo con la hora real.
  */
 export async function assertCashOpen(db, session) {
-  if (session.canSettle) return
-  if (!(await readOpenBox(db, session.userId, session.routeId))) throw new CommandError(CASH_CLOSED_MESSAGE)
+  if (!(await readOpenBox(db, session.userId, session.routeId))) throw new CommandError(session.canSettle ? CASH_CLOSED_SETTLER_MESSAGE : CASH_CLOSED_MESSAGE)
 }
 
 const DELIVERED = ['active', 'paid', 'renewed']
@@ -51,6 +51,8 @@ export async function readMyBox(db, { userId, routeId, today }) {
     row.count += 1
     others.set(p.payment_method_id, row)
   }
+  // Del gasto solo sale de la caja lo pagado en efectivo (los gastos sin medios guardados eran todo en efectivo).
+  const expenseCash = (e) => (e.payments?.length ? e.payments.filter((part) => part.is_system).reduce((total, part) => total + part.amount, 0) : e.amount)
   const cashOf = (loan) => (loan.disbursements?.length
     ? loan.disbursements.filter((part) => part.is_system).reduce((sum, part) => sum + part.amount, 0)
     : loan.delivered_amount ?? 0)
@@ -64,13 +66,17 @@ export async function readMyBox(db, { userId, routeId, today }) {
     other_methods: [...others.values()].sort((a, b) => b.amount - a.amount),
     lent_cash: sum(lent, cashOf),
     loans: lent.length,
-    expenses: sum(spent, (e) => e.amount),
+    expenses: sum(spent, expenseCash),
+    expenses_other: sum(spent, (e) => e.amount - expenseCash(e)),
     expenses_count: spent.length,
   }
   const movements = [
     ...paid.map((p) => ({ id: `p-${p.id}`, kind: 'payment', at: p.recorded_at, amount: p.amount, cash: isCash(p), title: p.client?.name ?? 'Cobro', method: methodById.get(p.payment_method_id)?.name ?? p.method?.name ?? '', sync: p._sync ?? null })),
     ...lent.map((l) => ({ id: `l-${l.id}`, kind: 'loan', at: l.created_at, amount: cashOf(l), cash: true, title: l.client?.name ?? 'Crédito', method: l.code ?? '', sync: l._sync ?? null })),
-    ...spent.map((e) => ({ id: `e-${e.id}`, kind: 'expense', at: e.recorded_at, amount: e.amount, cash: true, title: e.category?.name ?? 'Gasto', method: e.note ?? '', sync: e._sync ?? null })),
+    ...spent.map((e) => ({
+      id: `e-${e.id}`, kind: 'expense', at: e.recorded_at, amount: e.amount, cash: expenseCash(e) === e.amount, title: e.category?.name ?? 'Gasto',
+      method: [(e.payments ?? []).filter((part) => !part.is_system).map((part) => part.method).join(' + '), e.note].filter(Boolean).join(' · '), sync: e._sync ?? null,
+    })),
   ].sort((a, b) => at(b.at) - at(a.at))
 
   return {
