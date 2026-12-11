@@ -18,12 +18,18 @@ const props = defineProps({
 const model = defineModel({ type: Number, default: null });
 const attrs = useAttrs();
 const inputId = computed(() => attrs.id ?? attrs.name);
+// El id va solo en la caja de texto (input-id): si también quedara en el contenedor, habría dos elementos con el mismo
+// id y la etiqueta (AppField) no llevaría a la caja.
+const rootAttrs = computed(() => {
+    const { id, ...rest } = attrs;
+    return rest;
+});
 </script>
 
 <template>
     <div class="relative min-w-0">
         <InputNumber
-            v-bind="$attrs"
+            v-bind="rootAttrs"
             v-model="model"
             :input-id="inputId"
             locale="es-CO"

@@ -9,12 +9,17 @@ const props = defineProps({ invalid: Boolean, timeOnly: Boolean });
 const model = defineModel({ type: [Date, Array, String], default: null });
 const attrs = useAttrs();
 const inputId = computed(() => attrs.id ?? attrs.name);
+// El id va solo en el control de adentro: en el contenedor quedaría repetido y la etiqueta no llevaría al control.
+const rootAttrs = computed(() => {
+    const { id, ...rest } = attrs;
+    return rest;
+});
 </script>
 
 <template>
     <div class="relative min-w-0">
         <DatePicker
-            v-bind="$attrs"
+            v-bind="rootAttrs"
             v-model="model"
             :input-id="inputId"
             :invalid="invalid"
