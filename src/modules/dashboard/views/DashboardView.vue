@@ -7,8 +7,12 @@ import { AppAlert, AppLoading } from '@/components/ui/feedback'
 import { ClientIdentity } from '@/modules/clients/components'
 import { useDashboard } from '@/modules/dashboard/composables'
 import { CashClosedAlert } from '@/modules/cashSessions/components'
+import { AppDateRangeFilter, AppSelect } from '@/components/ui/inputs'
 
-const { greeting, today, subtitle, roleLabel, platformStats, shortcuts, collector, syncCard, business } = useDashboard()
+const {
+  greeting, today, subtitle, roleLabel, platformStats, shortcuts, collector, syncCard, business,
+  todayKey, periodPresets, period, routeId, routeOptions, refreshingBusiness, filtered, resetFilters,
+} = useDashboard()
 </script>
 
 <template>
@@ -55,18 +59,39 @@ const { greeting, today, subtitle, roleLabel, platformStats, shortcuts, collecto
 
   <!-- El negocio (del API, por permisos) -->
   <template v-if="business">
+    <!-- Filtros del panel, como en Créditos: sin fecha se ve todo; Hoy, Esta semana, Este mes… o un rango, y la ruta. -->
+    <div v-if="!business.offline || business.hero" class="-mx-3 mb-4 flex items-center gap-2 overflow-x-auto px-3 [scrollbar-width:none] sm:-mx-4 sm:px-4 md:mx-0 md:flex-wrap md:px-0">
+      <AppDateRangeFilter v-model="period" :today="todayKey" :presets="periodPresets" />
+      <AppSelect v-if="routeOptions.length > 2" v-model="routeId" :options="routeOptions" size="sm" placeholder="Todas las rutas" aria-label="Ruta" class="shrink-0" />
+      <AppButton v-if="filtered" label="Limpiar filtros" variant="ghost" size="sm" icon="icon-[solar--close-circle-linear]" class="shrink-0" @click="resetFilters" />
+      <span v-if="refreshingBusiness" class="icon-[solar--refresh-linear] size-4 shrink-0 animate-spin text-muted-foreground" aria-label="Actualizando" />
+    </div>
     <AppAlert v-if="business.offline && !business.hero" tone="warning" title="Sin conexión">Las cifras del negocio se ven con señal. Tu ruta, cobros y gastos siguen funcionando.</AppAlert>
     <AppLoading v-else-if="business.loading" variant="cards" :rows="3" />
 
     <div v-else class="grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <div class="flex min-w-0 flex-col gap-4">
-        <AppHeroCard v-if="business.hero && !collector" label="Recaudado hoy" :value="business.hero.value" :goal="business.hero.goal" :note="business.hero.note" :split="business.hero.split" />
+        <AppHeroCard v-if="business.hero && !collector" :label="business.heroLabel" :value="business.hero.value" :goal="business.hero.goal" :note="business.hero.note" :split="business.hero.split" />
 
-        <div v-if="business.kpis.length" class="grid grid-cols-2 gap-3">
-          <AppStatCard v-for="kpi in business.kpis" :key="kpi.key" :label="kpi.label" :value="kpi.value" :icon="kpi.icon" :trend="kpi.trend" :trend-text="kpi.note" />
-        </div>
+        <section v-if="business.periodKpis.length" class="flex flex-col gap-2">
+          <h2 class="text-caption font-semibold uppercase tracking-wide text-muted-foreground">{{ business.periodHeading }}</h2>
+          <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
+            <AppStatCard v-for="kpi in business.periodKpis" :key="kpi.key" :label="kpi.label" :value="kpi.value" :icon="kpi.icon" :trend="kpi.trend">
+              <span class="text-caption text-muted-foreground">{{ kpi.note }}</span>
+            </AppStatCard>
+          </div>
+        </section>
 
-        <AppCard v-if="business.daily.length" title="Recaudo diario" subtitle="Últimos 15 días · hoy, en curso, en oro">
+        <section v-if="business.nowKpis.length" class="flex flex-col gap-2">
+          <h2 class="text-caption font-semibold uppercase tracking-wide text-muted-foreground">Cartera ahora · no cambia con la fecha</h2>
+          <div class="grid grid-cols-2 gap-3 md:grid-cols-3">
+            <AppStatCard v-for="kpi in business.nowKpis" :key="kpi.key" :label="kpi.label" :value="kpi.value" :icon="kpi.icon">
+              <span class="text-caption text-muted-foreground">{{ kpi.note }}</span>
+            </AppStatCard>
+          </div>
+        </section>
+
+        <AppCard v-if="business.daily.length" :title="business.dailyTitle" :subtitle="business.dailySubtitle">
           <AppChartBars :items="business.daily" :height="220" />
         </AppCard>
 
@@ -74,14 +99,14 @@ const { greeting, today, subtitle, roleLabel, platformStats, shortcuts, collecto
           <AppCard v-if="business.portfolioChart" title="Cartera por estado">
             <AppChartDonut :items="business.portfolioChart" :total="business.portfolioTotal" caption="en la calle" />
           </AppCard>
-          <AppCard v-if="business.routes.length" title="Recaudo por ruta">
+          <AppCard v-if="business.routes.length" :title="business.routesTitle">
             <AppChartHBars :items="business.routes" />
           </AppCard>
         </div>
       </div>
 
       <div class="flex min-w-0 flex-col gap-4">
-        <AppCard v-if="business.collectors.length" title="Cobradores ahora">
+        <AppCard v-if="business.collectors.length" :title="business.collectorsTitle" :subtitle="business.collectorsSubtitle">
           <template #actions>
             <AppBadge :label="`${business.liveCount} en vivo`" :tone="business.liveCount ? 'danger' : 'neutral'" dot />
             <AppButton v-if="business.liveTo" label="Ver en vivo" size="sm" variant="ghost" :to="business.liveTo" />

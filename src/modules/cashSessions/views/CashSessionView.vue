@@ -12,7 +12,7 @@ import { PaymentMethodIdentity } from '@/modules/paymentMethods/components'
 const {
   loading, notFound, session, isOpen, title, eyebrow, accounts, activity, expectedLabel, negative, others, othersTotal, topUps, result,
   closeRows, closeNote, difference, overDelivered, closeError, canClose, closing, saveClose, deliverOptions,
-  topUpVisible, topUpAmount, topUpAccount, topUpOptions, topUpNote, topUpError, startTopUp, saveTopUp, toppingUp,
+  topUpVisible, topUpAccounts, topUpTotal, canTopUp, topUpNote, topUpError, startTopUp, saveTopUp, toppingUp,
   openFormVisible, openTarget, openAccounts, openTotal, openNote, openError, saveOpen, opening, startNext,
 } = useCashSessionDetail()
 </script>
@@ -98,14 +98,21 @@ const {
       </div>
     </div>
 
-    <AppModal v-model:visible="topUpVisible" title="Recargar base" description="El cobrador la ve en su celular en la próxima sincronización.">
+    <AppModal v-model:visible="topUpVisible" title="Recargar base" description="Lo que le das en efectivo y lo que le consignas a sus cuentas. Lo ve en su celular en la próxima sincronización.">
       <form class="flex flex-col gap-4" novalidate @submit.prevent="saveTopUp">
-        <AppField label="Valor" name="cash-top-up" required :error="topUpError('amount')"><AppInputMoney id="cash-top-up" v-model="topUpAmount" /></AppField>
-        <AppField v-if="topUpOptions.length > 1" label="¿A dónde le llega?" name="cash-top-up-account" :error="topUpError('payment_method_id')"><AppSelect v-model="topUpAccount" :options="topUpOptions" /></AppField>
+        <AppField label="¿Cuánto y a dónde le llega?" name="cash-top-up" required :error="topUpError('amount') || topUpError('accounts')">
+          <div class="flex flex-col gap-2">
+            <div v-for="account in topUpAccounts" :key="account.id ?? 'cash'" class="flex items-center gap-3">
+              <PaymentMethodIdentity :name="account.name" :logo-url="account.logo" :system="account.isCash" :detail="account.isCash ? 'En mano' : 'Consignación'" class="min-w-0 flex-1" />
+              <AppInputMoney :id="`cash-top-up-${account.id ?? 'cash'}`" v-model="account.amount" class="w-40 shrink-0" />
+            </div>
+            <p v-if="topUpAccounts.length > 1" class="flex justify-between border-t border-border pt-2 text-body-sm"><span class="text-muted-foreground">Recarga total</span><b class="tabular-nums">{{ topUpTotal }}</b></p>
+          </div>
+        </AppField>
         <AppField label="Para qué" name="cash-top-up-note"><AppTextarea id="cash-top-up-note" v-model="topUpNote" :rows="2" :maxlength="255" placeholder="Opcional · p. ej. para un crédito grande" /></AppField>
         <div class="flex justify-end gap-2">
           <AppButton type="button" label="Cancelar" variant="ghost" @click="topUpVisible = false" />
-          <AppButtonSave type="submit" label="Recargar" :loading="toppingUp" :disabled="!topUpAmount" />
+          <AppButtonSave type="submit" label="Recargar" :loading="toppingUp" :disabled="!canTopUp" />
         </div>
       </form>
     </AppModal>

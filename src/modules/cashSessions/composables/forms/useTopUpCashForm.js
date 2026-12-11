@@ -1,29 +1,38 @@
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { useTopUpCashSession } from '@/modules/cashSessions/composables/mutations'
+import { money } from '@/lib/format'
 
-/** Recargar base (modal) a una caja abierta: cuánto, a qué cuenta (efectivo o p. ej. una consignación a su Nequi) y para qué. */
+/**
+ * Recargar base (modal) a una caja abierta, repartida en sus cuentas: lo que le das en efectivo y lo que le consignas a
+ * cada una de sus cuentas (p. ej. 50.000 en efectivo y 100.000 a su Nequi), y para qué.
+ */
 export const useTopUpCashForm = () => {
   const open = ref(false)
   const sessionId = ref(null)
-  const accountId = ref(null)
-  const amount = ref(0)
+  const accounts = ref([])
   const note = ref('')
   const { save, isPending, errors } = useTopUpCashSession({ onSaved: () => { open.value = false } })
+  const total = computed(() => accounts.value.reduce((sum, row) => sum + (Number(row.amount) || 0), 0))
 
   return {
     topUpVisible: open,
-    topUpAmount: amount,
-    topUpAccount: accountId,
+    topUpAccounts: accounts,
+    topUpTotal: computed(() => money(total.value)),
     topUpNote: note,
+    canTopUp: computed(() => total.value >= 1000),
     topUpError: (key) => (errors.value?.[key] ? [].concat(errors.value[key])[0] : ''),
-    startTopUp: (id, defaultAccount = null) => {
+    startTopUp: (id, handAccounts = []) => {
       sessionId.value = id
-      accountId.value = defaultAccount
-      amount.value = 0
+      const list = handAccounts.length ? handAccounts : [{ id: null, name: 'Efectivo', is_system: true }]
+      accounts.value = list.map((account) => ({ id: account.id, name: account.name, isCash: !!account.is_system, logo: account.logo_url ?? null, amount: 0 }))
       note.value = ''
       open.value = true
     },
-    saveTopUp: () => save({ id: sessionId.value, amount: amount.value, payment_method_id: accountId.value || null, note: note.value.trim() || null }),
+    saveTopUp: () => save({
+      id: sessionId.value,
+      accounts: accounts.value.map((row) => ({ payment_method_id: row.id, amount: Number(row.amount) || 0 })),
+      note: note.value.trim() || null,
+    }),
     toppingUp: isPending,
   }
 }

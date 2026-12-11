@@ -46,7 +46,6 @@ export const useCashSessionDetail = () => {
     topUps: computed(() => (session.value?.top_ups ?? []).map((topUp) => ({ ...topUp, label: `${money(topUp.amount)} · ${topUp.method ?? 'Efectivo'} · ${time(topUp.at)}`, detail: [topUp.note, topUp.by].filter(Boolean).join(' · ') }))),
     // A dónde entrega: en mano o transfiriendo a una cuenta del negocio (p. ej. el Nequi del dueño).
     deliverOptions: computed(() => [{ label: 'En mano', value: null }, ...(methods.value ?? []).filter((method) => method.kind === 'business').map((method) => ({ label: `A ${method.name}`, value: method.id }))]),
-    topUpOptions: computed(() => handAccounts.value.map((account) => ({ label: account.is_system ? 'Efectivo (en mano)' : `${account.name} (consignación)`, value: account.is_system ? null : account.id }))),
     result: computed(() => {
       const value = session.value
       if (!value || isOpen.value) return null
@@ -72,7 +71,7 @@ export const useCashSessionDetail = () => {
     ...closeForm,
     ...topUpForm,
     ...openForm,
-    startTopUp: () => topUpForm.startTopUp(session.value.id, null),
+    startTopUp: () => topUpForm.startTopUp(session.value.id, handAccounts.value),
     startNext: () => openForm.startOpen({ user_id: session.value.user_id, name: session.value.collector?.name, hand_accounts: handAccounts.value }, session.value.next_base ?? {}),
   }
 }
