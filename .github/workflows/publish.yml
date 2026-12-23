@@ -76,6 +76,18 @@ jobs:
           cache-from: type=gha,scope=app
           cache-to: type=gha,mode=max,scope=app
 
+      # A veces GitHub no alcanza el VPS al primer intento: se espera a que el SSH responda antes de desplegar.
+      - name: Esperar el SSH del VPS
+        if: ${{ vars.ENABLE_VPS_DEPLOY == 'true' }}
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          for attempt in $(seq 1 12); do
+            timeout 10 bash -c 'exec 3<>"/dev/tcp/$VPS_HOST/22"' 2>/dev/null && exit 0
+            echo "Intento $attempt sin respuesta"; sleep 10
+          done
+          exit 1
+
       - name: Arrancar en el VPS
         if: ${{ vars.ENABLE_VPS_DEPLOY == 'true' }}
         uses: appleboy/ssh-action@v1.2.2
