@@ -4,6 +4,7 @@ import { AppListItem } from '@/components/ui/display'
 import { AppField } from '@/components/ui/forms'
 import { AppInput, AppInputPassword } from '@/components/ui/inputs'
 import { useLoginFlow } from '@/modules/auth/composables'
+import { LegalConsent } from '@/modules/legal/components'
 
 const {
   step, copy, identifier, identifierLabel, password, identifierError, passwordError, tenantOptions, destination,
@@ -51,5 +52,7 @@ const {
       <p class="text-body-sm text-muted-foreground">¿Tu negocio aún no usa Cobro Fácil? Pide el registro y te creamos el acceso. Si ya lo usa, pídeselo al administrador.</p>
       <AppButtonWhatsApp :phone="accessRequest.phone" :message="accessRequest.message" label="Pedir registro por WhatsApp" block />
     </div>
+
+    <LegalConsent />
   </div>
 </template>

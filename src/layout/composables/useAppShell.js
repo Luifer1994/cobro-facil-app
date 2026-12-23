@@ -79,6 +79,7 @@ export const useAppShell = () => {
     ...(isPhone.value ? [isDark.value
       ? { label: 'Tema claro', icon: 'icon-[solar--sun-2-linear]', command: toggle }
       : { label: 'Tema oscuro', icon: 'icon-[solar--moon-linear]', command: toggle }] : []),
+    { label: 'Términos y privacidad', icon: 'icon-[solar--shield-check-linear]', command: () => router.push({ name: 'legal-terms', query: { from: route.fullPath } }) },
     { label: 'Cerrar sesión', icon: 'icon-[solar--logout-2-linear]', danger: true, command: () => logout() },
   ])
 
