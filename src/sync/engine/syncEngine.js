@@ -69,12 +69,23 @@ const scheduleRetry = () => {
   attempt += 1
   syncState.phase = 'waiting'
   syncState.nextRetryAt = new Date(Date.now() + delay).toISOString()
-  retryTimer = setTimeout(() => sync(), delay)
+  retryTimer = setTimeout(() => {
+    // Ya no hay reintento en espera: si este también falla sin programar otro, el intervalo lo vuelve a tomar.
+    clearRetry()
+    sync()
+  }, delay)
 }
 
+/** ¿El sistema dice que hay red? Con señal mala (`reachable` en falso) también se intenta: el ciclo empieza por el ping. */
+const hasNetwork = () => network.device && !network.simulatedOffline
+
 async function cycle({ pull }) {
-  const { db, routeId } = session
-  if (!network.device || network.simulatedOffline) {
+  const current = session
+  if (!current) return
+  const { db, routeId } = current
+  // Si mientras tanto cambió la ruta o se cerró la sesión, este ciclo ya no toca el estado: el nuevo arranca enseguida.
+  const replaced = () => session !== current
+  if (!hasNetwork()) {
     syncState.phase = 'idle'
     return
   }
@@ -86,7 +97,8 @@ async function cycle({ pull }) {
     syncState.phase = 'pushing'
     const { stalled, sent, rejected } = await pushOutbox(db)
     rejected.forEach((item) => rejectedListeners.forEach((callback) => callback(item)))
-    for (const task of extraTasks) await task(session)
+    for (const task of extraTasks) await task(current)
+    if (replaced()) return
     let pulled = 0
     // Si subió algo, también baja: así la cuenta de su caja (my_box) incluye lo que acaba de subir.
     if (pull || sent) {
@@ -94,11 +106,13 @@ async function cycle({ pull }) {
       ;({ rows: pulled } = await pullChanges(db, {
         routeId,
         onProgress: (progress) => {
+          if (replaced()) return
           syncState.progress = progress.firstSync ? progress : null
           syncState.bootstrapping = progress.firstSync && progress.hasMore
         },
       }))
     }
+    if (replaced()) return
     if (sent || pulled) syncedListeners.forEach((callback) => callback({ sent, pulled }))
     markReachable()
     syncState.ready = true
@@ -112,6 +126,7 @@ async function cycle({ pull }) {
     clearRetry()
     syncState.phase = 'idle'
   } catch (error) {
+    if (replaced()) return
     syncState.progress = null
     syncState.bootstrapping = false
     if (error?.response?.status === 401) {
@@ -149,20 +164,25 @@ export function sync({ pull = true } = {}) {
 /** Arranca el motor para la sesión (base abierta y ruta activa). Vuelve a llamarse si cambia la ruta. */
 export async function startSync({ db, routeId }) {
   stopSync()
-  session = { db, routeId }
+  const mine = { db, routeId }
+  session = mine
   attempt = 0
-  syncState.ready = (await getMeta(db, 'bootstrapped', false)) && (await getMeta(db, 'route_id')) === routeId
+  const ready = (await getMeta(db, 'bootstrapped', false)) && (await getMeta(db, 'route_id')) === routeId
+  // Otro arranque (cambio de ruta) le ganó a este mientras leía la base: sigue ese.
+  if (session !== mine) return
+  syncState.ready = ready
   syncState.lastSyncAt = await getMeta(db, 'last_sync_at')
   await loadHolidays(db)
   // Lo que se guarda sin señal (cobros, fotos) no puede perderse: se pide al navegador que no borre esta base si le
   // falta espacio, y se limpian fotos que quedaron sin su comando.
   navigator.storage?.persist?.().catch(() => {})
   await removeOrphanFiles(db).catch(() => 0)
+  if (session !== mine) return
   cleanups.push(onReconnect(() => { attempt = 0; sync() }))
   cleanups.push(onEnqueue(() => { if (isOnline.value) sync({ pull: false }) }))
   cleanups.push(onAppReturn(() => sync()))
   intervalTimer = setInterval(() => {
-    if (document.visibilityState === 'visible' && isOnline.value && !retryTimer) sync()
+    if (document.visibilityState === 'visible' && hasNetwork() && !retryTimer) sync()
   }, PULL_EVERY)
   sync()
 }

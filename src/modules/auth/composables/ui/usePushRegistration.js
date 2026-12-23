@@ -41,7 +41,7 @@ export const usePushRegistration = () => {
     if (permission === 'granted') await register(await readPushToken().catch(() => null))
   }
 
-  watch(() => [auth.isAuthenticated, auth.tenantId, auth.user?.id], () => inTenant() && enable(), { immediate: true })
+  watch([() => auth.isAuthenticated, () => auth.tenantId, () => auth.user?.id], () => inTenant() && enable(), { immediate: true })
 
   Promise.resolve()
     .then(() => {

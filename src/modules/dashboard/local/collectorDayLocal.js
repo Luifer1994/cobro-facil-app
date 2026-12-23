@@ -2,7 +2,7 @@ import { readPaymentDay } from '@/modules/payments/local'
 import { readExpenseSummary } from '@/modules/expenses/local'
 import { readLoans } from '@/modules/loans/local'
 import { readSettings } from '@/modules/settings/local'
-import { dateKey } from '@/lib/loan'
+import { dateKey, deliveredAt } from '@/lib/loan'
 
 /**
  * El día del cobrador (docs/design-system: hoy) desde la base del celular: lo cobrado contra lo que toca, cuánto prestó
@@ -18,7 +18,7 @@ export async function readCollectorDay(db, { today, here = null, userId = null, 
   ])
   // La caja abierta del usuario (es suya, en todas sus rutas; la abre la oficina): con cuánto salió más las recargas.
   const box = boxes.find((session) => !userId || session.user_id === userId) ?? null
-  const lent = loans.filter((loan) => loan.created_at && dateKey(new Date(loan.created_at)) === today && (!userId || !loan.created_by_id || loan.created_by_id === userId)
+  const lent = loans.filter((loan) => loan.created_at && dateKey(new Date(deliveredAt(loan))) === today && (!userId || !loan.created_by_id || loan.created_by_id === userId)
     && ['active', 'paid', 'renewed'].includes(loan.status))
   return {
     summary: day.summary,

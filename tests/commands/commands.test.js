@@ -238,6 +238,20 @@ describe('saveClient y saveLoan', () => {
     expect(commands[1].depends_on).toEqual([commands[0].id])
   })
 
+  it('un cliente de otra ruta (no está en el celular) se edita y se le presta', async () => {
+    await saveClient(db, { id: 'C9', document_number: '777888', name: 'De otra ruta', remove_photo: true, editing: true }, session)
+    const [edit] = await openCommands(db)
+    expect(edit.type).toBe('client.update')
+    expect(edit.payload.remove_photo).toBe(true)
+    expect(edit.payload).not.toHaveProperty('editing')
+
+    await expect(saveLoan(db, { id: 'L8', client_id: 'C8', ...terms }, { context, session })).rejects.toThrow('Busca y elige el cliente')
+    await saveLoan(db, { id: 'L9', client_id: 'C8', client: { id: 'C8', name: 'Marta', document_number: '999000' }, ...terms }, { context, session })
+    const loan = (await openCommands(db)).find((command) => command.entity_id === 'L9')
+    expect(loan.payload.client_id).toBe('C8')
+    expect(loan.payload).not.toHaveProperty('client')
+  })
+
   it('con crédito abierto no deja abrir otro; pasar el tope lo deja por aprobar', async () => {
     await expect(saveLoan(db, { id: 'L3', client_id: 'C1', ...terms }, { context, session })).rejects.toThrow('ya tiene el crédito CR-0001 abierto')
     await saveClient(db, { id: 'C4', document_number: '555666', name: 'Rosa Díaz' }, session)

@@ -1,6 +1,8 @@
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useEventListener } from '@vueuse/core'
+import { useQueryClient } from '@tanstack/vue-query'
+import { clearStoredRoutes } from '@/lib/map'
 import { useGetSession } from '@/modules/auth/composables/queries'
 import { useAuthStore } from '@/modules/auth/store'
 import { useNotify } from '@/composables/feedback'
@@ -20,6 +22,7 @@ export const useSessionSync = () => {
   const route = useRoute()
   const router = useRouter()
   const notify = useNotify()
+  const queryClient = useQueryClient()
   const { session, refetch } = useGetSession(computed(() => auth.isAuthenticated))
 
   const refresh = () => { if (auth.isAuthenticated) refetch() }
@@ -41,6 +44,9 @@ export const useSessionSync = () => {
   watch(() => auth.isAuthenticated, (authenticated) => {
     if (authenticated) return
     disconnectRealtime()
+    // También cuando la sesión se vence sola: quien entre después no ve datos de otro negocio.
+    queryClient.clear()
+    clearStoredRoutes()
     if (route.matched.some((record) => record.meta.requiresAuth)) router.replace({ name: 'login' })
   })
 

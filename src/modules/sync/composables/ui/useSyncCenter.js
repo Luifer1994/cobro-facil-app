@@ -60,7 +60,7 @@ export const useSyncCenter = () => {
     }),
     pendingBadge: computed(() => (status.pending.value ? `${status.pending.value} por subir` : '')),
     syncing: status.syncing,
-    canSync: computed(() => !status.offline.value),
+    canSync: computed(() => !status.offline.value || status.weakSignal.value),
     syncNow: status.syncNow,
     footer: computed(() => `${status.lastSyncAt.value ? `Último envío completo: ${relative(status.lastSyncAt.value)}` : 'Aún sin sincronizar'} · Datos guardados para ${LOCAL_DAYS} días`),
     canDiscard: validatePermissions('payments-void'),

@@ -1,4 +1,4 @@
-import { readStoredRoute, storeRoute } from '@/lib/map/offlineRoutes'
+import { readStoredRoute, storeRoute, VIA_STORE } from '@/lib/map/offlineRoutes'
 
 /**
  * El camino por las calles entre dos puntos (OSRM, el mismo servidor y variable que Voy Pa Esa: VITE_OSRM_URL).
@@ -71,7 +71,6 @@ export const etaSeconds = (meters) => Math.round((meters ?? 0) / (20_000 / 3600)
  * @returns {Promise<{ path: {lat,lng}[] } | null>}
  */
 const VIA_CHUNK = 25
-const VIA_STORE = 'cf:via-routes'
 const viaCache = new Map()
 const readVia = (key) => { try { return JSON.parse(localStorage.getItem(VIA_STORE) ?? '{}')[key] ?? null } catch { return null } }
 const storeVia = (key, value) => {

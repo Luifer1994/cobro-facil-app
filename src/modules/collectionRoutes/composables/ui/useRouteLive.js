@@ -21,7 +21,7 @@ export const useRouteLive = () => {
   // Abre en una ruta si llega ?route= (desde el detalle de la ruta).
   const { query } = useRoute()
   const routeFilter = ref(query.route ? String(query.route) : null)
-  const { business, isLoading } = useGetBusinessDashboard(true, routeFilter)
+  const { business, isLoading } = useGetBusinessDashboard(true, () => ({ route_id: routeFilter.value }))
   const { dayStops } = useGetDayStops(routeFilter)
   const statusFilter = ref(null)
   const selectedClientId = ref(null)

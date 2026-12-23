@@ -15,12 +15,14 @@ const clean = (value) => {
 }
 
 /**
- * Registrar (sin `id` en la base) o editar un cliente, con o sin señal. Revisa lo básico contra el celular (cédula de
+ * Registrar o editar un cliente, con o sin señal. `editing` lo dice la pantalla: un cliente de otra ruta se puede editar
+ * con señal y no está en la copia del celular (sin eso subiría como nuevo y el cambio se perdería). Revisa lo básico contra el celular (cédula de
  * 5 a 10 números y que no sea de otro cliente) y sube con sus fotos; el servidor vuelve a validar.
  * `input`: lo de useClientDataForm (campos, fotos como File, `remove_<foto>` al editar). Devuelve { message, data }.
  */
-export async function saveClient(db, { id, ...input }, session) {
+export async function saveClient(db, { id, editing = false, ...input }, session) {
   const existing = await readClient(db, id)
+  const updating = !!existing || editing
   const documentNumber = String(input.document_number ?? '').replace(/\D/g, '')
   if (!/^\d{5,10}$/.test(documentNumber)) throw new CommandError('La cédula lleva solo números (entre 5 y 10).', { document_number: ['La cédula lleva solo números (entre 5 y 10).'] })
   if (!clean(input.name)) throw new CommandError('Escribe el nombre del cliente.', { name: ['Escribe el nombre del cliente.'] })
@@ -39,10 +41,10 @@ export async function saveClient(db, { id, ...input }, session) {
     longitude: hasLocation ? Number(input.longitude) : null,
     location_accuracy: hasLocation && input.location_accuracy !== '' ? Math.round(Number(input.location_accuracy)) || null : null,
     ...('is_blocked' in input ? { is_blocked: !!input.is_blocked } : {}),
-    ...(existing ? Object.fromEntries(CLIENT_PHOTO_FIELDS.filter((field) => input[`remove_${field}`]).map((field) => [`remove_${field}`, true])) : {}),
+    ...(updating ? Object.fromEntries(CLIENT_PHOTO_FIELDS.filter((field) => input[`remove_${field}`]).map((field) => [`remove_${field}`, true])) : {}),
   }
   const record = {
-    ...(existing ?? { is_blocked: false, created_at: new Date().toISOString(), created_by: session.userName, created_by_id: session.userId }),
+    ...(existing ?? (editing ? {} : { is_blocked: false, created_at: new Date().toISOString(), created_by: session.userName, created_by_id: session.userId })),
     ...payload,
     id,
     ...Object.fromEntries(CLIENT_PHOTO_FIELDS.filter((field) => payload[`remove_${field}`]).map((field) => [`${field}_url`, null])),
@@ -51,15 +53,15 @@ export async function saveClient(db, { id, ...input }, session) {
   for (const field of CLIENT_PHOTO_FIELDS) delete record[`remove_${field}`]
 
   await enqueue(db, {
-    type: existing ? CLIENT_COMMANDS.update : CLIENT_COMMANDS.create,
+    type: updating ? CLIENT_COMMANDS.update : CLIENT_COMMANDS.create,
     entityId: id,
     payload,
     files,
-    dependsOn: existing ? await commandsFor(db, [id]) : [],
+    dependsOn: updating ? await commandsFor(db, [id]) : [],
     preview: { clients: [record] },
     label: record.name,
     routeId: session.routeId,
     userId: session.userId,
   })
-  return { message: existing ? 'Cliente actualizado.' : `${record.name} quedó registrado.`, data: record }
+  return { message: updating ? 'Cliente actualizado.' : `${record.name} quedó registrado.`, data: record }
 }

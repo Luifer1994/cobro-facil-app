@@ -25,9 +25,17 @@ export async function readAllPayments(db) {
   return overlay(base, previewsFor(commands, 'payments'))
 }
 
-async function readVisits(db) {
-  const [base, commands] = await Promise.all([db.visits.toArray(), openCommands(db)])
-  return overlay(base, previewsFor(commands, 'visits'))
+/** Desde el día anterior: las fechas vienen en UTC y el día del negocio empieza unas horas corrido. */
+const sinceDayBefore = (day) => {
+  const date = new Date(`${day}T12:00:00Z`)
+  date.setUTCDate(date.getUTCDate() - 1)
+  return date.toISOString().slice(0, 10)
+}
+
+/** Solo lo reciente, por el índice de fecha, para no leer los 60 días guardados. Quien llama filtra el día exacto. */
+async function readRecent(db, table, day) {
+  const [base, commands] = await Promise.all([db[table].where('recorded_at').aboveOrEqual(sinceDayBefore(day)).toArray(), openCommands(db)])
+  return overlay(base, previewsFor(commands, table))
 }
 
 /** Lo que cuenta como cobrado: válido y no rechazado por el servidor. */
@@ -39,7 +47,7 @@ const counts = (payment) => payment.status === 'valid' && payment._sync !== 'rev
  */
 export async function readPaymentDay(db, { today, here = null }) {
   const settings = await readSettings(db)
-  const [loans, payments, visits] = await Promise.all([readLoans(db, { today, overdueAfter: settings.overdue_after }), readAllPayments(db), readVisits(db)])
+  const [loans, payments, visits] = await Promise.all([readLoans(db, { today, overdueAfter: settings.overdue_after }), readRecent(db, 'payments', today), readRecent(db, 'visits', today)])
 
   const paidToday = new Map()
   for (const payment of payments.filter((row) => counts(row) && dayOf(row.recorded_at) === today)) {

@@ -18,17 +18,21 @@ export async function loadHolidays(db) {
   byYear.forEach((list, year) => setHolidays(year, list))
 }
 
+/** Borra la copia para bajarla completa. Todo junto: si se corta la señal, al abrir se sabe que la ruta no está lista. */
+const restartCopy = (db, routeId) => db.transaction('rw', [...dataTables().map((table) => db[table]), db.meta], async () => {
+  await clearCopy(db)
+  await setMeta(db, 'cursor', 0)
+  await setMeta(db, 'route_id', routeId)
+  await setMeta(db, 'bootstrapped', false)
+})
+
 /**
  * Baja los cambios desde el último cursor, página por página, hasta que no haya más. Cada página se guarda en una sola
  * transacción junto con su cursor: si se corta la señal a la mitad, sigue desde la última página guardada.
  * Si cambió la ruta activa o el servidor pide `reset`, borra la copia (la bandeja no) y baja todo de nuevo.
  */
 export async function pullChanges(db, { routeId, onProgress = () => {} }) {
-  if ((await getMeta(db, 'route_id')) !== routeId) {
-    await clearCopy(db)
-    await setMeta(db, 'cursor', 0)
-    await setMeta(db, 'route_id', routeId)
-  }
+  if ((await getMeta(db, 'route_id')) !== routeId) await restartCopy(db, routeId)
   let cursor = await getMeta(db, 'cursor', 0)
   let resets = 0
   let page = 0
@@ -37,9 +41,8 @@ export async function pullChanges(db, { routeId, onProgress = () => {} }) {
     const data = await pullPage({ cursor, limit: PULL_LIMIT, routeId })
     if (data.reset && cursor !== 0 && resets < 1) {
       resets += 1
-      await clearCopy(db)
+      await restartCopy(db, routeId)
       cursor = 0
-      await setMeta(db, 'cursor', 0)
       continue
     }
     await db.transaction('rw', [...dataTables().map((table) => db[table]), db.meta], async () => {

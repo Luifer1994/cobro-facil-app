@@ -39,3 +39,6 @@ export function nextInstallment(installments) {
   const next = [...installments].sort((a, b) => a.number - b.number).find((row) => row.paid < row.amount)
   return next ? { due_date: next.due_date, owed: next.amount - next.paid } : null
 }
+
+/** Cuándo se entregó: el día que se aprobó o, si no pidió aprobación, el día que se creó (Loan::DELIVERED_AT del API). */
+export const deliveredAt = (loan) => loan.reviewed_at ?? loan.created_at

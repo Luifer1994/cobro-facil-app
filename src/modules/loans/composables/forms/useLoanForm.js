@@ -101,7 +101,7 @@ export const useLoanForm = () => {
 
   const save = () => {
     if (clientBlocker.value || blocker.value || delivery.deliveryError.value) return
-    form.submit((values) => create({ ...delivery.payload(values), returnTo: from.value }))
+    form.submit((values) => create({ ...delivery.payload(values), client: client.value, returnTo: from.value }))
   }
 
   return {

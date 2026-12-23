@@ -27,20 +27,19 @@ export const usePaymentMap = () => {
   const auth = useAuthStore()
   const { position, denied, locate } = useCurrentPosition({ watch: true })
   const here = computed(() => (position.value && !denied.value ? position.value : null))
-  const { day, isLoading, notice, refetch: retryRoute } = useGetPaymentDay(here)
+  // Punto desde el que se ordena: solo cambia al moverse REROUTE_METERS (no a cada lectura del GPS). La ruta del día
+  // también sale de aquí: leerla en cada paso gasta batería sin cambiar nada.
+  const anchor = ref(null)
+  watch(here, (value) => {
+    if (value && (!anchor.value || straightDistance(anchor.value, value) > REROUTE_METERS)) anchor.value = { lat: value.lat, lng: value.lng }
+  }, { immediate: true })
+  const { day, isLoading, notice, refetch: retryRoute } = useGetPaymentDay(anchor)
   const selectedId = ref(route.query.loan ? String(route.query.loan) : null)
   const focus = ref(null)
   const listSize = ref(LIST_PAGE)
   const { refresh, refreshing, status } = useRefreshScreen()
   // El mapa de la zona de la ruta queda guardado en el celular para verlo sin señal.
   useOfflineMapArea(computed(() => [...(day.value?.pending ?? []), ...(day.value?.done ?? [])].map((item) => ({ lat: item.client.latitude, lng: item.client.longitude }))))
-
-
-  // Punto desde el que se ordena: solo cambia al moverse REROUTE_METERS (no a cada lectura del GPS).
-  const anchor = ref(null)
-  watch(here, (value) => {
-    if (value && (!anchor.value || straightDistance(anchor.value, value) > REROUTE_METERS)) anchor.value = { lat: value.lat, lng: value.lng }
-  }, { immediate: true })
 
   const pending = computed(() => day.value?.pending ?? [])
   const located = computed(() => pending.value.filter((item) => item.client.latitude !== null).map((item) => ({ lat: item.client.latitude, lng: item.client.longitude, item })))
@@ -50,7 +49,7 @@ export const usePaymentMap = () => {
   const ordered = computed(() => {
     const points = located.value
     const start = anchor.value ?? points[0] ?? null
-    const key = `${start ? `${start.lat.toFixed(4)},${start.lng.toFixed(4)}` : ''}|${points.map((point) => point.item.loan_id).join(',')}`
+    const key = `${start ? `${start.lat.toFixed(4)},${start.lng.toFixed(4)}` : ''}|${points.map((point) => point.item.loan_id).sort().join(',')}`
     if (key === memo.key) return memo.value
     // Las próximas (las que llevan número) siempre de la más cercana a la siguiente más cercana; el resto, sin cruces.
     const options = { keepNearest: ROUTE_NUMBERED_STOPS }

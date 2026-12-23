@@ -18,9 +18,10 @@ export const NEW_LOAN_CODE = 'Nuevo · sin número'
  * guardadas (`context` de useGetLoanContext: topes de la ruta y de quien presta, cargos del negocio). El plan sale de
  * src/lib/loan, igual que en el servidor. Pasar el tope de quien presta lo deja "por aprobar". El servidor vuelve a
  * revisar todo al subir; el número CR-… llega con la sincronización.
- * `input`: lo que arma useLoanDelivery (`client_id` al prestar; `previous_loan_id` al renovar). Devuelve { message, data }.
+ * `input`: lo que arma useLoanDelivery (`client_id` al prestar; `previous_loan_id` al renovar) y `client`, el que se eligió en
+ * pantalla: puede ser de otra ruta y no estar en la copia del celular. Devuelve { message, data }.
  */
-export async function saveLoan(db, { id, previous_loan_id: previousId = null, ...input }, { context, session }) {
+export async function saveLoan(db, { id, previous_loan_id: previousId = null, client: picked = null, ...input }, { context, session }) {
   await assertCashOpen(db, session)
   if (!context) throw new CommandError('Abre "Nuevo crédito" una vez con señal para guardar las reglas del negocio.')
   const today = dateKey(new Date())
@@ -28,7 +29,7 @@ export async function saveLoan(db, { id, previous_loan_id: previousId = null, ..
   const previous = previousId ? await readLoan(db, previousId, { today, overdueAfter: settings.overdue_after }) : null
   if (previousId && (!previous || previous.status !== 'active')) throw new CommandError('Solo se renueva un crédito activo.')
   const clientId = previous?.client_id ?? input.client_id
-  const client = await readClient(db, clientId) ?? previous?.client ?? null
+  const client = await readClient(db, clientId) ?? previous?.client ?? (picked?.id === clientId ? picked : null)
   if (!client) throw new CommandError('Busca y elige el cliente.', { client_id: ['Busca y elige el cliente.'] })
   if (client.is_blocked) throw new CommandError(`${client.name} está bloqueado: no se le puede prestar.`)
 

@@ -7,6 +7,8 @@ const apiBaseUrl = resolveApiBaseUrl()
 // 25 s por defecto: con señal débil un pedido colgado no deja la pantalla cargando para siempre (la sincronización
 // pone los suyos).
 export const http = axios.create({ baseURL: apiBaseUrl, timeout: 25_000 })
+/** Renovar la sesión: con espera larga, porque si la respuesta se pierde el token viejo ya no sirve. */
+const REFRESH_TIMEOUT = 60_000
 const tenantBase = () => `${apiBaseUrl}tenant/`
 
 http.interceptors.request.use((config) => {
@@ -24,7 +26,7 @@ http.interceptors.request.use((config) => {
 export async function refreshSession(token, tenantId) {
   const headers = { Authorization: `Bearer ${token}` }
   if (tenantId) headers['X-Tenant-ID'] = tenantId
-  const { data } = await axios.post(`${apiBaseUrl}auth/refresh`, {}, { headers })
+  const { data } = await axios.post(`${apiBaseUrl}auth/refresh`, {}, { headers, timeout: REFRESH_TIMEOUT })
   return data
 }
 
@@ -55,9 +57,10 @@ http.interceptors.response.use(
       request.headers.Authorization = `Bearer ${auth.token}`
       return http(request)
     } catch (refreshError) {
-      // Sin señal no se cierra la sesión: lo pendiente sigue en el celular y se renueva al volver la conexión.
-      if (refreshError?.response) endSession()
-      return Promise.reject(refreshError?.response ? refreshError : error)
+      // Solo se cierra si el servidor dice que la sesión ya no vale. Sin señal o con el servidor caído (502 al desplegar,
+      // 429) sigue abierta: en la calle no podría volver a entrar. Lo pendiente se renueva y sube al volver la conexión.
+      if ([401, 403].includes(refreshError?.response?.status)) endSession()
+      return Promise.reject(refreshError)
     }
   },
 )

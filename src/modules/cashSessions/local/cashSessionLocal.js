@@ -1,5 +1,6 @@
 import { CommandError } from '@/sync/outbox'
 import { money } from '@/lib/format'
+import { deliveredAt } from '@/lib/loan'
 import { ACCOUNT_PARTS } from '@/modules/cashSessions/constants'
 import { readAllPayments } from '@/modules/payments/local'
 import { readAllExpenses } from '@/modules/expenses/local'
@@ -47,7 +48,7 @@ export async function readMyBox(db, { userId, today }) {
   }
 
   const allPaid = payments.filter((p) => p.status === 'valid' && p._sync !== 'review' && mine(p, 'collected_by_id') && at(p.recorded_at) >= since)
-  const allLent = loans.filter((l) => DELIVERED.includes(l.status) && mine(l, 'created_by_id') && at(l.created_at) >= since)
+  const allLent = loans.filter((l) => DELIVERED.includes(l.status) && mine(l, 'created_by_id') && at(deliveredAt(l)) >= since)
   const allSpent = expenses.filter((e) => e.status === 'valid' && e._sync !== 'review' && mine(e, 'spent_by_id') && at(e.recorded_at) >= since)
 
   // Con la cuenta del servidor de esta caja (baja en cada sincronización: incluye todas sus rutas y otros celulares),
@@ -127,7 +128,7 @@ export async function readMyBox(db, { userId, today }) {
   const methodLabel = (parts) => parts.map((part) => methodById.get(part.payment_method_id)?.name).filter(Boolean).join(' + ')
   const movements = [
     ...allPaid.map((p) => ({ id: `p-${p.id}`, kind: 'payment', at: p.recorded_at, amount: p.amount, cash: held(p.payment_method_id), title: p.client?.name ?? 'Cobro', method: methodById.get(p.payment_method_id)?.name ?? p.method?.name ?? '', sync: p._sync ?? null })),
-    ...allLent.map((l) => ({ id: `l-${l.id}`, kind: 'loan', at: l.created_at, amount: sum(loanParts(l), (part) => part.amount), cash: loanParts(l).every((part) => held(part.payment_method_id)), title: l.client?.name ?? 'Crédito', method: [l.code, methodLabel(loanParts(l))].filter(Boolean).join(' · '), sync: l._sync ?? null })),
+    ...allLent.map((l) => ({ id: `l-${l.id}`, kind: 'loan', at: deliveredAt(l), amount: sum(loanParts(l), (part) => part.amount), cash: loanParts(l).every((part) => held(part.payment_method_id)), title: l.client?.name ?? 'Crédito', method: [l.code, methodLabel(loanParts(l))].filter(Boolean).join(' · '), sync: l._sync ?? null })),
     ...allSpent.map((e) => ({ id: `e-${e.id}`, kind: 'expense', at: e.recorded_at, amount: e.amount, cash: expenseParts(e).every((part) => held(part.payment_method_id)), title: e.category?.name ?? 'Gasto', method: [methodLabel(expenseParts(e)), e.note].filter(Boolean).join(' · '), sync: e._sync ?? null })),
   ].sort((a, b) => at(b.at) - at(a.at))
 

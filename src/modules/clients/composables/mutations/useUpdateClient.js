@@ -6,7 +6,7 @@ import { saveClient } from '@/modules/clients/commands'
 export const useUpdateClient = () => {
   const { db, session } = useLocalSession()
   const { mutate, isPending, errors } = useSaveMutation({
-    mutationFn: (data) => saveClient(db(), data, session()),
+    mutationFn: (data) => saveClient(db(), { ...data, editing: true }, session()),
     redirectTo: ({ id }) => ({ name: 'clients-show', params: { id } }),
   })
   return { update: mutate, isPending, errors }

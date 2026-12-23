@@ -1,4 +1,4 @@
-import { COMMAND_STATUS, filesOf, pendingCommands, removeCommand } from '@/sync/outbox'
+import { COMMAND_STATUS, filesOf, openCommands, removeCommand } from '@/sync/outbox'
 import { dataTables } from '@/sync/registry'
 import { applyChanges } from '@/sync/engine/applyChanges'
 import { pushBatch } from '@/sync/engine/syncApi'
@@ -10,18 +10,25 @@ const MAX_BATCH_BYTES = 8 * 1024 * 1024
 
 const fileBytes = (files) => Object.values(files).reduce((sum, file) => sum + (file.size ?? 0), 0)
 
-/** Marca bloqueados los que dependen de un rechazado o bloqueado. Devuelve los que sí pueden subir, en orden. */
+/**
+ * Marca bloqueados los que dependen de un rechazado o bloqueado, y suelta los que ya no (se reintentó y ya va a subir).
+ * Devuelve los que sí pueden subir, en orden.
+ */
 async function readyCommands(db) {
-  const commands = await pendingCommands(db)
-  const all = await db.outbox.toArray()
+  const all = await openCommands(db)
+  const commands = all.filter((command) => command.status !== COMMAND_STATUS.rejected)
   const status = new Map(all.map((row) => [row.id, row.status]))
   const ready = []
   for (const command of commands) {
     const stuck = command.depends_on.find((id) => [COMMAND_STATUS.rejected, COMMAND_STATUS.blocked].includes(status.get(id)))
     if (stuck) {
       status.set(command.id, COMMAND_STATUS.blocked)
-      await db.outbox.update(command.id, { status: COMMAND_STATUS.blocked, error: 'Depende de algo que el servidor no aceptó.' })
+      if (command.status !== COMMAND_STATUS.blocked) await db.outbox.update(command.id, { status: COMMAND_STATUS.blocked, error: 'Depende de algo que el servidor no aceptó.' })
       continue
+    }
+    if (command.status === COMMAND_STATUS.blocked) {
+      status.set(command.id, COMMAND_STATUS.pending)
+      await db.outbox.update(command.id, { status: COMMAND_STATUS.pending, error: null })
     }
     ready.push(command)
   }

@@ -50,6 +50,8 @@ watch(model, drawPin, { deep: true });
 
 onMounted(async () => {
     maplibre = (await import('maplibre-gl')).default;
+    // Se cerró la pantalla mientras cargaba el mapa.
+    if (!el.value) return;
     const center = model.value ?? FALLBACK_COORDS;
     map = new maplibre.Map({
         container: el.value,

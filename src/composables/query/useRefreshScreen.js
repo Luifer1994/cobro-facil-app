@@ -6,7 +6,7 @@ import { useSyncStatus } from '@/sync/composables'
 /**
  * El botón de sincronizar de la barra (va en todas las pantallas): sube lo que está en la bandeja, baja lo nuevo a
  * la base local y vuelve a pedir al API todo lo que se ve (las consultas activas), así todas las vistas quedan al día.
- * Sin conexión no pide nada: avisa que se está trabajando con lo guardado en el celular.
+ * Con señal débil lo intenta igual. Sin red no pide nada: avisa que se está trabajando con lo guardado en el celular.
  */
 export const useRefreshScreen = () => {
   const queryClient = useQueryClient()
@@ -15,7 +15,7 @@ export const useRefreshScreen = () => {
   const notify = useNotify()
 
   const refresh = async () => {
-    if (status.offline.value) {
+    if (status.offline.value && !status.weakSignal.value) {
       notify.warn('Sin conexión', 'Trabajas con lo guardado en el celular. Lo que registres se sube solo cuando vuelva la señal.')
       return
     }

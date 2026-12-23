@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createCobroDb, getMeta } from '@/sync/db'
-import { COMMAND_STATUS, enqueue, openCommands } from '@/sync/outbox'
+import { COMMAND_STATUS, enqueue, openCommands, retryCommand } from '@/sync/outbox'
 
 const api = vi.hoisted(() => ({ pullPage: vi.fn(), pushBatch: vi.fn(), pingServer: vi.fn(), pushPositions: vi.fn() }))
 vi.mock('@/sync/engine/syncApi', () => ({ ...api, SYNC_TIMEOUTS: {} }))
@@ -61,6 +61,20 @@ describe('pushOutbox', () => {
     expect((await db.outbox.get(dependent.id)).status).toBe(COMMAND_STATUS.blocked)
   })
 
+  it('al reintentar el rechazado, los que dependían de él también suben', async () => {
+    const loan = await enqueue(db, { type: 'loan.create', entityId: 'L9', payload: {}, routeId: 'R1' })
+    const dependent = await payment({ dependsOn: [loan.id] })
+    await db.outbox.update(loan.id, { status: COMMAND_STATUS.rejected })
+    await pushOutbox(db)
+    expect((await db.outbox.get(dependent.id)).status).toBe(COMMAND_STATUS.blocked)
+    expect(api.pushBatch).not.toHaveBeenCalled()
+
+    await retryCommand(db, loan.id)
+    api.pushBatch.mockImplementation(async ({ commands }) => ({ results: commands.map((command) => ({ id: command.id, status: 'applied' })) }))
+    expect((await pushOutbox(db)).sent).toBe(2)
+    expect(await db.outbox.count()).toBe(0)
+  })
+
   it('con "retry" se detiene y lo deja por subir', async () => {
     const command = await payment()
     api.pushBatch.mockResolvedValue({ results: [{ id: command.id, status: 'retry' }] })
@@ -115,6 +129,17 @@ describe('pullChanges', () => {
     expect(api.pullPage.mock.calls.at(-1)[0].cursor).toBe(0)
     expect(await db.loans.count()).toBe(0)
     expect(await db.outbox.count()).toBe(1)
+  })
+
+  it('si se cae la señal al cambiar de ruta, la ruta nueva no queda como lista', async () => {
+    api.pullPage.mockResolvedValue({ cursor: 3, has_more: false, changes: {}, deletions: [] })
+    await pullChanges(db, { routeId: 'R1' })
+    expect(await getMeta(db, 'bootstrapped')).toBe(true)
+
+    api.pullPage.mockRejectedValue(new Error('Network Error'))
+    await expect(pullChanges(db, { routeId: 'R2' })).rejects.toThrow()
+    expect(await getMeta(db, 'bootstrapped')).toBe(false)
+    expect(await getMeta(db, 'cursor')).toBe(0)
   })
 
   it('con reset empieza de cero', async () => {

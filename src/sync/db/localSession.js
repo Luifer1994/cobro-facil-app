@@ -1,4 +1,4 @@
-import { shallowRef } from 'vue'
+import { markRaw, shallowRef } from 'vue'
 import Dexie from 'dexie'
 import { createCobroDb } from '@/sync/db/cobroDb'
 
@@ -14,7 +14,8 @@ export function openLocalDb(tenantId, userId) {
   const name = localDbName(tenantId, userId)
   if (localDb.value?.name === name) return localDb.value
   localDb.value?.close()
-  localDb.value = createCobroDb(name)
+  // markRaw: los `watch` profundos de las consultas no recorren la base por dentro.
+  localDb.value = markRaw(createCobroDb(name))
   return localDb.value
 }
 

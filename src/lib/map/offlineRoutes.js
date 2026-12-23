@@ -5,6 +5,8 @@
  */
 const KEY = 'cf:offline-routes'
 const MAX_ROUTES = 6
+/** El recorrido por las calles de la ruta completa (streetRoute.js). */
+export const VIA_STORE = 'cf:via-routes'
 
 const keyOf = ({ lat, lng }) => `${lat.toFixed(4)},${lng.toFixed(4)}`
 
@@ -39,6 +41,7 @@ export const readStoredRoute = (destination) =>
 export function clearStoredRoutes() {
   try {
     localStorage.removeItem(KEY)
+    localStorage.removeItem(VIA_STORE)
   } catch {
     // Nada que borrar.
   }

@@ -306,7 +306,7 @@ data: { results: [ { id, status: 'applied' | 'duplicate' | 'rejected' | 'retry',
 - `entity_id` es el id del registro que se crea o se toca: los services aceptan ese id y son idempotentes con él.
 - `recorded_at` se acepta si no está más de 5 min en el futuro ni tiene más de 7 días; si no, se usa la hora del servidor. `created_at` queda como hora de llegada.
 - Validación con las mismas reglas del FormRequest de cada endpoint. Error de validación, 404, 409 o 422 → `rejected` con el mensaje. Error inesperado → `retry`.
-- `sync_commands` guarda cada comando con su resultado: si el id vuelve, responde `duplicate` (o el mismo `rejected`) sin aplicarlo otra vez.
+- `sync_commands` guarda cada comando con su resultado: si un aplicado vuelve, responde `duplicate` sin aplicarlo otra vez. Un `rejected` que vuelve ("Reintentar") se evalúa de nuevo: la oficina ya pudo abrir la caja o reasignar la ruta.
 - Los comandos de un lote se aplican en orden; si uno queda en `retry`, los que dependen de él también quedan en `retry`.
 
 **Además del contrato inicial:**

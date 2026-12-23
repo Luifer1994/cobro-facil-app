@@ -22,7 +22,8 @@ export const useSyncLifecycle = () => {
   const notify = useNotify()
   onScopeDispose(onRejected((item) => notify.error(`${commandMeta(item.type)?.title ?? 'Registro'} no aceptado: ${item.label}`, item.message)))
 
-  watch(() => [auth.tenantId, auth.user?.id, auth.activeRouteId], ([tenantId, userId, routeId]) => {
+  // Cada valor por aparte: refrescar el perfil no reinicia el motor si el negocio, el usuario y la ruta son los mismos.
+  watch([() => auth.tenantId, () => auth.user?.id, () => auth.activeRouteId], ([tenantId, userId, routeId]) => {
     if (!tenantId || !userId) {
       stopSync()
       closeLocalDb()
