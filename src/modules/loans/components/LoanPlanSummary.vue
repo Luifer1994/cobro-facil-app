@@ -3,7 +3,8 @@ import { AppHeroCard } from '@/components/ui/cobro'
 import { AppBadge, AppCard } from '@/components/ui/display'
 import { AppEmpty } from '@/components/ui/feedback'
 
-// Plan de cuotas en vivo: total, cuota, fechas, días que se saltan y la tabla. `summary` sale de useLoanPlan (null sin monto).
+// Plan en vivo: total, cuota, fechas y la cuenta de la entrega; debajo van los botones (slot) y, plegadas, las cuotas con
+// los días que se saltan. `summary` sale de useLoanPlan (null sin monto).
 defineProps({ summary: { type: Object, default: null } })
 </script>
 
@@ -17,7 +18,7 @@ defineProps({ summary: { type: Object, default: null } })
         </div>
       </AppHeroCard>
 
-      <AppCard title="Cuenta de la entrega" subtitle="El cliente debe el préstamo completo con su interés.">
+      <AppCard title="La cuenta">
         <dl class="flex flex-col divide-y divide-border text-body-sm tabular-nums">
           <div v-for="line in summary.breakdown" :key="line.label" :class="['flex justify-between gap-3 py-2', line.strong && 'text-body font-bold']">
             <dt>{{ line.label }}</dt>
@@ -25,14 +26,26 @@ defineProps({ summary: { type: Object, default: null } })
           </div>
         </dl>
       </AppCard>
+    </template>
 
-      <AppCard v-if="summary.skipped.length" title="Días que se saltan" subtitle="Ninguna cuota cae en estos días.">
-        <div class="flex flex-wrap gap-1.5">
-          <AppBadge v-for="skip in summary.skipped" :key="skip.key" :label="skip.label" />
+    <AppCard v-else>
+      <AppEmpty icon="icon-[solar--calculator-linear]" title="El plan aparece aquí" description="Escribe cuánta plata le entregas." />
+    </AppCard>
+
+    <slot />
+
+    <details v-if="summary" class="group rounded-xl border border-border bg-card">
+      <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 marker:content-none">
+        <b class="text-body-sm">Ver las {{ summary.rows.length }} cuotas</b>
+        <span class="icon-[solar--alt-arrow-down-linear] size-5 shrink-0 text-muted-foreground transition group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div class="flex flex-col gap-3 border-t border-border px-4 py-4">
+        <div v-if="summary.skipped.length" class="flex flex-col gap-1.5">
+          <span class="text-caption text-muted-foreground">Días que se saltan</span>
+          <div class="flex flex-wrap gap-1.5">
+            <AppBadge v-for="skip in summary.skipped" :key="skip.key" :label="skip.label" />
+          </div>
         </div>
-      </AppCard>
-
-      <AppCard title="Plan de cuotas">
         <div class="max-h-80 overflow-auto">
           <table class="w-full text-body-sm tabular-nums">
             <thead class="sticky top-0 bg-card text-caption text-muted-foreground">
@@ -47,13 +60,7 @@ defineProps({ summary: { type: Object, default: null } })
             </tbody>
           </table>
         </div>
-      </AppCard>
-    </template>
-
-    <AppCard v-else>
-      <AppEmpty icon="icon-[solar--calculator-linear]" title="El plan aparece aquí" description="Escribe el monto y el número de cuotas." />
-    </AppCard>
-
-    <slot />
+      </div>
+    </details>
   </div>
 </template>

@@ -49,3 +49,11 @@ export const LOAN_FREQUENCY_PLURAL = {
 }
 
 export const WEEKDAY_NAMES = ['Domingos', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábados']
+
+/** Cuotas de un toque según cada cuánto paga; siempre se puede escribir otro número. */
+export const INSTALLMENT_SUGGESTIONS = {
+  diario: [20, 24, 30],
+  semanal: [4, 8, 12],
+  quincenal: [2, 4, 6],
+  mensual: [1, 2, 3],
+}

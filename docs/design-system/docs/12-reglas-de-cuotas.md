@@ -25,7 +25,7 @@ Ej.: cuota de $ 25.000, debe 1 atrasada, paga $ 60.000 → $ 25.000 atrasada + $
 
 ## Renovación
 
-Nuevo crédito − saldo del anterior = lo que se entrega en mano. El anterior queda "Renovado".
+Se escribe la plata nueva: plata nueva + saldo del anterior = crédito nuevo. Se entrega la plata nueva menos los cargos y el anterior queda "Renovado".
 
 ## Próximas versiones
 

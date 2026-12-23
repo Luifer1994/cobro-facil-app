@@ -9,9 +9,10 @@ const dateLabel = (key, withWeekday = true) => parseDate(key)
   .replace(/\./g, '')
 
 /**
- * Plan de cuotas en vivo para nuevo crédito y renovar: el mismo cálculo que repite el API (src/lib/loan).
+ * Plan de cuotas en vivo al prestar o renovar: el mismo cálculo que repite el API (src/lib/loan).
  * `values`: ref con las condiciones del formulario · `context`: ref de useGetLoanContext · `renewalBalance`: saldo que se descuenta.
- * Se entrega el monto menos el saldo y menos los cargos (`summary.breakdown` arma esa cuenta).
+ * El monto es el crédito completo: la plata nueva más el saldo que debía. Se entrega la plata nueva menos los cargos
+ * (`summary.breakdown` arma esa cuenta).
  * `blocker` es el mensaje que impide guardar (tope de la ruta, nada para entregar); `notice` avisa que va a quedar por aprobar.
  */
 export const useLoanPlan = (values, context, renewalBalance = 0) => {
@@ -59,8 +60,11 @@ export const useLoanPlan = (values, context, renewalBalance = 0) => {
       rows: value.cuotas.map((row) => ({ n: row.n, date: dateLabel(row.fecha), value: money(row.valor) })),
       delivered: Math.max(0, delivered.value),
       breakdown: [
-        { label: 'Préstamo', value: money(value.monto) },
-        ...(balance.value ? [{ label: 'Saldo que debe', value: `− ${money(balance.value)}` }] : []),
+        ...(balance.value ? [
+          { label: 'Plata nueva', value: money(Math.max(0, value.monto - balance.value)) },
+          { label: 'Saldo que debía', value: `+ ${money(balance.value)}` },
+          { label: 'Crédito nuevo', value: money(value.monto), strong: true },
+        ] : [{ label: 'Préstamo', value: money(value.monto) }]),
         ...charges.value.map((charge) => ({ label: charge.type === 'percent' ? `${charge.name} (${String(charge.value).replace('.', ',')} %)` : charge.name, value: `− ${money(charge.amount)}` })),
         { label: 'Le entregas', value: money(Math.max(0, delivered.value)), strong: true },
       ],
@@ -72,13 +76,16 @@ export const useLoanPlan = (values, context, renewalBalance = 0) => {
     const route = toValue(context)?.route
     if (!value || !route) return ''
     if (route.max_loan_amount && value.monto > route.max_loan_amount) {
-      return `El tope por crédito de la ruta ${route.name} es ${money(route.max_loan_amount)}.`
+      const cap = `El tope por crédito de la ruta ${route.name} es ${money(route.max_loan_amount)}`
+      if (!balance.value) return `${cap}.`
+      const room = route.max_loan_amount - balance.value
+      return room > 0 ? `${cap}: con lo que debe, le puedes entregar hasta ${money(room)}.` : `${cap} y ya debe ${money(balance.value)}: primero tiene que abonar.`
     }
     if (balance.value && value.monto <= balance.value) {
-      return `El nuevo monto tiene que ser mayor que el saldo que debe (${money(balance.value)}).`
+      return 'Escribe cuánta plata nueva le entregas.'
     }
     if (delivered.value < 0 || (!balance.value && delivered.value === 0)) {
-      return `No queda nada para entregar: ${balance.value ? `el saldo (${money(balance.value)}) y ` : ''}los cargos (${money(chargesTotal.value)}) se comen el monto.`
+      return `No queda nada para entregar: los cargos (${money(chargesTotal.value)}) se comen la plata nueva.`
     }
     if (route.max_portfolio && route.portfolio - balance.value + value.total > route.max_portfolio) {
       return `Con este crédito la ruta pasaría su tope de dinero en la calle (${money(route.max_portfolio)}). Hoy hay ${money(route.portfolio)} por cobrar.`

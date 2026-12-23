@@ -2,3 +2,4 @@ export { default as LoanTermsFields } from '@/modules/loans/components/LoanTerms
 export { default as LoanPlanSummary } from '@/modules/loans/components/LoanPlanSummary.vue'
 export { default as LoanChargeList } from '@/modules/loans/components/LoanChargeList.vue'
 export { default as LoanDeliveryFields } from '@/modules/loans/components/LoanDeliveryFields.vue'
+export { default as LoanOptionsFields } from '@/modules/loans/components/LoanOptionsFields.vue'

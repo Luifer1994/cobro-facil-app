@@ -2,7 +2,8 @@
 import { AppButton, AppButtonIconDelete } from '@/components/ui/buttons'
 import { AppInputMoney, AppSelect } from '@/components/ui/inputs'
 
-// Cómo sale el dinero: uno o varios medios (efectivo + Nequi…). La primera parte se ajusta sola con lo que falte.
+// Cómo sale el dinero: uno o varios medios (efectivo + Nequi…). Con uno solo no se escribe el
+// valor (sale todo de ahí); con varios, la primera parte se ajusta sola con lo que falte.
 // `rows`: [{ payment_method_id, amount, auto }].
 defineProps({
   rows: { type: Array, default: () => [] },
@@ -24,6 +25,7 @@ const emit = defineEmits(['add', 'remove', 'update'])
         @update:model-value="emit('update', index, { payment_method_id: $event })"
       />
       <AppInputMoney
+        v-if="rows.length > 1"
         :id="`loan-delivery-${index}`"
         :model-value="row.amount"
         :disabled="row.auto"

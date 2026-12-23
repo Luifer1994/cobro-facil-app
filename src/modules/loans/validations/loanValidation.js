@@ -10,9 +10,8 @@ export const loanChargeSchema = z.object({
 export const loanChargesSchema = z.array(loanChargeSchema).max(5, 'Máximo 5 cargos')
   .refine((charges) => new Set(charges.map((charge) => charge.name.trim().toLowerCase())).size === charges.length, 'No repitas el nombre de un cargo')
 
-/** Condiciones de un crédito (renovar). Nuevo crédito le suma el cliente. */
-export const loanTermsSchema = z.object({
-  amount: z.number({ error: 'Escribe cuánto le prestas' }).int().min(1000, 'Presta por lo menos $ 1.000'),
+const loanTermsSchema = z.object({
+  amount: z.number({ error: 'Escribe cuánta plata le entregas' }).int().min(1000, 'Presta por lo menos $ 1.000'),
   interest_rate: z.number({ error: 'Elige el interés' }).min(0, 'No puede ser negativo').max(100, 'Máximo 100 %'),
   installments_count: z.number({ error: 'Escribe el número de cuotas' }).int().min(1, 'Por lo menos 1 cuota').max(366, 'Máximo 366 cuotas'),
   frequency: z.string().min(1, 'Elige cada cuánto paga'),
@@ -27,6 +26,7 @@ export const loanTermsSchema = z.object({
   })).min(1, 'Elige cómo entregas el dinero'),
 }).refine((values) => values.frequency !== 'cada' || values.every_days, { path: ['every_days'], message: 'Escribe cada cuántos días paga' })
 
+/** Un crédito, nuevo o que renueva otro: el cliente y las condiciones. `amount` es el crédito completo (con el saldo que se suma). */
 export const loanSchema = loanTermsSchema.and(z.object({
   client_id: z.string({ error: 'Busca y elige el cliente' }).min(1, 'Busca y elige el cliente'),
 }))
