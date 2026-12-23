@@ -17,7 +17,7 @@ const STEP = 20
 export const usePaymentDay = () => {
   const { position, denied } = useCurrentPosition()
   const here = computed(() => (position.value && !denied.value ? position.value : null))
-  const { day, isLoading, refetch } = useGetPaymentDay(here)
+  const { day, isLoading, refetch, notice } = useGetPaymentDay(here)
   // Con señal deja guardado el mapa de la zona de la ruta (Mi ruta se ve sin señal aunque no se haya abierto antes).
   useOfflineMapArea(computed(() => (day.value?.pending ?? []).map((item) => ({ lat: item.client.latitude, lng: item.client.longitude }))))
   const tab = ref('pending')
@@ -61,6 +61,9 @@ export const usePaymentDay = () => {
 
   return {
     loading: isLoading,
+    // Sin ruta, sin señal la primera vez o falló la descarga: lo dice en vez de quedarse cargando.
+    notice,
+    retry: refetch,
     dateLabel: computed(() => longDate()),
     hero: computed(() => {
       const summary = day.value?.summary
@@ -89,9 +92,17 @@ export const usePaymentDay = () => {
     showMorePending: () => { shown.value += STEP },
     mapAction: computed(() => ((day.value?.pending ?? []).some((item) => item.client.latitude !== null) ? { label: 'Ver en el mapa', to: { name: 'payments-map' }, icon: 'icon-[solar--map-linear]' } : null)),
     done,
-    emptyPending: computed(() => (search.value.trim()
-      ? { title: 'Sin resultados', text: 'Nadie por cobrar con ese nombre.' }
-      : { title: 'Nada por cobrar', text: (day.value?.done.length ? 'Ya visitaste a todos los de hoy.' : 'Hoy nadie de la ruta tiene cuota.') })),
+    // Sin nada por cobrar: si ya visitó a todos, lo dice; si la ruta no tiene a quién cobrar, lleva a prestar.
+    emptyPending: computed(() => {
+      if (search.value.trim()) return { title: 'Sin resultados', text: 'Nadie por cobrar con ese nombre.' }
+      if (day.value?.done.length) return { title: 'Nada por cobrar', text: 'Ya visitaste a todos los de hoy.' }
+      const canLend = validatePermissions('loans-create')
+      return {
+        title: 'Hoy no hay a quién cobrar',
+        text: canLend ? 'Cuando prestes, aquí aparecen las cuotas de cada día. Empieza con el primer crédito.' : 'Hoy nadie de la ruta tiene cuota.',
+        action: canLend ? { label: 'Prestar', to: { name: 'loans-create', query: { from: '/collect' } }, icon: 'icon-[solar--hand-money-linear]' } : null,
+      }
+    }),
     headerAction: computed(() => (validatePermissions('loans-create') ? { label: 'Nuevo crédito', to: { name: 'loans-create', query: { from: '/collect' } }, icon: 'icon-[solar--hand-money-linear]' } : null)),
     listAction: computed(() => (validatePermissions('payments-list') ? { label: 'Pagos de hoy', to: { name: 'payments-list' }, icon: 'icon-[solar--bill-list-linear]' } : null)),
   }

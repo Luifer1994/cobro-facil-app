@@ -4,7 +4,9 @@ import { isCentralUrl } from '@/lib/http/tenantRouting'
 import { useAuthStore } from '@/modules/auth/store'
 
 const apiBaseUrl = resolveApiBaseUrl()
-export const http = axios.create({ baseURL: apiBaseUrl })
+// 25 s por defecto: con señal débil un pedido colgado no deja la pantalla cargando para siempre (la sincronización
+// pone los suyos).
+export const http = axios.create({ baseURL: apiBaseUrl, timeout: 25_000 })
 const tenantBase = () => `${apiBaseUrl}tenant/`
 
 http.interceptors.request.use((config) => {

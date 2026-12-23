@@ -12,7 +12,7 @@ import { PaymentDayItem } from '@/modules/payments/components'
 import { usePaymentDay } from '@/modules/payments/composables'
 
 const {
-  loading, dateLabel, hero, noPayLabel, sortLabel, tabs, tab, search, pending, pendingTotal, hasMorePending, showMorePending, mapAction, done, emptyPending, headerAction, listAction,
+  loading, notice, retry, dateLabel, hero, noPayLabel, sortLabel, tabs, tab, search, pending, pendingTotal, hasMorePending, showMorePending, mapAction, done, emptyPending, headerAction, listAction,
 } = usePaymentDay()
 </script>
 
@@ -23,6 +23,13 @@ const {
   </AppPageHeader>
 
   <AppLoading v-if="loading" variant="cards" :rows="3" />
+
+  <AppEmpty v-else-if="notice" :icon="notice.icon" :title="notice.title" :description="notice.text">
+    <div class="flex flex-wrap justify-center gap-2">
+      <AppButton v-if="notice.actionTo" :label="notice.actionLabel" :to="notice.actionTo" icon="icon-[solar--add-circle-linear]" />
+      <AppButton v-if="notice.retry" label="Reintentar" variant="outline" icon="icon-[solar--refresh-linear]" @click="retry" />
+    </div>
+  </AppEmpty>
 
   <div v-else class="flex flex-col gap-4">
     <CashClosedAlert />
@@ -36,7 +43,9 @@ const {
 
     <template v-if="tab === 'pending'">
       <p class="text-caption text-muted-foreground">{{ sortLabel }}</p>
-      <AppEmpty v-if="!pendingTotal" icon="icon-[solar--check-circle-linear]" :title="emptyPending.title" :description="emptyPending.text" />
+      <AppEmpty v-if="!pendingTotal" icon="icon-[solar--check-circle-linear]" :title="emptyPending.title" :description="emptyPending.text">
+        <AppButton v-if="emptyPending.action" :label="emptyPending.action.label" :to="emptyPending.action.to" :icon="emptyPending.action.icon" />
+      </AppEmpty>
       <div v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         <PaymentDayItem v-for="item in pending" :key="item.loan_id" :item="item" />
       </div>

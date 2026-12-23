@@ -4,6 +4,7 @@ import { DOCK_ACTIONS, MENU } from '@/config/navigation'
 import { useAuthStore } from '@/modules/auth/store'
 import { useLogout } from '@/modules/auth/composables'
 import { useRefreshScreen } from '@/composables/query'
+import { useRequestErrors } from '@/composables/feedback'
 import { useIsPhone, useTheme } from '@/composables/ui'
 import { validatePermissions } from '@/plugins/permissions'
 import { safeReturnPath } from '@/lib/utils'
@@ -21,6 +22,8 @@ const DOCK_SLOTS = 4
 const initialsOf = (name = '') => name.split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0]).join('').toUpperCase()
 
 export const useAppShell = () => {
+  // Los errores de consultas al API se avisan aquí, una vez y claros (lib/http/requestErrors).
+  useRequestErrors()
   const auth = useAuthStore()
   const route = useRoute()
   const router = useRouter()

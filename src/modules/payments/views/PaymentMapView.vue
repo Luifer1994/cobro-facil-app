@@ -9,7 +9,7 @@ import { ClientIdentity } from '@/modules/clients/components'
 import { usePaymentMap } from '@/modules/payments/composables'
 
 const {
-  loading, stops, points, listMore, showMore, me, line, trail, arrived, selected, focus, current, list, title, missingNote, empty, finishTo, backTo, syncButton, syncScreen, select, selectNext, selectPrev,
+  loading, notice, retryRoute, stops, points, listMore, showMore, me, line, trail, arrived, selected, focus, current, list, title, missingNote, empty, finishTo, backTo, syncButton, syncScreen, select, selectNext, selectPrev,
   locateMe, locating, navigation, navPath, toggleNavigation, canNavigate, turn, laterTurns, remainingLabel, arrivedText, turnCollapsed, followNearest, pickedByHand, legend,
 } = usePaymentMap()
 </script>
@@ -50,6 +50,11 @@ const {
     </template>
 
     <AppLoading v-if="loading" variant="list" :rows="2" />
+
+    <AppEmpty v-else-if="notice" :icon="notice.icon" :title="notice.title" :description="notice.text">
+      <AppButton v-if="notice.actionTo" :label="notice.actionLabel" :to="notice.actionTo" />
+      <AppButton v-if="notice.retry" label="Reintentar" variant="outline" icon="icon-[solar--refresh-linear]" @click="retryRoute" />
+    </AppEmpty>
 
     <AppEmpty v-else-if="!current" :icon="empty.done ? 'icon-[solar--cup-star-linear]' : 'icon-[solar--map-point-linear]'" :title="empty.title" :description="empty.text">
       <AppButton v-if="empty.done" label="Ver mi día" :to="finishTo" />

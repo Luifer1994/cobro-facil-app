@@ -1,5 +1,5 @@
 import { computed, ref, toValue, watch } from 'vue'
-import { useBusinessDay, useLocalQuery, useSyncStatus } from '@/sync/composables'
+import { useBusinessDay, useLocalQuery, useRouteData } from '@/sync/composables'
 import { readPaymentContext } from '@/modules/payments/local'
 import { useAuthStore } from '@/modules/auth/store'
 
@@ -10,15 +10,16 @@ import { useAuthStore } from '@/modules/auth/store'
 export const useGetPaymentContext = (loanId) => {
   const today = useBusinessDay()
   const auth = useAuthStore()
-  const { ready } = useSyncStatus()
+  const route = useRouteData()
   const errorMessage = ref('')
   const { data, isLoading, error } = useLocalQuery(
     (db, args) => (args.loanId ? readPaymentContext(db, args.loanId, args) : null),
     () => ({ loanId: toValue(loanId), today: today.value, userId: auth.user?.id ?? null }),
   )
-  watch(error, (value) => { errorMessage.value = value?.message ?? '' })
-  // Hasta que baja la ruta por primera vez, "no encontrado" es "todavía no ha llegado".
-  const waiting = computed(() => !ready.value && !!error.value)
+  // Sin ruta lista, "no encontrado" dice por qué (sin ruta, sin señal, falló la descarga).
+  watch([error, route.notice], ([value, notice]) => { errorMessage.value = value ? (notice ? `${notice.title}. ${notice.text}` : value.message ?? '') : '' })
+  // Mientras baja la ruta por primera vez, "no encontrado" es "todavía no ha llegado".
+  const waiting = computed(() => route.preparing.value && !!error.value)
   return {
     context: computed(() => (error.value ? null : data.value)),
     isLoading: computed(() => isLoading.value || waiting.value),

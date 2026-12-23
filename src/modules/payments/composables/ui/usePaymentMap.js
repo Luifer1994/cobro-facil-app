@@ -27,7 +27,7 @@ export const usePaymentMap = () => {
   const auth = useAuthStore()
   const { position, denied, locate } = useCurrentPosition({ watch: true })
   const here = computed(() => (position.value && !denied.value ? position.value : null))
-  const { day, isLoading } = useGetPaymentDay(here)
+  const { day, isLoading, notice, refetch: retryRoute } = useGetPaymentDay(here)
   const selectedId = ref(route.query.loan ? String(route.query.loan) : null)
   const focus = ref(null)
   const listSize = ref(LIST_PAGE)
@@ -222,6 +222,8 @@ export const usePaymentMap = () => {
 
   return {
     loading: isLoading,
+    notice,
+    retryRoute,
     stops,
     points,
     navigation: computed(() => navigating.value && !!here.value),
