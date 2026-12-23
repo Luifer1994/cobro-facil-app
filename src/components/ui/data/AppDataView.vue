@@ -130,7 +130,7 @@ const restCols = computed(() => props.columns.slice(1).filter((c) => c.header));
             </ul>
 
             <ul v-else class="divide-y divide-border overflow-hidden rounded-xl bg-card shadow-card">
-                <li v-for="item in items" :key="item[dataKey]" :class="['flex min-w-0 items-center justify-between gap-3 px-4 py-3', targetOf(item) && 'cursor-pointer pr-2 transition active:bg-muted']" @click="openRow(item, $event)">
+                <li v-for="item in items" :key="item[dataKey]" :class="['flex min-w-0 items-center gap-3 px-4 py-3 [&>*:first-child]:flex-1', targetOf(item) && 'cursor-pointer pr-2 transition active:bg-muted']" @click="openRow(item, $event)">
                     <slot name="list" :item="item">
                         <span class="min-w-0 truncate text-body-sm font-semibold">{{ item[titleCol.field] }}</span>
                         <span class="shrink-0 text-body-sm text-muted-foreground tabular-nums">
