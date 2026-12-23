@@ -1,14 +1,15 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { getDevicePosition, watchDevicePosition } from '@/lib/native';
 
 /** Respaldo si el GPS no responde (centro del municipio del negocio; viene de la configuración). */
 export const FALLBACK_COORDS = { lat: 9.7914, lng: -74.7836 };
 
-// Posición del dispositivo (estado de cliente) con su precisión en metros. En Capacitor se puede cambiar por
-// @capacitor/geolocation sin tocar a quien la consume. `immediate: false` no pide el GPS hasta llamar `locate`.
+// Posición del dispositivo (estado de cliente) con su precisión en metros: en la app nativa por el plugin (el permiso
+// sale a nombre de Cobro Fácil), en la web por el navegador. `immediate: false` no pide el GPS hasta llamar `locate`.
 export const useCurrentPosition = ({ watch = false, immediate = true } = {}) => {
     const position = ref(null);
     const denied = ref(false);
-    let watchId;
+    let stopWatch;
 
     const onSuccess = (result) => {
         denied.value = false;
@@ -19,19 +20,14 @@ export const useCurrentPosition = ({ watch = false, immediate = true } = {}) => 
         position.value ??= FALLBACK_COORDS;
     };
 
-    const locate = () => {
-        if (!navigator.geolocation) return onError();
-        navigator.geolocation.getCurrentPosition(onSuccess, onError, { enableHighAccuracy: true, timeout: 8000 });
-    };
+    const locate = () => getDevicePosition({ enableHighAccuracy: true, timeout: 8000 }).then(onSuccess, onError);
 
     onMounted(() => {
-        if (watch && navigator.geolocation) watchId = navigator.geolocation.watchPosition(onSuccess, onError, { enableHighAccuracy: true });
+        if (watch) stopWatch = watchDevicePosition(onSuccess, onError, { enableHighAccuracy: true });
         else if (immediate) locate();
     });
 
-    onBeforeUnmount(() => {
-        if (watchId !== undefined) navigator.geolocation.clearWatch(watchId);
-    });
+    onBeforeUnmount(() => stopWatch?.());
 
     return { position, denied, locate };
 };

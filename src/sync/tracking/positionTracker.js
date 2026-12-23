@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { uuidv7 } from '@/sync/outbox'
+import { getDevicePosition } from '@/lib/native'
 
 /**
  * El rastro GPS del cobrador en horario de ruta. En el celular usa el plugin de ubicación en segundo plano (sigue con la
@@ -97,14 +98,10 @@ export async function stopTracking() {
 }
 
 /** Una lectura de una vez (cuando el rastreo no está prendido o la última es vieja). */
-const currentFix = () => new Promise((resolve) => {
-  if (!navigator.geolocation) return resolve(null)
-  navigator.geolocation.getCurrentPosition(
-    (result) => resolve({ latitude: result.coords.latitude, longitude: result.coords.longitude, accuracy: result.coords.accuracy, speed: result.coords.speed, heading: result.coords.heading, time: Date.now() }),
-    () => resolve(null),
-    { enableHighAccuracy: true, timeout: 8_000, maximumAge: 30_000 },
-  )
-})
+// En el celular va por el plugin nativo (el permiso sale a nombre de Cobro Fácil, no "localhost").
+const currentFix = () => getDevicePosition({ enableHighAccuracy: true, timeout: 8_000, maximumAge: 30_000 })
+  .then((result) => ({ latitude: result.coords.latitude, longitude: result.coords.longitude, accuracy: result.coords.accuracy, speed: result.coords.speed, heading: result.coords.heading, time: Date.now() }))
+  .catch(() => null)
 
 /**
  * Hizo algo en la calle (cobró, "no pagó", prestó, un gasto…): guarda dónde estaba en ese momento, aunque no se haya
