@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cobro Fácil · colores del splash (claro): bóveda esmeralda, arco blanco y chulo oro. values-night/ trae los de oscuro. -->
+<resources>
+    <color name="cf_splash_background">#0C3A2B</color>
+    <color name="cf_splash_arc">#FFFFFF</color>
+    <color name="cf_splash_check">#F2B231</color>
+</resources>

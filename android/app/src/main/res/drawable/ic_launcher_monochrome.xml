@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cobro Fácil · ícono temático (Android 13+): un solo color, con el arco cortado para que el chulo se lea. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="20.4" android:translateY="20.4" android:scaleX="1.4" android:scaleY="1.4">
+        <path android:pathData="M28.14 8.55A16 16 0 1 0 35.3 35.3" android:strokeColor="#FFFFFF" android:strokeWidth="5.2" android:strokeLineCap="round" />
+        <path android:pathData="M16.6 24.6L22.4 30.2L40.5 11.6" android:strokeColor="#FFFFFF" android:strokeWidth="5.2" android:strokeLineCap="round" android:strokeLineJoin="round" />
+    </group>
+</vector>

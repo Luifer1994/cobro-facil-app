@@ -17,17 +17,23 @@
         } catch (e) {}
         document.documentElement.classList.toggle('dark', dark);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document.documentElement.classList.toggle('is-native', !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()));
       })();
     </script>
     <style>
-      #cf-splash { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; background: #0c3a2b; transition: opacity 0.32s ease 0.12s, visibility 0s linear 0.44s; }
-      #cf-splash svg { width: 132px; height: 132px; transition: transform 0.44s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease 0.1s; }
-      #cf-splash .arc { fill: none; stroke: #ffffff; stroke-width: 6.4; stroke-linecap: round; }
-      #cf-splash .chk { fill: none; stroke: #f2b231; stroke-width: 6.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: cf-check 0.7s cubic-bezier(0.4, 0, 0.2, 1) 0.35s forwards; }
+      #cf-splash { position: fixed; inset: 0; z-index: 2147483647; display: grid; place-items: center; background: #0c3a2b; --arc: #ffffff; --chk: #f2b231; transition: opacity 0.32s ease 0.12s, visibility 0s linear 0.44s; }
+      #cf-splash svg { width: 172px; height: 172px; transition: transform 0.44s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s ease 0.1s; }
+      #cf-splash .arc { fill: none; stroke: var(--arc); stroke-width: 6.4; stroke-linecap: round; }
+      #cf-splash .chk { fill: none; stroke: var(--chk); stroke-width: 6.4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: cf-check 0.7s cubic-bezier(0.4, 0, 0.2, 1) 0.35s forwards; }
       #cf-splash.is-leaving { opacity: 0; visibility: hidden; }
       #cf-splash.is-leaving svg { transform: scale(1.08); opacity: 0; }
       @keyframes cf-check { to { stroke-dashoffset: 0; } }
-      @media (prefers-reduced-motion: reduce) { #cf-splash .chk { animation: none; stroke-dashoffset: 0; } #cf-splash { transition-duration: 0.01s; } }
+      @keyframes cf-breathe { 50% { scale: 1.05; } }
+      /* En la app el splash del celular ya mostró el logo completo: se sigue desde ese mismo cuadro, sin borrar el chulo. */
+      .is-native #cf-splash .chk { animation: none; stroke-dashoffset: 0; }
+      .is-native #cf-splash svg { animation: cf-breathe 1.6s ease-in-out 0.6s infinite; }
+      @media (prefers-color-scheme: dark) { #cf-splash { background: #08110d; --arc: #2fbf85; --chk: #f5c04f; } }
+      @media (prefers-reduced-motion: reduce) { #cf-splash .chk { animation: none; stroke-dashoffset: 0; } .is-native #cf-splash svg { animation: none; } #cf-splash { transition-duration: 0.01s; } }
     </style>
   </head>
   <body>
