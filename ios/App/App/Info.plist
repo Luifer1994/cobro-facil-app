@@ -32,6 +32,12 @@
 		<string>location</string>
 		<string>remote-notification</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Cobro Fácil usa la cámara para tomar las fotos del cliente (su cara, su cédula, su casa y su negocio), la foto de los pagos y el soporte de los gastos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Cobro Fácil abre tus fotos para que elijas la foto del cliente, del pago, del soporte de un gasto o el QR de un medio de pago.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Cobro Fácil guarda en tus fotos los recibos que decidas guardar.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Cobro Fácil usa tu ubicación para ordenar tu ruta por cercanía y guardar dónde registraste cada cobro.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>

@@ -38,4 +38,6 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Fotos del cliente, del pago y del soporte de gastos (cámara desde el formulario). -->
+    <uses-permission android:name="android.permission.CAMERA" />
 </manifest>
