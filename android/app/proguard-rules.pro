@@ -19,3 +19,16 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Capacitor llama a los plugins por su nombre desde JavaScript: si R8 los renombra o los quita, dejan de responder.
+-keep class com.getcapacitor.** { *; }
+-keep class com.capacitorjs.** { *; }
+-keep class io.capawesome.** { *; }
+-keep class com.equimaps.capacitor_background_geolocation.** { *; }
+-keep class org.apache.cordova.** { *; }
+-keep class co.cobrofacil.app.** { *; }
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod,Exceptions,SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

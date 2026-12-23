@@ -1,0 +1,344 @@
+name: Mobile Release (Capawesome Cloud)
+
+# Mismo esquema que CreativoZen, Voy Pa Esa y Vive Plato (Capawesome Cloud, organización CreativoZen). Un push a main:
+#   - SIEMPRE publica un Live Update: el JS nuevo llega a las apps instaladas sin pasar por revisión.
+#     (Permitido por las tiendas mientras no cambie el propósito de la app ni agregue cobros.)
+#   - Si el cambio toca algo nativo (ios/, android/, capacitor.config.json, package*.json): build nativo en Capawesome
+#     Cloud y envío automático a TestFlight y a Google Play Internal.
+#
+# Número de versión: vive en native-version.json y SOLO sube cuando una build llega de verdad a una tienda.
+# Versión = 1.0.<build>, igual en iOS y Android. Tras un envío correcto `save_version` lo guarda en main ([skip ci]).
+#
+# La configuración de producción sale de .env.native (en git, solo valores públicos): el CI la copia a .env.
+#
+# ------------------------------ Setup UNA SOLA VEZ ------------------------------
+# Capawesome Cloud (organización CreativoZen):
+#   1. App «Cobro Fácil» (Capacitor) y su App ID.
+#   2. Signing certificates: iOS «cobrofacil-ios-release» (.p12 de «Apple Distribution» + perfil App Store de
+#      co.cobrofacil.app con Push Notifications) y Android «cobrofacil-android-release» (la llave de subida, fuera de git).
+#   3. Store destinations: «Cobro Fácil App Store Connect» (API key de App Store Connect) y
+#      «Cobro Fácil Google Play - Internal» (cuenta de servicio de Play).
+# GitHub → Settings → Secrets and variables → Actions:
+#   Secrets:   CAPAWESOME_TOKEN, CAPAWESOME_APP_ID
+#              GOOGLE_SERVICES_JSON_B64       google-services.json en base64 (notificaciones Android)
+#              GOOGLE_SERVICE_INFO_PLIST_B64  GoogleService-Info.plist en base64 (notificaciones iOS)
+#   Variables: ENABLE_MOBILE_RELEASE = «true» enciende este workflow (sin ella no corre nada)
+#              ENABLE_ANDROID = «true» agrega Android · REVERB_APP_KEY (pública, la misma de Publish)
+# ---------------------------------------------------------------------------
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+    # Lanzar a mano: forzar build nativo aunque no haya cambios nativos. «upload: false» deja el
+    # .ipa/.aab solo en Capawesome (Builds → descargar), p. ej. el primer .aab que Play exige a mano.
+    inputs:
+      platform:
+        description: Build nativo a forzar
+        type: choice
+        options: [none, ios, android, both]
+        default: none
+      upload:
+        description: Enviar a la tienda (TestFlight / Play Internal)
+        type: boolean
+        default: true
+
+env:
+  VERSION_PREFIX: '1.0'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-release
+  cancel-in-progress: false
+
+jobs:
+  # Un Live Update llega directo a los celulares: nada sale sin pasar el guardián y las pruebas.
+  test:
+    name: Guardián y pruebas
+    if: vars.ENABLE_MOBILE_RELEASE == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint:arch
+      - run: npx vitest run
+
+  changes:
+    name: Detectar qué plataforma nativa toca el cambio
+    needs: test
+    runs-on: ubuntu-latest
+    outputs:
+      android: ${{ steps.filter.outputs.android == 'true' && vars.ENABLE_ANDROID == 'true' }}
+      ios: ${{ steps.filter.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            android:
+              - 'android/**'
+              - 'capacitor.config.json'
+              - 'package.json'
+              - 'package-lock.json'
+            ios:
+              - 'ios/**'
+              - 'capacitor.config.json'
+              - 'package.json'
+              - 'package-lock.json'
+
+  version:
+    name: Número de la próxima build nativa
+    needs: changes
+    if: (github.event_name == 'push' && (needs.changes.outputs.android == 'true' || needs.changes.outputs.ios == 'true')) || (github.event_name == 'workflow_dispatch' && inputs.platform != 'none')
+    runs-on: ubuntu-latest
+    outputs:
+      build: ${{ steps.next.outputs.build }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: next
+        run: |
+          next=$(node -p "require('./native-version.json').build + 1")
+          echo "build=$next" >> "$GITHUB_OUTPUT"
+          echo "Próxima build: $VERSION_PREFIX.$next ($next)"
+
+  live_update:
+    name: Publicar Live Update
+    needs: changes
+    # Siempre, aunque también haya build nativo: quien siga en una versión nativa vieja recibe el JS nuevo.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Configuración de producción de las tiendas (.env.native)
+        run: |
+          cp .env.native .env
+          echo "VITE_REVERB_APP_KEY=${{ vars.REVERB_APP_KEY }}" >> .env
+          echo "VITE_CAPAWESOME_APP_ID=${{ secrets.CAPAWESOME_APP_ID }}" >> .env
+
+      - name: Compilar web (dist/)
+        run: npm run build
+
+      - name: Subir bundle a Capawesome Cloud
+        uses: capawesome-team/cloud-live-update-action@v0.1.2
+        with:
+          appId: ${{ secrets.CAPAWESOME_APP_ID }}
+          token: ${{ secrets.CAPAWESOME_TOKEN }}
+          channel: production
+          # Sin `gitRef`: exige tener el repositorio conectado en Capawesome, y no hace falta.
+          path: dist
+
+  native_build_ios:
+    name: Build nativo iOS + envío a TestFlight
+    needs: [changes, version]
+    # A mano manda solo lo elegido (paths-filter en workflow_dispatch da todo como cambiado).
+    if: (github.event_name == 'push' && needs.changes.outputs.ios == 'true') || inputs.platform == 'ios' || inputs.platform == 'both'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Auto-incrementar CURRENT_PROJECT_VERSION/MARKETING_VERSION
+        # Build number = el de native-version.json + 1 (solo sube con envíos reales). Debug y Release (/g).
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const buildNumber = parseInt(process.env.BUILD, 10);
+            if (!buildNumber) throw new Error('Sin número de build');
+            const p = 'ios/App/App.xcodeproj/project.pbxproj';
+            let c = fs.readFileSync(p, 'utf8');
+            c = c.replace(/CURRENT_PROJECT_VERSION = [^;]+;/g, 'CURRENT_PROJECT_VERSION = ' + buildNumber + ';');
+            c = c.replace(/MARKETING_VERSION = [^;]+;/g, 'MARKETING_VERSION = ' + process.env.VERSION_PREFIX + '.' + buildNumber + ';');
+            fs.writeFileSync(p, c);
+            console.log('build ->', buildNumber);
+          "
+
+      - name: Configuración de producción, Firebase y sin server.url de desarrollo
+        env:
+          GOOGLE_SERVICE_INFO_PLIST_B64: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+        run: |
+          # Sin el secret la build sale igual, sin notificaciones en iOS (el plugin se apaga solo).
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST_B64" ]; then echo "$GOOGLE_SERVICE_INFO_PLIST_B64" | base64 -d > ios/App/App/GoogleService-Info.plist; else echo "Sin GOOGLE_SERVICE_INFO_PLIST_B64: iOS sin notificaciones"; fi
+          cp .env.native .env
+          echo "VITE_REVERB_APP_KEY=${{ vars.REVERB_APP_KEY }}" >> .env
+          echo "VITE_CAPAWESOME_APP_ID=${{ secrets.CAPAWESOME_APP_ID }}" >> .env
+          node -e "
+            const fs = require('fs');
+            const p = 'capacitor.config.json';
+            const c = JSON.parse(fs.readFileSync(p, 'utf8'));
+            delete c.server?.url;
+            c.webDir = 'dist';
+            c.plugins.LiveUpdate = { ...c.plugins.LiveUpdate, appId: '${{ secrets.CAPAWESOME_APP_ID }}' };
+            fs.writeFileSync(p, JSON.stringify(c, null, 2) + '\n');
+          "
+
+      - name: Empaquetar el proyecto (zip, sin el filtro de .gitignore)
+        run: zip -qr /tmp/capawesome-source.zip . -x '.git/*' -x 'node_modules/*' -x 'ios/App/Pods/*' -x 'ios/DerivedData/*' -x 'android/build/*' -x 'android/app/build/*'
+
+      # Apple a veces responde 502 o se cae un rato al recibir la build: no es un error del código.
+      # Si falla, se espera y se intenta una vez más con la misma build (la tienda no la recibió).
+      - name: Build y envío (ios)
+        id: build
+        continue-on-error: true
+        uses: capawesome-team/cloud-build-action@v0.1.3
+        with:
+          appId: ${{ secrets.CAPAWESOME_APP_ID }}
+          token: ${{ secrets.CAPAWESOME_TOKEN }}
+          platform: ios
+          type: app-store
+          path: /tmp/capawesome-source.zip
+          certificate: cobrofacil-ios-release
+          destination: ${{ (github.event_name != 'workflow_dispatch' || inputs.upload) && 'Cobro Fácil App Store Connect' || '' }}
+
+      - name: Esperar antes de reintentar
+        if: steps.build.outcome == 'failure'
+        run: sleep 120
+
+      - name: Build y envío (ios) — reintento
+        if: steps.build.outcome == 'failure'
+        uses: capawesome-team/cloud-build-action@v0.1.3
+        with:
+          appId: ${{ secrets.CAPAWESOME_APP_ID }}
+          token: ${{ secrets.CAPAWESOME_TOKEN }}
+          platform: ios
+          type: app-store
+          path: /tmp/capawesome-source.zip
+          certificate: cobrofacil-ios-release
+          destination: ${{ (github.event_name != 'workflow_dispatch' || inputs.upload) && 'Cobro Fácil App Store Connect' || '' }}
+
+  native_build_android:
+    name: Build nativo Android + envío a Google Play (Internal testing)
+    needs: [changes, version]
+    if: vars.ENABLE_ANDROID == 'true' && ((github.event_name == 'push' && needs.changes.outputs.android == 'true') || inputs.platform == 'android' || inputs.platform == 'both')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Auto-incrementar versionCode/versionName
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: |
+          node -e "
+            const fs = require('fs');
+            const versionCode = parseInt(process.env.BUILD, 10);
+            if (!versionCode) throw new Error('Sin número de build');
+            const p = 'android/app/build.gradle';
+            let c = fs.readFileSync(p, 'utf8');
+            c = c.replace(/versionCode\s+\d+/, 'versionCode ' + versionCode);
+            c = c.replace(/versionName\s+\"[^\"]+\"/, 'versionName \"' + process.env.VERSION_PREFIX + '.' + versionCode + '\"');
+            fs.writeFileSync(p, c);
+            console.log('versionCode ->', versionCode);
+          "
+
+      - name: Configuración de producción, Firebase y sin server.url de desarrollo
+        env:
+          GOOGLE_SERVICES_JSON_B64: ${{ secrets.GOOGLE_SERVICES_JSON_B64 }}
+        run: |
+          # Sin el secret la build sale igual, sin notificaciones en Android.
+          if [ -n "$GOOGLE_SERVICES_JSON_B64" ]; then echo "$GOOGLE_SERVICES_JSON_B64" | base64 -d > android/app/google-services.json; else echo "Sin GOOGLE_SERVICES_JSON_B64: Android sin notificaciones"; fi
+          cp .env.native .env
+          echo "VITE_REVERB_APP_KEY=${{ vars.REVERB_APP_KEY }}" >> .env
+          echo "VITE_CAPAWESOME_APP_ID=${{ secrets.CAPAWESOME_APP_ID }}" >> .env
+          node -e "
+            const fs = require('fs');
+            const p = 'capacitor.config.json';
+            const c = JSON.parse(fs.readFileSync(p, 'utf8'));
+            delete c.server?.url;
+            c.webDir = 'dist';
+            c.plugins.LiveUpdate = { ...c.plugins.LiveUpdate, appId: '${{ secrets.CAPAWESOME_APP_ID }}' };
+            fs.writeFileSync(p, JSON.stringify(c, null, 2) + '\n');
+          "
+
+      - name: Empaquetar el proyecto (zip, sin el filtro de .gitignore)
+        run: zip -qr /tmp/capawesome-source.zip . -x '.git/*' -x 'node_modules/*' -x 'android/build/*' -x 'android/app/build/*' -x 'ios/App/Pods/*' -x 'ios/DerivedData/*'
+
+      - name: Build y envío (android)
+        id: build
+        continue-on-error: true
+        uses: capawesome-team/cloud-build-action@v0.1.3
+        with:
+          appId: ${{ secrets.CAPAWESOME_APP_ID }}
+          token: ${{ secrets.CAPAWESOME_TOKEN }}
+          platform: android
+          type: release
+          path: /tmp/capawesome-source.zip
+          certificate: cobrofacil-android-release
+          destination: ${{ (github.event_name != 'workflow_dispatch' || inputs.upload) && 'Cobro Fácil Google Play - Internal' || '' }}
+
+      - name: Esperar antes de reintentar
+        if: steps.build.outcome == 'failure'
+        run: sleep 120
+
+      - name: Build y envío (android) — reintento
+        if: steps.build.outcome == 'failure'
+        uses: capawesome-team/cloud-build-action@v0.1.3
+        with:
+          appId: ${{ secrets.CAPAWESOME_APP_ID }}
+          token: ${{ secrets.CAPAWESOME_TOKEN }}
+          platform: android
+          type: release
+          path: /tmp/capawesome-source.zip
+          certificate: cobrofacil-android-release
+          destination: ${{ (github.event_name != 'workflow_dispatch' || inputs.upload) && 'Cobro Fácil Google Play - Internal' || '' }}
+
+  save_version:
+    name: Guardar el número de la build enviada
+    needs: [version, native_build_ios, native_build_android]
+    # Solo si al menos una plataforma llegó a la tienda (con «upload» apagado no se gasta el número).
+    if: >-
+      always() && needs.version.result == 'success' &&
+      (github.event_name != 'workflow_dispatch' || inputs.upload) &&
+      (needs.native_build_ios.result == 'success' || needs.native_build_android.result == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Guardar native-version.json en main
+        env:
+          BUILD: ${{ needs.version.outputs.build }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for attempt in 1 2 3; do
+            git pull --rebase --quiet origin main
+            current=$(node -p "require('./native-version.json').build")
+            if [ "$current" -ge "$BUILD" ]; then echo "Ya estaba en $current"; exit 0; fi
+            printf '{\n  "build": %s\n}\n' "$BUILD" > native-version.json
+            git commit -am "Build nativa $VERSION_PREFIX.$BUILD enviada a las tiendas [skip ci]" --quiet
+            git push --quiet origin HEAD:main && exit 0
+            git reset --hard --quiet origin/main
+            sleep 5
+          done
+          echo "No se pudo guardar el número; súbelo a mano a $BUILD en native-version.json"; exit 1

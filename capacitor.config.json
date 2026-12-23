@@ -19,6 +19,7 @@
       "splashImmersive": false
     },
     "LiveUpdate": {
+      "defaultChannel": "production",
       "autoUpdateStrategy": "background",
       "readyTimeout": 10000
     },
