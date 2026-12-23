@@ -58,7 +58,7 @@ const {
     <div class="flex flex-col gap-4 lg:sticky lg:top-20">
       <AppCard>
         <AppField :label="photoRequired ? 'Foto del recibo' : 'Foto del recibo (opcional)'" name="expense-photo" :required="photoRequired" :error="error('evidence')">
-          <AppPhotoUpload v-model="evidence" title="Tomar foto" hint="Hasta 6 MB" accept="image/png,image/jpeg,image/webp" capture="environment" :invalid="!!error('evidence')" class="w-full max-w-72 self-center lg:max-w-none" />
+          <AppPhotoUpload v-model="evidence" title="Foto o galería" hint="Toma la foto o elígela · hasta 6 MB" accept="image/png,image/jpeg,image/webp" :invalid="!!error('evidence')" class="w-full max-w-72 self-center lg:max-w-none" />
         </AppField>
       </AppCard>
       <AppAlert tone="info">Se guarda en el celular y sube solo, aunque no haya señal.</AppAlert>

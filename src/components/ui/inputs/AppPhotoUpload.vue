@@ -18,6 +18,8 @@ const props = defineProps({
     invalid: Boolean,
     errorText: { type: String, default: undefined },
     accept: { type: String, default: 'image/*' },
+    // Sin `capture` (lo normal) el celular deja elegir: tomar la foto o usar una de la galería. Con 'environment' o
+    // 'user' salta directo a la cámara (sin galería): solo cuando de verdad tiene que ser una foto en el momento.
     capture: { type: String, default: undefined },
 });
 const model = defineModel({ default: null });

@@ -69,7 +69,7 @@ const {
 
         <AppCard title="Evidencia" subtitle="Opcional: foto del billete, recibo o captura de la transferencia.">
           <div class="flex flex-col gap-3">
-            <AppPhotoUpload v-model="evidence" title="Tomar foto" hint="Hasta 6 MB" accept="image/png,image/jpeg,image/webp" capture="environment" :invalid="!!error('evidence')" :error-text="error('evidence')" class="max-w-48" />
+            <AppPhotoUpload v-model="evidence" title="Foto o galería" hint="Toma la foto o elígela · hasta 6 MB" accept="image/png,image/jpeg,image/webp" :invalid="!!error('evidence')" :error-text="error('evidence')" class="max-w-48" />
             <AppAlert :tone="farFromHouse ? 'warning' : 'info'">
               {{ locationNote }}
               <span v-if="houseAction" class="mt-1 block text-caption opacity-80">{{ houseAction.hint }}</span>

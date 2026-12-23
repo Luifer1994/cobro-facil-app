@@ -62,12 +62,11 @@ const emit = defineEmits(['update', 'set-photo', 'remove-photo', 'clear-location
               :model-value="slot.file"
               :title="slot.title"
               :icon="slot.icon"
-              hint="Hasta 6 MB"
+              hint="Toma la foto o elígela · hasta 6 MB"
               :preview-url="slot.previewUrl"
               :invalid="!!slot.error"
               :error-text="slot.error"
               accept="image/png,image/jpeg,image/webp"
-              capture="environment"
               @update:model-value="emit('set-photo', slot.field, $event)"
             />
             <AppButton v-if="slot.canRemove" type="button" label="Quitar" variant="ghost" size="sm" icon="icon-[solar--trash-bin-minimalistic-linear]" class="self-start" @click="emit('remove-photo', slot.field)" />
