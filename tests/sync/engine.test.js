@@ -49,6 +49,14 @@ describe('pushOutbox', () => {
     expect(await db.payments.count()).toBe(2)
   })
 
+  it('cuenta lo que el servidor aceptó distinto (el cliente ya existía)', async () => {
+    const client = await enqueue(db, { type: 'client.create', entityId: 'C-celular', payload: {}, label: 'Juan Pérez', routeId: 'R1' })
+    api.pushBatch.mockResolvedValue({ results: [{ id: client.id, status: 'applied', notice: 'Ya estaba registrado', changes: { clients: [{ id: 'C-oficina', sync_version: 4 }] } }] })
+    const { notices } = await pushOutbox(db)
+    expect(notices).toEqual([{ id: client.id, type: 'client.create', label: 'Juan Pérez', message: 'Ya estaba registrado' }])
+    expect((await db.clients.toArray()).map((row) => row.id)).toEqual(['C-oficina'])
+  })
+
   it('un rechazado va a revisión y bloquea a los que dependen de él', async () => {
     const loan = await enqueue(db, { type: 'loan.create', entityId: 'L9', payload: {}, routeId: 'R1' })
     const dependent = await payment({ dependsOn: [loan.id] })
@@ -140,6 +148,19 @@ describe('pullChanges', () => {
     await expect(pullChanges(db, { routeId: 'R2' })).rejects.toThrow()
     expect(await getMeta(db, 'bootstrapped')).toBe(false)
     expect(await getMeta(db, 'cursor')).toBe(0)
+  })
+
+  it('si cambian sus permisos baja la copia de nuevo, sin tocar la bandeja', async () => {
+    api.pullPage.mockResolvedValue({ scope: 'route', changes: { clients: [{ id: 'C1', sync_version: 1 }] }, deletions: [], cursor: 5, has_more: false })
+    await pullChanges(db, { routeId: 'R1' })
+    await payment()
+    api.pullPage.mockClear()
+    api.pullPage.mockResolvedValue({ scope: 'route+clients', changes: { clients: [{ id: 'C1', sync_version: 1 }, { id: 'C2', sync_version: 2 }] }, deletions: [], cursor: 5, has_more: false })
+    await pullChanges(db, { routeId: 'R1' })
+    await pullChanges(db, { routeId: 'R1' })
+    expect(api.pullPage.mock.calls.map(([call]) => call.cursor)).toEqual([5, 0, 5])
+    expect(await db.clients.count()).toBe(2)
+    expect(await db.outbox.count()).toBe(1)
   })
 
   it('con reset empieza de cero', async () => {

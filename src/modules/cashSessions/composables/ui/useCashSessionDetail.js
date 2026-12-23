@@ -71,7 +71,7 @@ export const useCashSessionDetail = () => {
     ...closeForm,
     ...topUpForm,
     ...openForm,
-    startTopUp: () => topUpForm.startTopUp(session.value.id, handAccounts.value),
+    startTopUp: () => topUpForm.startTopUp(session.value.id, handAccounts.value, session.value.collector?.name),
     startNext: () => openForm.startOpen({ user_id: session.value.user_id, name: session.value.collector?.name, hand_accounts: handAccounts.value }, session.value.next_base ?? {}),
   }
 }

@@ -126,9 +126,9 @@ export async function saveLoan(db, { id, previous_loan_id: previousId = null, cl
     routeId: session.routeId,
     userId: session.userId,
   })
-  const verb = previous ? 'Renovación' : 'Crédito'
+  const [verb, sent, saved] = previous ? ['Renovación', 'enviada', 'guardada'] : ['Crédito', 'enviado', 'guardado']
   return {
-    message: needsApproval ? `${verb} enviado a aprobación: pasa tu tope por préstamo.` : `${verb} guardado. Entrega ${money(delivered)}.`,
+    message: needsApproval ? `${verb} ${sent} a aprobación: pasa tu tope por préstamo.` : `${verb} ${saved}. Entrega ${money(delivered)}.`,
     data: record,
   }
 }

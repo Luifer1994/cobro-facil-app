@@ -9,6 +9,7 @@ import { useIsPhone, useTheme } from '@/composables/ui'
 import { validatePermissions } from '@/plugins/permissions'
 import { safeReturnPath } from '@/lib/utils'
 import { useOnlineOnly } from '@/sync/composables'
+import { SYNC_PERMISSIONS } from '@/sync/registry'
 
 const groupItems = (items) => items.reduce((groups, item) => {
   const last = groups.at(-1)
@@ -92,7 +93,7 @@ export const useAppShell = () => {
   const hideDock = computed(() => !!route.meta.hideBottomNav)
 
   // Sincronización (solo dentro de un negocio con ruta): el botón de la barra, el banner y la pantalla "Necesitas conexión".
-  const syncButton = computed(() => (auth.hasTenant && auth.activeRouteId
+  const syncButton = computed(() => (auth.hasTenant && auth.activeRouteId && validatePermissions(SYNC_PERMISSIONS)
     ? { label: sync.label.value, tone: sync.tone.value, busy: refreshing.value, offline: sync.offline.value, pending: sync.pending.value }
     : null))
   const offlineBanner = computed(() => ({ offline: sync.offline.value, weak: sync.weakSignal.value }))

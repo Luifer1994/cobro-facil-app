@@ -29,7 +29,7 @@ export const useSessionSync = () => {
 
   const leaveIfForbidden = () => {
     const permission = [...route.matched].reverse().find((record) => record.meta.permission)?.meta.permission
-    if (permission && !validatePermissions(permission)) router.replace({ name: 'dashboard' })
+    if (route.name === 'no-access' || (permission && !validatePermissions(permission))) router.replace({ name: 'dashboard' })
   }
 
   watch(session, (value) => {

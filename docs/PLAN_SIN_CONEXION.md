@@ -113,7 +113,9 @@ Recomendación: aprobar, rechazar y anular **solo con conexión**, porque decide
 
 - Cada tabla sincronizable tiene `sync_version bigint`, tomado de una secuencia global de Postgres (`sync_version_seq`) en cada insert o update (trait `Syncable` en el modelo). Los borrados van a `sync_deletions (table, id, sync_version)`.
 - `GET sync/pull?cursor=N&limit=500` devuelve `{ changes: { clients: [], loans: [], payments: [], expenses: [], payment_methods: [], settings: [], holidays: [] }, deletions: [], cursor, has_more }`.
-- **Alcance:** la ruta activa y los permisos del usuario. Créditos y pagos de la ruta; clientes con crédito en la ruta; pagos de los últimos 60 días; medios de pago, configuración y festivos del negocio.
+- **Alcance:** la ruta activa y los permisos del usuario (`SyncScope` en el API). Quien cobra, presta o ve créditos baja la cartera de la ruta (créditos, pagos de los últimos 60 días, gastos y los clientes con crédito ahí); quien tiene `clients-list` baja además todos los clientes del negocio (los encuentra y les presta sin señal); quien solo ve pagos o gastos, solo eso. Medios de pago, configuración, festivos y su propia caja bajan siempre. El pull manda `scope`: si cambia porque le dieron o quitaron un permiso, el celular baja su copia de nuevo (la bandeja no se toca).
+- **Quién sincroniza:** quien tenga alguna pantalla que funciona sin señal (`SYNC_PERMISSIONS`). A los demás no se les baja nada.
+- **Cliente registrado sin señal que ya existía:** si la cédula ya es de la misma persona (el nombre corto cabe en el largo, o es el mismo celular), el servidor lo deja con la ficha de siempre, el crédito que se le hizo queda en ella y la app lo avisa (`notice`). Si el nombre no se parece va a "Para revisar": la cédula pudo quedar mal escrita.
 - **Las cuotas van dentro del crédito** (un documento por crédito), no como filas sueltas: menos registros y una sola lectura para pintar el plan.
 - **Primera descarga:** cursor 0, por páginas, con progreso visible ("Preparando tu ruta… 3 de 8").
 - **Cuándo:**
@@ -322,4 +324,4 @@ data: { results: [ { id, status: 'applied' | 'duplicate' | 'rejected' | 'retry',
 ### Lecturas para la oficina
 
 - `GET sync/live` (routes-live): última posición de hoy de cada cobrador. `GET sync/trail/{userId}`: su recorrido del día.
-- `GET dashboard/business` (dashboard-view): el panel; cada bloque sale según el permiso de lo que muestra (cobros, cartera, gastos, en vivo, aprobar).
+- `GET dashboard/business` (dashboard-business, o routes-live solo con los cobradores): el panel; cada bloque sale según el permiso de lo que muestra (cobros, cartera, gastos, en vivo, aprobar).

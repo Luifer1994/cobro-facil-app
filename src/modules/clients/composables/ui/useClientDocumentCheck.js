@@ -29,6 +29,8 @@ export const useClientDocumentCheck = (documentNumber, { ignoreId } = {}) => {
         queryFn: () => lookupClientByDocument(requireDb(), value, isOnline.value ? getClientByDocument : null),
         staleTime: 0,
         retry: false,
+        // Primero se busca en el celular: sin red también corre (por defecto TanStack la deja en pausa hasta que vuelva).
+        networkMode: 'always',
       })
       if (current === ticket) existing.value = found.id === toValue(ignoreId) ? null : found
     } catch {

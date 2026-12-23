@@ -62,9 +62,10 @@ async function nextBatch(db, ready) {
 export async function pushOutbox(db) {
   let sent = 0
   const rejected = []
+  const notices = []
   for (;;) {
     const ready = await readyCommands(db)
-    if (!ready.length) return { sent, stalled: false, rejected }
+    if (!ready.length) return { sent, stalled: false, rejected, notices }
     const { batch, filesByCommand, routeId } = await nextBatch(db, ready)
     const { results = [] } = await pushBatch({ commands: batch, filesByCommand, routeId })
     const byId = new Map(results.map((result) => [result.id, result]))
@@ -87,9 +88,11 @@ export async function pushOutbox(db) {
         } else {
           await removeCommand(db, command.id)
           sent += 1
+          // Aceptado, pero quedó distinto a como se guardó (p. ej. el cliente ya existía): se le cuenta.
+          if (result.notice) notices.push({ id: command.id, type: command.type, label: command.label, message: result.notice })
         }
       })
     }
-    if (stalled) return { sent, stalled: true, rejected }
+    if (stalled) return { sent, stalled: true, rejected, notices }
   }
 }

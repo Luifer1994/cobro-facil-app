@@ -7,8 +7,8 @@ export const getAllClients = (params) => dataOf(http.get(`${prefix}/get-all`, { 
 
 export const getClientById = (id) => dataOf(http.get(`${prefix}/show/${id}`))
 
-/** 404 si no hay un cliente con esa cédula. */
-export const getClientByDocument = (documentNumber) => dataOf(http.get(`${prefix}/find-by-document/${documentNumber}`))
+/** 404 si no hay un cliente con esa cédula. Espera poco: con señal mala se sigue con lo del celular. */
+export const getClientByDocument = (documentNumber) => dataOf(http.get(`${prefix}/find-by-document/${documentNumber}`, { timeout: 8_000 }))
 
 export const createClient = (data) => http.post(`${prefix}/create`, toFormData(data))
 

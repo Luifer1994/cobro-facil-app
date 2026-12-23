@@ -11,6 +11,7 @@ import { validatePermissions } from '@/plugins/permissions'
 import { greetingFor } from '@/lib/utils'
 import { distance, longDate, money, moneyShort, number, relative } from '@/lib/format'
 import { PAST_PRESETS, rangeLabel } from '@/lib/dates'
+import { MENU } from '@/config/navigation'
 import { dateKey } from '@/lib/loan'
 
 const STATE_NOTE = { mora: 'En mora', atrasado: 'Atrasado', 'al-dia': 'Cuota de hoy' }
@@ -20,6 +21,7 @@ const pct = (value, goal) => (goal ? Math.min(100, Math.round((value / goal) * 1
  * El inicio, armado por permisos (nunca por rol):
  * - quien cobra en sus rutas (sin routes-all-access) ve su día (docs/design-system: hoy), calculado en el celular: funciona sin señal;
  * - quien tiene dashboard-business (Administrador, Supervisor) ve el panel del negocio (docs/design-system: panel), del API;
+ * - quien no tiene ninguna de las dos (p. ej. solo caja o usuarios) ve los accesos a sus módulos;
  * - el panel central de la plataforma (negocios, usuarios, roles) cuando no está dentro de un negocio.
  */
 export const useDashboard = () => {
@@ -46,6 +48,10 @@ export const useDashboard = () => {
 
   // --- Negocio ---
   const seesBusiness = computed(() => inTenant.value && validatePermissions('dashboard-business'))
+  // --- Ni cobra ni ve las cifras: sus módulos, a un toque ---
+  const moduleShortcuts = () => (collects.value || seesBusiness.value ? [] : MENU
+    .filter((item) => item.to !== 'dashboard' && !item.centralOnly && validatePermissions(item.permission) && !(item.hideWith && validatePermissions(item.hideWith)))
+    .map((item) => ({ key: item.to, to: { name: item.to }, icon: item.icon, title: item.label, subtitle: item.group })))
   // Filtros del panel, como en Créditos: sin fecha se ve todo (desde el primer cobro); con los atajos (Hoy, Esta semana,
   // Este mes…) o un rango, ese periodo. "Hoy" trae además la meta del día. Y la ruta.
   const todayKey = dateKey(new Date())
@@ -67,7 +73,7 @@ export const useDashboard = () => {
     subtitle: computed(() => {
       if (!inTenant.value) return 'Panel de la plataforma. Aquí registras los negocios y manejas a tu equipo.'
       if (collects.value) return auth.activeRoute?.name ? `Ruta ${auth.activeRoute.name}: a quién cobrar y cómo vas.` : 'A quién cobrar y cómo vas.'
-      return 'Así va el negocio. Filtra por fecha o ruta.'
+      return seesBusiness.value ? 'Así va el negocio. Filtra por fecha o ruta.' : 'Entra a lo que necesitas.'
     }),
     roleLabel: computed(() => auth.roles?.[0] ?? 'Sin rol'),
 
@@ -77,7 +83,7 @@ export const useDashboard = () => {
       canListUsers.value && { key: 'users', label: 'Usuarios', value: countValue(users), icon: 'icon-[solar--users-group-rounded-linear]', tone: 'primary' },
       canListRoles.value && { key: 'roles', label: 'Roles', value: countValue(roles), icon: 'icon-[solar--shield-check-linear]', tone: 'card' },
     ].filter(Boolean)),
-    shortcuts: computed(() => (inTenant.value ? [] : [
+    shortcuts: computed(() => (inTenant.value ? moduleShortcuts() : [
       validatePermissions('tenants-create') && { key: 'new-tenant', to: { name: 'tenants-create' }, icon: 'icon-[solar--shop-2-linear]', title: 'Registrar un negocio', subtitle: 'Crea su base de datos y el acceso del dueño.' },
       canListTenants.value && { key: 'tenants', to: { name: 'tenants-list' }, icon: 'icon-[solar--buildings-2-linear]', title: 'Ver negocios', subtitle: 'Cuáles están activos y cuáles suspendidos.' },
       validatePermissions('users-create') && { key: 'new-user', to: { name: 'users-create' }, icon: 'icon-[solar--user-plus-rounded-linear]', title: 'Crear un usuario', subtitle: 'Dale acceso y asígnale un rol.' },

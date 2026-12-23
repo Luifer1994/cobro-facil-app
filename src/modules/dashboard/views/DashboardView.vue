@@ -135,9 +135,9 @@ const {
     </div>
   </template>
 
-  <!-- Plataforma -->
+  <!-- Plataforma, o los módulos de quien ni cobra ni ve las cifras -->
   <template v-if="platformStats.length || shortcuts.length">
-    <div class="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
+    <div v-if="platformStats.length" class="grid grid-cols-2 gap-3 md:gap-4 xl:grid-cols-4">
       <AppStatCard v-for="stat in platformStats" :key="stat.key" :label="stat.label" :value="stat.value" :icon="stat.icon" :tone="stat.tone" />
     </div>
     <AppSection v-if="shortcuts.length" title="Accesos rápidos" description="Lo que más se hace al arrancar.">

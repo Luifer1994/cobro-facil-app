@@ -5,6 +5,8 @@ import { applyChanges, clearCopy } from '@/sync/engine/applyChanges'
 import { pullPage } from '@/sync/engine/syncApi'
 
 export const PULL_LIMIT = 500
+/** Lo que bajaba antes de que el servidor dijera el alcance: la cartera de la ruta (SyncScope del API). */
+const DEFAULT_SCOPE = 'route'
 
 /** Carga los festivos guardados en el cálculo de cuotas (sirve sin señal). */
 export async function loadHolidays(db) {
@@ -29,7 +31,8 @@ const restartCopy = (db, routeId) => db.transaction('rw', [...dataTables().map((
 /**
  * Baja los cambios desde el último cursor, página por página, hasta que no haya más. Cada página se guarda en una sola
  * transacción junto con su cursor: si se corta la señal a la mitad, sigue desde la última página guardada.
- * Si cambió la ruta activa o el servidor pide `reset`, borra la copia (la bandeja no) y baja todo de nuevo.
+ * Si cambió la ruta activa, sus permisos cambiaron lo que puede ver (`scope`) o el servidor pide `reset`, borra la copia
+ * (la bandeja no) y baja todo de nuevo.
  */
 export async function pullChanges(db, { routeId, onProgress = () => {} }) {
   if ((await getMeta(db, 'route_id')) !== routeId) await restartCopy(db, routeId)
@@ -39,7 +42,8 @@ export async function pullChanges(db, { routeId, onProgress = () => {} }) {
   let rows = 0
   for (;;) {
     const data = await pullPage({ cursor, limit: PULL_LIMIT, routeId })
-    if (data.reset && cursor !== 0 && resets < 1) {
+    const otherScope = !!data.scope && data.scope !== (await getMeta(db, 'scope', DEFAULT_SCOPE))
+    if ((data.reset || otherScope) && cursor !== 0 && resets < 1) {
       resets += 1
       await restartCopy(db, routeId)
       cursor = 0
@@ -48,6 +52,7 @@ export async function pullChanges(db, { routeId, onProgress = () => {} }) {
     await db.transaction('rw', [...dataTables().map((table) => db[table]), db.meta], async () => {
       await applyChanges(db, data.changes, data.deletions)
       await setMeta(db, 'cursor', data.cursor)
+      if (data.scope) await setMeta(db, 'scope', data.scope)
       await setMeta(db, 'last_pull_at', new Date().toISOString())
       if (data.server_time) await setMeta(db, 'server_time', data.server_time)
       // La caja abierta con la cuenta del servidor (todas sus rutas): base de "Mi caja".

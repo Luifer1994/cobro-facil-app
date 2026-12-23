@@ -4,15 +4,14 @@ import { AppBadge, AppCard, AppListItem, AppPageHeader } from '@/components/ui/d
 import { AppAlert, AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
 import { AppInputMoney, AppSelect, AppTextarea } from '@/components/ui/inputs'
-import { AppModal } from '@/components/ui/overlays'
-import { CashAccountsList, CashOpenModal } from '@/modules/cashSessions/components'
+import { CashAccountsList, CashOpenModal, CashTopUpModal } from '@/modules/cashSessions/components'
 import { useCashSessionDetail } from '@/modules/cashSessions/composables'
 import { PaymentMethodIdentity } from '@/modules/paymentMethods/components'
 
 const {
   loading, notFound, session, isOpen, title, eyebrow, accounts, activity, expectedLabel, negative, others, othersTotal, topUps, result,
   closeRows, closeNote, difference, overDelivered, closeError, canClose, closing, saveClose, deliverOptions,
-  topUpVisible, topUpAccounts, topUpTotal, canTopUp, topUpNote, topUpError, startTopUp, saveTopUp, toppingUp,
+  topUpVisible, topUpTarget, topUpAccounts, topUpTotal, canTopUp, topUpNote, topUpError, startTopUp, saveTopUp, toppingUp,
   openFormVisible, openTarget, openAccounts, openTotal, openNote, openError, saveOpen, opening, startNext,
 } = useCashSessionDetail()
 </script>
@@ -23,7 +22,7 @@ const {
 
   <template v-else>
     <AppPageHeader :eyebrow="eyebrow" :title="title">
-      <AppButton v-if="isOpen" label="Recargar base" icon="icon-[solar--add-circle-linear]" variant="outline" collapse @click="startTopUp" />
+      <AppButton v-if="isOpen" label="Recargar" icon="icon-[solar--add-circle-linear]" variant="outline" @click="startTopUp" />
     </AppPageHeader>
 
     <div class="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,420px)] lg:items-start">
@@ -98,24 +97,7 @@ const {
       </div>
     </div>
 
-    <AppModal v-model:visible="topUpVisible" title="Recargar base" description="Lo que le das en efectivo y lo que le consignas a sus cuentas. Lo ve en su celular en la próxima sincronización.">
-      <form class="flex flex-col gap-4" novalidate @submit.prevent="saveTopUp">
-        <AppField label="¿Cuánto y a dónde le llega?" name="cash-top-up" required :error="topUpError('amount') || topUpError('accounts')">
-          <div class="flex flex-col gap-2">
-            <div v-for="account in topUpAccounts" :key="account.id ?? 'cash'" class="flex items-center gap-3">
-              <PaymentMethodIdentity :name="account.name" :logo-url="account.logo" :system="account.isCash" :detail="account.isCash ? 'En mano' : 'Consignación'" class="min-w-0 flex-1" />
-              <AppInputMoney :id="`cash-top-up-${account.id ?? 'cash'}`" v-model="account.amount" class="w-40 shrink-0" />
-            </div>
-            <p v-if="topUpAccounts.length > 1" class="flex justify-between border-t border-border pt-2 text-body-sm"><span class="text-muted-foreground">Recarga total</span><b class="tabular-nums">{{ topUpTotal }}</b></p>
-          </div>
-        </AppField>
-        <AppField label="Para qué" name="cash-top-up-note"><AppTextarea id="cash-top-up-note" v-model="topUpNote" :rows="2" :maxlength="255" placeholder="Opcional · p. ej. para un crédito grande" /></AppField>
-        <div class="flex justify-end gap-2">
-          <AppButton type="button" label="Cancelar" variant="ghost" @click="topUpVisible = false" />
-          <AppButtonSave type="submit" label="Recargar" :loading="toppingUp" :disabled="!canTopUp" />
-        </div>
-      </form>
-    </AppModal>
+    <CashTopUpModal v-model:visible="topUpVisible" v-model:accounts="topUpAccounts" v-model:note="topUpNote" :target="topUpTarget" :total="topUpTotal" :can-save="canTopUp" :saving="toppingUp" :error="topUpError" @save="saveTopUp" />
 
     <CashOpenModal v-model:visible="openFormVisible" v-model:accounts="openAccounts" v-model:note="openNote" :target="openTarget" :total="openTotal" :saving="opening" :error="openError" @save="saveOpen" />
   </template>

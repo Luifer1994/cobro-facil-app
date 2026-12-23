@@ -3,18 +3,21 @@ import { AppButton } from '@/components/ui/buttons'
 import { AppBadge, AppCard, AppListItem, AppPageHeader } from '@/components/ui/display'
 import { AppAlert, AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { AppHeroCard } from '@/components/ui/cobro'
-import { CashAccountsList } from '@/modules/cashSessions/components'
+import { CashAccountsList, CashTopUpModal } from '@/modules/cashSessions/components'
 import { OwnAccountsCard, PaymentMethodIdentity } from '@/modules/paymentMethods/components'
 import { useMyBox } from '@/modules/cashSessions/composables'
 
 const {
   loading, hasBox, closedText, openTo, expensesOther, eyebrow, expected, expectedLabel, negative, heroNote, accounts, others, othersTotal, movements,
-  ownAccounts, accountsTo,
+  ownAccounts, accountsTo, canRecharge, startMyTopUp,
+  topUpVisible, topUpTarget, topUpAccounts, topUpTotal, canTopUp, topUpNote, topUpError, saveTopUp, toppingUp,
 } = useMyBox()
 </script>
 
 <template>
-  <AppPageHeader :eyebrow="eyebrow" title="Mi caja" description="Cómo va tu caja con cada cobro, crédito y gasto. La cierra la oficina al liquidar." />
+  <AppPageHeader :eyebrow="eyebrow" title="Mi caja" description="Cómo va tu caja con cada cobro, crédito y gasto. La cierra la oficina al liquidar.">
+    <AppButton v-if="canRecharge" label="Recargar" icon="icon-[solar--add-circle-linear]" variant="outline" @click="startMyTopUp" />
+  </AppPageHeader>
 
   <AppLoading v-if="loading" variant="cards" :rows="2" />
   <div v-else-if="!hasBox" class="flex flex-col gap-4">
@@ -60,4 +63,5 @@ const {
     </AppCard>
   </div>
 
+  <CashTopUpModal v-model:visible="topUpVisible" v-model:accounts="topUpAccounts" v-model:note="topUpNote" :target="topUpTarget" :total="topUpTotal" :can-save="canTopUp" :saving="toppingUp" :error="topUpError" @save="saveTopUp" />
 </template>

@@ -29,6 +29,13 @@ export const syncState = reactive({
 
 const syncedListeners = new Set()
 const rejectedListeners = new Set()
+const noticeListeners = new Set()
+
+/** Avisa cuando el servidor aceptó algo pero quedó distinto a como se guardó (p. ej. el cliente ya existía). */
+export const onNotice = (callback) => {
+  noticeListeners.add(callback)
+  return () => noticeListeners.delete(callback)
+}
 
 /** Avisa cuando el servidor rechaza algo que subió el celular (va a "Para revisar"). */
 export const onRejected = (callback) => {
@@ -95,8 +102,9 @@ async function cycle({ pull }) {
       markReachable()
     }
     syncState.phase = 'pushing'
-    const { stalled, sent, rejected } = await pushOutbox(db)
+    const { stalled, sent, rejected, notices } = await pushOutbox(db)
     rejected.forEach((item) => rejectedListeners.forEach((callback) => callback(item)))
+    notices.forEach((item) => noticeListeners.forEach((callback) => callback(item)))
     for (const task of extraTasks) await task(current)
     if (replaced()) return
     let pulled = 0

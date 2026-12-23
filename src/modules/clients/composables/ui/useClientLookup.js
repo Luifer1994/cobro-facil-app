@@ -37,6 +37,8 @@ export const useClientLookup = ({ onFound, onMissing } = {}) => {
         queryFn: () => lookupClientByDocument(requireDb(), documentNumber.value, isOnline.value ? getClientByDocument : null),
         staleTime: 0,
         retry: false,
+        // Primero se busca en el celular: sin red también corre (por defecto TanStack la deja en pausa hasta que vuelva).
+        networkMode: 'always',
       })
       client.value = found
       status.value = 'found'

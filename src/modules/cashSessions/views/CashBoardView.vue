@@ -4,11 +4,12 @@ import { AppHeroCard } from '@/components/ui/cobro'
 import { AppBadge, AppCard, AppPageHeader } from '@/components/ui/display'
 import { AppAlert, AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { AppDatePicker } from '@/components/ui/inputs'
-import { CashOpenModal } from '@/modules/cashSessions/components'
+import { CashOpenModal, CashTopUpModal } from '@/modules/cashSessions/components'
 import { useCashBoard } from '@/modules/cashSessions/composables'
 
 const {
   loading, date, maxDate, dateLabel, hero, rows, canOpenMine, openMine, historyTo, openFormVisible, openTarget, openAccounts, openTotal, openNote, openError, startOpen, saveOpen, opening,
+  topUpVisible, topUpTarget, topUpAccounts, topUpTotal, canTopUp, topUpNote, topUpError, startRowTopUp, saveTopUp, toppingUp,
 } = useCashBoard()
 </script>
 
@@ -32,7 +33,7 @@ const {
           <div class="flex items-start gap-3">
             <span class="mt-1.5 size-2.5 shrink-0 rounded-full" :style="{ background: `var(${row.color})` }" />
             <div class="min-w-0 flex-1">
-              <b class="block truncate">{{ row.name }}</b>
+              <b class="block truncate">{{ row.title }}</b>
               <span class="text-caption text-muted-foreground">{{ row.routesLabel }}</span>
             </div>
             <AppBadge :label="row.status.label" :tone="row.status.tone" dot />
@@ -55,8 +56,9 @@ const {
             </div>
             <p v-if="row.others" class="text-caption text-muted-foreground">{{ row.others }}</p>
             <AppAlert v-if="row.negative" tone="warning" title="Prestó más de lo que tenía">Falta registrar una recarga de base.</AppAlert>
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-body-sm">Responde por <b class="font-display tabular-nums">{{ row.toDeliver }}</b></span>
+            <span class="text-body-sm">Responde por <b class="font-display tabular-nums">{{ row.toDeliver }}</b></span>
+            <div class="grid grid-cols-2 gap-2">
+              <AppButton label="Recargar" icon="icon-[solar--add-circle-linear]" size="sm" variant="outline" @click="startRowTopUp(row)" />
               <AppButton label="Liquidar" icon="icon-[solar--calculator-linear]" size="sm" :to="row.settleTo" />
             </div>
           </section>
@@ -86,4 +88,5 @@ const {
   </div>
 
   <CashOpenModal v-model:visible="openFormVisible" v-model:accounts="openAccounts" v-model:note="openNote" :target="openTarget" :total="openTotal" :saving="opening" :error="openError" @save="saveOpen" />
+  <CashTopUpModal v-model:visible="topUpVisible" v-model:accounts="topUpAccounts" v-model:note="topUpNote" :target="topUpTarget" :total="topUpTotal" :can-save="canTopUp" :saving="toppingUp" :error="topUpError" @save="saveTopUp" />
 </template>

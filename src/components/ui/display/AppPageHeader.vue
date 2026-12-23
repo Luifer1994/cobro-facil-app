@@ -19,8 +19,9 @@ const actionProps = computed(() => {
 </script>
 
 <template>
-    <header class="flex items-start justify-between gap-3">
-        <div class="min-w-0 flex-1">
+    <header class="flex flex-wrap items-start justify-between gap-3">
+        <!-- Si las acciones no dejan espacio para leer el título (celular), bajan a la siguiente fila. -->
+        <div class="min-w-0 grow basis-48">
             <p v-if="eyebrow" class="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{{ eyebrow }}</p>
             <h1 class="font-display text-xl font-bold text-balance md:text-2xl">{{ title }}</h1>
             <p v-if="description" class="mt-0.5 text-body-sm text-muted-foreground">{{ description }}</p>

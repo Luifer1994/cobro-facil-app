@@ -2,21 +2,26 @@ import { computed } from 'vue'
 import { useGetMyBox } from '@/modules/cashSessions/composables/queries'
 import { useCashGate } from '@/modules/cashSessions/composables/ui/useCashGate'
 import { MOVEMENT_KIND } from '@/modules/cashSessions/constants'
+import { useTopUpCashForm } from '@/modules/cashSessions/composables/forms'
 import { cashAccountRows } from '@/modules/cashSessions/local'
 import { useGetOwnAccounts } from '@/modules/paymentMethods/composables'
 import { syncBadge } from '@/sync/projection'
+import { isOnline } from '@/sync/network'
+import { validatePermissions } from '@/plugins/permissions'
 import { money, time } from '@/lib/format'
 
 /**
- * "Mi caja" (solo ver): por cuenta (efectivo y sus cuentas personales) cuánto debería tener y de dónde sale, lo que le
+ * "Mi caja": por cuenta (efectivo y sus cuentas personales) cuánto debería tener y de dónde sale, lo que le
  * pagaron a cuentas del negocio, cada movimiento desde que le abrieron la caja y sus cuentas personales (agregar o
- * cambiar). La cierra la oficina al liquidar.
+ * cambiar). Quien liquida (cash-settle) puede recargarla desde aquí, con señal. La cierra la oficina al liquidar.
  */
 export const useMyBox = () => {
   const { data, isLoading } = useGetMyBox()
   const box = computed(() => data.value?.box ?? null)
   const gate = useCashGate()
   const { data: ownAccounts } = useGetOwnAccounts()
+  const activeAccounts = computed(() => (ownAccounts.value ?? []).filter((method) => method.is_active))
+  const topUpForm = useTopUpCashForm()
 
   return {
     loading: computed(() => isLoading.value && data.value === undefined),
@@ -35,8 +40,11 @@ export const useMyBox = () => {
     }),
     accounts: computed(() => cashAccountRows(data.value?.totals?.accounts ?? [])),
     expectedLabel: computed(() => money(data.value?.expected ?? 0)),
-    ownAccounts: computed(() => (ownAccounts.value ?? []).filter((method) => method.is_active).map((method) => ({ ...method, detail: [method.account_number, method.account_holder].filter(Boolean).join(' · ') || 'Sin número' }))),
+    ownAccounts: computed(() => activeAccounts.value.map((method) => ({ ...method, detail: [method.account_number, method.account_holder].filter(Boolean).join(' · ') || 'Sin número' }))),
     accountsTo: { name: 'my-accounts' },
+    ...topUpForm,
+    canRecharge: computed(() => !!box.value && isOnline.value && validatePermissions('cash-settle')),
+    startMyTopUp: () => topUpForm.startTopUp(box.value.id, [{ id: null, name: 'Efectivo', is_system: true }, ...activeAccounts.value]),
     others: computed(() => (data.value?.totals?.other_methods ?? []).map((method) => ({
       ...method,
       detail: `${method.count} ${method.count === 1 ? 'pago' : 'pagos'}`,

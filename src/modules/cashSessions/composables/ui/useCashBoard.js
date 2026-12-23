@@ -2,7 +2,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '@/modules/auth/store'
 import { useGetCashBoard } from '@/modules/cashSessions/composables/queries'
-import { useOpenCashForm } from '@/modules/cashSessions/composables/forms'
+import { useOpenCashForm, useTopUpCashForm } from '@/modules/cashSessions/composables/forms'
 import { dateKey, parseDate } from '@/lib/loan'
 import { longDate, money, time } from '@/lib/format'
 
@@ -17,12 +17,15 @@ export const useCashBoard = () => {
   const router = useRouter()
   const date = ref(dateKey(new Date()))
   const { board, isLoading, isFetching } = useGetCashBoard(date)
-  const openForm = useOpenCashForm({ onOpened: (session) => router.push({ name: 'settlement-show', params: { id: session.id } }) })
+  // Al abrir se queda en el tablero: la caja aparece ahí mismo, con Recargar y Liquidar.
+  const openForm = useOpenCashForm()
+  const topUpForm = useTopUpCashForm()
   const auth = useAuthStore()
   const route = useRoute()
 
   // Quien liquida también cobra o presta: necesita su propia caja (aunque no esté asignado a ninguna ruta).
   const myRow = computed(() => (board.value?.rows ?? []).find((row) => row.user_id === auth.user?.id) ?? null)
+  const mineFirst = (rows) => [...rows].sort((a, b) => Number(b.user_id === auth.user?.id) - Number(a.user_id === auth.user?.id))
   const canOpenMine = computed(() => !!board.value && !myRow.value?.open)
   const openMine = () => openForm.startOpen(myRow.value ?? { user_id: auth.user?.id, name: auth.user?.name ?? 'Tú' })
   // Desde el aviso "Tu caja no está abierta" llega con ?open=me: abre el formulario de una vez.
@@ -54,7 +57,7 @@ export const useCashBoard = () => {
     }),
     // Una tarjeta por persona (la caja es suya, sirve en todas sus rutas): arriba la caja abierta y su cuenta en vivo,
     // luego las que ya se liquidaron ese día y al final lo que hizo en todo el día (todas sus cajas juntas).
-    rows: computed(() => (board.value?.rows ?? []).map((row) => {
+    rows: computed(() => mineFirst(board.value?.rows ?? []).map((row) => {
       const open = row.open
       const last = row.closed.at(-1)
       const status = open
@@ -66,6 +69,7 @@ export const useCashBoard = () => {
       return {
         key: row.user_id,
         ...row,
+        title: row.user_id === auth.user?.id ? `${row.name} (tú)` : row.name,
         color: `--route-${row.color ?? 'emerald'}`,
         routesLabel: row.routes.length ? row.routes.map((item) => item.name).join(' · ') : 'Sin ruta asignada',
         status,
@@ -97,6 +101,8 @@ export const useCashBoard = () => {
       }
     })),
     ...openForm,
+    ...topUpForm,
+    startRowTopUp: (row) => topUpForm.startTopUp(row.open.id, row.hand_accounts, row.user_id === auth.user?.id ? '' : row.name),
     canOpenMine,
     openMine,
     historyTo: { name: 'settlement-history' },
