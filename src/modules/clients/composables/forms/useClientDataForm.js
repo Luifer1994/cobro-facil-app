@@ -3,8 +3,11 @@ import { CLIENT_PHOTOS } from '@/modules/clients/constants'
 import { clientSchema } from '@/modules/clients/validations'
 import { useZodForm } from '@/lib/validation'
 import { validatePermissions } from '@/plugins/permissions'
+import { getDevicePosition } from '@/lib/native'
 
 const TEXT_FIELDS = ['document_number', 'name', 'phone', 'occupation', 'address', 'neighborhood', 'reference_name', 'reference_phone']
+/** Lo que va en "Más datos (opcional)": se abre solo si ya tiene algo o hay un error ahí. */
+const EXTRA_FIELDS = ['occupation', 'neighborhood', 'reference_name', 'reference_phone', 'document_photo', 'house_photo', 'business_photo']
 
 const emptyClient = () => ({
   ...Object.fromEntries(TEXT_FIELDS.map((key) => [key, ''])),
@@ -19,6 +22,22 @@ const emptyClient = () => ({
  */
 export const useClientDataForm = (client = ref(null)) => {
   const form = useZodForm(clientSchema, emptyClient)
+  const locating = ref(false)
+  const locateError = ref('')
+
+  // "Estoy en la casa": el pin con el GPS del celular (casi siempre se registra al cliente en su casa).
+  const locateHere = async () => {
+    locating.value = true
+    locateError.value = ''
+    try {
+      const { coords } = await getDevicePosition({ enableHighAccuracy: true, timeout: 12_000 })
+      form.values.value.location = { lat: coords.latitude, lng: coords.longitude, accuracy: Math.round(coords.accuracy) }
+    } catch {
+      locateError.value = 'No pudimos leer el GPS. Activa la ubicación o marca la casa en el mapa.'
+    } finally {
+      locating.value = false
+    }
+  }
 
   const savedUrl = (key) => client.value?.[`${key}_url`] ?? null
 
@@ -70,6 +89,10 @@ export const useClientDataForm = (client = ref(null)) => {
       form.values.value[`remove_${key}`] = true
     },
     clearLocation: () => { form.values.value.location = null },
+    locating,
+    locateError,
+    locateHere,
+    extraOpen: computed(() => EXTRA_FIELDS.some((key) => !!form.values.value[key] || !!savedUrl(key) || !!form.fieldError(key))),
     error: (key) => form.fieldError(key) || '',
     canBlock: computed(() => validatePermissions('clients-block')),
     start,

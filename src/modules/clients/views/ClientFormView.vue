@@ -8,7 +8,7 @@ import { useClientForm } from '@/modules/clients/composables'
 const {
   loading, notFound, searchingDocument, lookupDocument, lookupSearching, lookupError, searchDocument, title, description, submitLabel,
   values, update, photos, setPhoto, removePhoto, clearLocation, error, canBlock, documentChecking, documentTaken, documentTakenAction,
-  saving, save, cancel,
+  saving, save, cancel, locating, locateError, locateHere, extraOpen
 } = useClientForm()
 </script>
 
@@ -34,7 +34,11 @@ const {
       @update="update"
       @set-photo="setPhoto"
       @remove-photo="removePhoto"
+      :locating="locating"
+      :locate-error="locateError"
+      :extra-open="extraOpen"
       @clear-location="clearLocation"
+      @locate="locateHere"
     >
       <template v-if="documentTakenAction" #taken-action>
         <AppButton type="button" :label="documentTakenAction.label" size="sm" :to="documentTakenAction.to" icon="icon-[solar--user-id-linear]" />

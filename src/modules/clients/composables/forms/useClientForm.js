@@ -64,6 +64,7 @@ export const useClientForm = () => {
     title: computed(() => (editing.value ? `Editar ${client.value?.name ?? 'cliente'}` : 'Nuevo cliente')),
     description: computed(() => {
       if (editing.value) return 'Corrige sus datos, el pin de la casa o sus fotos.'
+      if (lookup.status.value === 'missing' && lookup.checkedOffline.value) return 'Sin señal: regístralo ya. Al subir se revisa que la cédula no esté repetida.'
       return lookup.status.value === 'missing' ? 'No está registrado: completa sus datos.' : 'Empieza por la cédula: si ya existe, traemos sus datos.'
     }),
     submitLabel: computed(() => (editing.value ? 'Guardar cambios' : 'Registrar cliente')),
@@ -73,6 +74,10 @@ export const useClientForm = () => {
     setPhoto: fields.setPhoto,
     removePhoto: fields.removePhoto,
     clearLocation: fields.clearLocation,
+    locating: fields.locating,
+    locateError: fields.locateError,
+    locateHere: fields.locateHere,
+    extraOpen: fields.extraOpen,
     error: fields.error,
     canBlock: fields.canBlock,
     documentChecking: documentCheck.checking,

@@ -15,7 +15,7 @@ const visible = defineModel('visible', { type: Boolean, default: false })
 
 const {
   values, update, photos, setPhoto, removePhoto, clearLocation, error, canBlock,
-  documentChecking, documentTaken, pickExisting, saving, save, close,
+  documentChecking, documentTaken, pickExisting, saving, save, close, locating, locateError, locateHere, extraOpen
 } = useClientQuickForm({ visible, documentNumber: () => props.documentNumber, onSelect: (client) => emit('select', client) })
 </script>
 
@@ -33,7 +33,11 @@ const {
         @update="update"
         @set-photo="setPhoto"
         @remove-photo="removePhoto"
+        :locating="locating"
+        :locate-error="locateError"
+        :extra-open="extraOpen"
         @clear-location="clearLocation"
+        @locate="locateHere"
       >
         <template #taken-action>
           <AppButton type="button" label="Usar este cliente" size="sm" icon="icon-[solar--user-check-linear]" @click="pickExisting" />

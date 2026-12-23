@@ -4,13 +4,15 @@ import { clientKeys } from '@/modules/clients/cache'
 import { getClientByDocument } from '@/modules/clients/repositories'
 import { lookupClientByDocument } from '@/modules/clients/local'
 import { requireDb } from '@/sync/db'
-import { isOnline } from '@/sync/network'
+import { isNetworkError, isOnline, markUnreachable } from '@/sync/network'
 
 /**
  * Primer paso para registrar un cliente o prestarle: se escribe la cédula y se busca (primero en el celular: también
  * sin señal; si no está y hay conexión, en el API).
  * `status`: idle → found (trae `client`) | missing (no existe: hay que registrarlo).
  * `onFound(client)` y `onMissing(cédula)` dejan que cada pantalla decida qué hacer.
+ * Si el API no responde (la señal se cayó y la app aún no lo sabe), sigue con lo del celular: se registra igual y al
+ * subir el servidor revisa que la cédula no esté repetida (`checkedOffline` lo avisa en la pantalla).
  */
 export const useClientLookup = ({ onFound, onMissing } = {}) => {
   const queryClient = useQueryClient()
@@ -19,6 +21,7 @@ export const useClientLookup = ({ onFound, onMissing } = {}) => {
   const status = ref('idle')
   const client = ref(null)
   const error = ref('')
+  const checkedOffline = ref(false)
 
   const search = async () => {
     error.value = ''
@@ -27,6 +30,7 @@ export const useClientLookup = ({ onFound, onMissing } = {}) => {
       return
     }
     searching.value = true
+    checkedOffline.value = !isOnline.value
     try {
       const found = await queryClient.fetchQuery({
         queryKey: clientKeys.byDocument(documentNumber.value),
@@ -38,6 +42,14 @@ export const useClientLookup = ({ onFound, onMissing } = {}) => {
       status.value = 'found'
       onFound?.(found)
     } catch (failure) {
+      if (isNetworkError(failure)) {
+        markUnreachable()
+        checkedOffline.value = true
+        client.value = null
+        status.value = 'missing'
+        onMissing?.(documentNumber.value)
+        return
+      }
       if (failure?.response?.status !== 404) {
         error.value = 'No pudimos buscar. Revisa la conexión e intenta de nuevo.'
         return
@@ -56,5 +68,5 @@ export const useClientLookup = ({ onFound, onMissing } = {}) => {
     error.value = ''
   }
 
-  return { documentNumber, searching, status, client, error, search, reset }
+  return { documentNumber, searching, status, client, error, checkedOffline, search, reset }
 }
