@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { FirebaseMessaging } from '@capacitor-firebase/messaging'
+import { inPermissionTurn } from '@/lib/native'
 
 /**
  * Notificaciones nativas (push) con Firebase Cloud Messaging. Todo lo de push pasa por aquí: el resto de la app no conoce
@@ -32,7 +33,7 @@ export const takePushToken = () => {
 /** El cuadro del sistema. iOS lo muestra una sola vez: después solo se cambia en Ajustes. */
 export async function askPushPermission() {
   if (!isPushAvailable) return 'denied'
-  const { receive } = await FirebaseMessaging.requestPermissions()
+  const { receive } = await inPermissionTurn(() => FirebaseMessaging.requestPermissions())
   return receive === 'granted' ? 'granted' : 'denied'
 }
 

@@ -1,7 +1,7 @@
 import { reactive } from 'vue'
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import { uuidv7 } from '@/sync/outbox'
-import { getDevicePosition } from '@/lib/native'
+import { ensureLocationPermission, getDevicePosition } from '@/lib/native'
 
 /**
  * El rastro GPS del cobrador en horario de ruta. En el celular usa el plugin de ubicación en segundo plano (sigue con la
@@ -20,6 +20,7 @@ const FRESH_FIX_MS = 60_000
 export const tracking = reactive({ active: false, denied: false, lastFixAt: null })
 
 let watcherId = null
+let run = 0 // cada encendido y apagado: una respuesta tardía de un encendido viejo no deja otro rastreador prendido
 let webWatchId = null
 let last = null
 let lastFix = null
@@ -54,8 +55,11 @@ async function record(db, fix, { force = false } = {}) {
 export async function startTracking(db) {
   if (tracking.active) return
   tracking.active = true
+  const mine = ++run
   battery = await navigator.getBattery?.().catch(() => null)
   if (Capacitor.isNativePlatform()) {
+    await ensureLocationPermission()
+    if (mine !== run) return // salió o se acabó el horario mientras respondía el cuadro
     watcherId = await BackgroundGeolocation.addWatcher({
       backgroundTitle: 'Ruta en curso',
       backgroundMessage: 'Cobro Fácil comparte tu ubicación con tu negocio durante el horario de ruta.',
@@ -90,6 +94,7 @@ export async function startTracking(db) {
 export async function stopTracking() {
   if (!tracking.active) return
   tracking.active = false
+  run++
   if (watcherId) await BackgroundGeolocation.removeWatcher({ id: watcherId }).catch(() => {})
   if (webWatchId !== null) navigator.geolocation.clearWatch(webWatchId)
   watcherId = null
