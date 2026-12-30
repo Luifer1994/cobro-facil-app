@@ -20,6 +20,9 @@ const PRESENTATIONAL_FORBIDDEN = [
   [/^@\/modules\/[^/]+\/(local|commands)$/, 'una vista no lee la base local ni guarda comandos: usa el composable del módulo'],
 ]
 
+/** Un componente recibe props y pinta. Si observa, espera, escucha o toca el DOM, eso va en un composable use* de su carpeta. */
+const COMPONENT_EFFECTS = /\b(watch|watchEffect|onMounted|onBeforeUnmount|onUnmounted|setTimeout|setInterval|requestAnimationFrame|addEventListener|fetch)\(|\basync\b|\bawait\b/g
+
 const NAMING = [
   [/^components\/ui\/.+\.vue$/, /^App[A-Z]\w*\.vue$/, 'un componente del design system se llama App{Nombre}.vue'],
   [/^components\/ui\/.+\.js$/, /^(index|use[A-Z]\w*|[a-z][A-Za-z]*)\.js$/, 'en el design system solo hay componentes App*, barrels, composables use* y catálogos en camelCase (buttonPresets.js)'],
@@ -160,6 +163,11 @@ export function checkArchitecture(srcDir) {
       const raw = /env\(safe-area-inset-(top|bottom|left|right)/g
       let found
       while ((found = raw.exec(source))) add(file, lineOf(source, found.index), `"${found[0]})": usa var(--safe-${found[1]}) (la mide lib/native; en Android env() da 0)`)
+    }
+
+    if (/^components\/.+\.vue$/.test(rel)) {
+      const script = (source.match(/<script setup[^>]*>[\s\S]*?<\/script>/)?.[0] ?? '').replace(/^\s*\/\/.*$/gm, (line) => ' '.repeat(line.length))
+      for (const match of script.matchAll(COMPONENT_EFFECTS)) add(file, lineOf(source, source.indexOf(script.slice(0, 14)) + match.index), `"${match[0]}" en un componente: la lógica va en un composable use* de su carpeta`)
     }
 
     const command = rel.match(/^modules\/[^/]+\/commands\/(.+)\.js$/)

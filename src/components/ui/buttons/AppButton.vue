@@ -1,7 +1,8 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { buttonSizes, buttonVariants, iconButtonSizes, iconSizeFor } from '@/components/ui/buttons/buttonVariants';
+import { useClickGuard } from '@/components/ui/buttons/useClickGuard';
 
 // BASE de todos los botones (sobre PrimeVue Button). Color y tamaño salen de buttonVariants.js.
 // AppButtonIcon = AppButton con `icon-only`; los semánticos (AppButtonSave, AppButtonIconClose…)
@@ -24,22 +25,7 @@ const props = defineProps({
 });
 const emit = defineEmits(['click']);
 
-const guarded = ref(false);
-let timer;
-watch(
-    () => props.loading,
-    (now, before) => {
-        if (before && !now) guarded.value = false;
-    },
-);
-
-const onClick = (event) => {
-    if (guarded.value || props.loading || props.disabled) return event.preventDefault();
-    guarded.value = true;
-    clearTimeout(timer);
-    timer = setTimeout(() => (guarded.value = false), props.guardMs);
-    emit('click', event);
-};
+const onClick = useClickGuard(props, (event) => emit('click', event));
 
 const v = computed(() => buttonVariants[props.variant] ?? buttonVariants.primary);
 const sizeClass = computed(() => {

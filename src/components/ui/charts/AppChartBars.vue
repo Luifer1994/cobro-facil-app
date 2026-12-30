@@ -1,8 +1,7 @@
 <script setup>
-import { ref, watch } from 'vue';
 import Chart from 'primevue/chart';
-import { useTheme } from '@/composables/ui';
-import { baseOptions, readChartTokens } from '@/components/ui/charts/chartTheme';
+import { baseOptions } from '@/components/ui/charts/chartTheme';
+import { useThemedChart } from '@/components/ui/charts/useThemedChart';
 
 // Barras redondeadas por día (recaudo diario). El último punto ("hoy, en curso") va en oro y los días que cumplieron
 // `goal` en esmeralda; los que no, en menta. items: [{ label, value, goal?, current? }] · height en px.
@@ -12,13 +11,8 @@ const props = defineProps({
     label: { type: String, default: 'Recaudo' },
 });
 
-const { isDark } = useTheme();
-const data = ref({});
-const options = ref({});
-
-function build() {
-    const t = readChartTokens();
-    data.value = {
+const { data, options } = useThemedChart(() => props.items, (t) => ({
+    data: {
         labels: props.items.map((item) => item.label),
         datasets: [
             {
@@ -31,11 +25,9 @@ function build() {
                 maxBarThickness: 26,
             },
         ],
-    };
-    options.value = baseOptions(t);
-}
-
-watch([() => props.items, isDark], build, { immediate: true, deep: true });
+    },
+    options: baseOptions(t),
+}));
 </script>
 
 <template>

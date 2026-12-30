@@ -1,7 +1,6 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
 import { Form } from '@primevue/forms';
-import { zodResolver } from '@primevue/forms/resolvers/zod';
+import { useFormValidation } from '@/components/ui/forms/useFormValidation';
 
 // Formulario base: conecta el esquema Zod con zodResolver y expone el estado por campo en el
 // slot: <AppForm v-slot="{ form }">. Emite `submit` con { valid, values }.
@@ -15,56 +14,11 @@ const props = defineProps({
     values: { type: Object, default: undefined },
 });
 const emit = defineEmits(['submit']);
-
-// El resolver valida los campos de PrimeVue junto con `values` (si lo hay), así `valid` cubre todo.
-const resolver = computed(() => {
-    if (!props.schema) return undefined;
-    const base = zodResolver(props.schema);
-    return (event) => base({ ...event, values: { ...event.values, ...(props.values ?? {}) } });
-});
-const initial = computed(() => props.initialValues ?? props.values ?? {});
-
-const submitted = ref(false);
-const extra = ref({});
-
-const validateAll = (formValues = {}) => {
-    if (!props.schema) return { success: true, data: formValues };
-    const result = props.schema.safeParse({ ...formValues, ...(props.values ?? {}) });
-    const next = {};
-    if (!result.success) {
-        result.error.issues.forEach((issue) => {
-            const key = issue.path.join('.');
-            if (key && !next[key]) next[key] = { invalid: true, error: { message: issue.message } };
-        });
-    }
-    extra.value = next;
-    return result;
-};
-
-watch(
-    () => props.values,
-    () => submitted.value && validateAll(),
-    { deep: true },
-);
-
-// El estado de PrimeVue manda; los campos que no registró PrimeVue toman el error de Zod.
-const merge = ($form) => {
-    const merged = { ...$form };
-    Object.entries(extra.value).forEach(([key, state]) => {
-        if (!merged[key]?.invalid) merged[key] = state;
-    });
-    return merged;
-};
-
-const onSubmit = (event) => {
-    submitted.value = true;
-    const result = validateAll(event.values);
-    emit('submit', { ...event, valid: event.valid && result.success, values: result.success ? result.data : { ...event.values, ...(props.values ?? {}) } });
-};
+const { resolver, initial, submitted, merge, submit } = useFormValidation(props, (payload) => emit('submit', payload));
 </script>
 
 <template>
-    <Form v-slot="$form" :resolver="resolver" :initial-values="initial" :validate-on-value-update="submitted" @submit="onSubmit">
+    <Form v-slot="$form" :resolver="resolver" :initial-values="initial" :validate-on-value-update="submitted" @submit="submit">
         <slot :form="merge($form)" />
     </Form>
 </template>

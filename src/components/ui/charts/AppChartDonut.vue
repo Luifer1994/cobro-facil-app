@@ -1,9 +1,9 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed } from 'vue';
 import Chart from 'primevue/chart';
-import { useTheme } from '@/composables/ui';
 import { money } from '@/lib/format';
-import { CHART_SERIES, readChartTokens, resolveColor, tooltip } from '@/components/ui/charts/chartTheme';
+import { CHART_SERIES, resolveColor, tooltip } from '@/components/ui/charts/chartTheme';
+import { useThemedChart } from '@/components/ui/charts/useThemedChart';
 
 // Dona (Chart.js) con la cifra al centro y la leyenda con monto, cuántos y porcentaje (cartera por estado).
 // items: [{ label, value, count?, color? }] (color: '--chart-1' o '#hex') · total: texto del centro · caption debajo.
@@ -14,9 +14,6 @@ const props = defineProps({
     size: { type: Number, default: 156 },
 });
 
-const { isDark } = useTheme();
-const data = ref({});
-const options = ref({});
 const sum = computed(() => props.items.reduce((acc, item) => acc + (Number(item.value) || 0), 0));
 const pct = (value) => (sum.value ? Math.round(((Number(value) || 0) / sum.value) * 100) : 0);
 const cssColor = (item, index) => {
@@ -24,16 +21,13 @@ const cssColor = (item, index) => {
     return color.startsWith('--') ? `var(${color})` : color;
 };
 
-function build() {
-    const t = readChartTokens();
-    data.value = {
+const { data, options } = useThemedChart(() => props.items, (t) => ({
+    data: {
         labels: props.items.map((item) => item.label),
         datasets: [{ data: props.items.map((item) => Number(item.value) || 0), backgroundColor: props.items.map((item, index) => resolveColor(item.color) ?? t.series[index % t.series.length]), borderWidth: 0, borderRadius: 6, spacing: 2, hoverOffset: 4 }],
-    };
-    options.value = { responsive: true, maintainAspectRatio: false, cutout: '76%', plugins: { legend: { display: false }, tooltip: tooltip(t, (ctx) => `${money(ctx.parsed)} · ${pct(ctx.parsed)} %`) } };
-}
-
-watch([() => props.items, isDark], build, { immediate: true, deep: true });
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: '76%', plugins: { legend: { display: false }, tooltip: tooltip(t, (ctx) => `${money(ctx.parsed)} · ${pct(ctx.parsed)} %`) } },
+}));
 </script>
 
 <template>

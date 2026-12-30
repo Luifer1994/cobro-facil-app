@@ -16,3 +16,4 @@ export { default as AppPlanCard } from '@/components/ui/cobro/AppPlanCard.vue';
 export { default as AppReceipt } from '@/components/ui/cobro/AppReceipt.vue';
 export { default as AppQrCard } from '@/components/ui/cobro/AppQrCard.vue';
 export * from '@/components/ui/cobro/loanStatus';
+export * from '@/components/ui/cobro/useMoneyKeypad';

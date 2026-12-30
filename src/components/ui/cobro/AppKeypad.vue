@@ -1,34 +1,12 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
-import { country } from '@/lib/country';
-import { decimalSign, money, moneyInputText, pressMoneyKey } from '@/lib/format';
+import { useMoneyKeypad } from '@/components/ui/cobro/useMoneyKeypad';
+import { decimalSign } from '@/lib/format';
 
 // Teclado grande para escribir el pago con una mano. v-model guarda el entero (50000; en centavos donde se usan).
 const model = defineModel({ type: Number, default: 0 });
 defineProps({ quick: { type: Array, default: () => [] } }); // [{ label: 'Lo de hoy', value: 50000 }]
-const withCents = computed(() => country().money.decimals > 0);
-// Con centavos, el "000" deja su lugar al signo decimal.
-const keys = computed(() => ['1', '2', '3', '4', '5', '6', '7', '8', '9', withCents.value ? 'decimal' : '000', '0', 'del']);
 const LABELS = { del: 'Borrar', decimal: 'Decimales' };
-
-// Lo que va escrito: "12." todavía no cambia el valor. Si el valor llega de afuera (un atajo), se vuelve a armar.
-const typed = ref('');
-watch(model, (value) => {
-    if (withCents.value && pressMoneyKey(typed.value, '').value !== (value || null)) typed.value = value ? moneyInputText(value) : '';
-}, { immediate: true });
-const label = computed(() => (withCents.value && typed.value ? `${country().money.symbol}\u00a0${typed.value}` : money(model.value)));
-
-const press = (k) => {
-    if (withCents.value) {
-        const next = pressMoneyKey(typed.value, k, { max: 999999999 });
-        typed.value = next.text;
-        model.value = next.value ?? 0;
-        return;
-    }
-    const s = String(model.value || '');
-    const next = k === 'del' ? s.slice(0, -1) : (s + k).replace(/^0+/, '');
-    model.value = Number(next.slice(0, 9) || 0);
-};
+const { keys, label, press } = useMoneyKeypad(model);
 </script>
 
 <template>

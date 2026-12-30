@@ -1,5 +1,5 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import { clock } from '@/lib/format';
 import { useCountdown } from '@/composables/ui';
 
@@ -11,8 +11,7 @@ const props = defineProps({
     label: { type: String, default: undefined },
 });
 const emit = defineEmits(['done']);
-const { remaining, isDone, start } = useCountdown(props.seconds, { autoStart: true });
-watch(isDone, (done) => done && emit('done'));
+const { remaining, start } = useCountdown(props.seconds, { onDone: () => emit('done') });
 const progress = computed(() => remaining.value / props.seconds);
 const C = 2 * Math.PI * 22;
 defineExpose({ restart: () => start(props.seconds) });

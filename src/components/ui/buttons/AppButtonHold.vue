@@ -1,5 +1,5 @@
 <script setup>
-import { onBeforeUnmount, ref } from 'vue';
+import { useHoldPress } from '@/components/ui/buttons/useHoldPress';
 
 // Botón que solo se activa si se mantiene presionado `duration` ms (anular un pago o marcar incobrable: evita
 // activarlo al guardar el celular en el bolsillo). Anillo de progreso alrededor.
@@ -12,39 +12,7 @@ const props = defineProps({
     done: Boolean,
 });
 const emit = defineEmits(['complete', 'cancel']);
-
-const progress = ref(0);
-const holding = ref(false);
-let frame = 0;
-let startedAt = 0;
-
-const tick = (now) => {
-    progress.value = Math.min(100, ((now - startedAt) / props.duration) * 100);
-    if (progress.value >= 100) {
-        holding.value = false;
-        emit('complete');
-        return;
-    }
-    frame = requestAnimationFrame(tick);
-};
-
-const press = (event) => {
-    if (props.done) return;
-    event.currentTarget.setPointerCapture?.(event.pointerId);
-    holding.value = true;
-    startedAt = performance.now();
-    frame = requestAnimationFrame(tick);
-};
-
-const release = () => {
-    if (!holding.value) return;
-    cancelAnimationFrame(frame);
-    holding.value = false;
-    progress.value = 0;
-    emit('cancel');
-};
-
-onBeforeUnmount(() => cancelAnimationFrame(frame));
+const { progress, holding, press, release } = useHoldPress(props, { onComplete: () => emit('complete'), onCancel: () => emit('cancel') });
 </script>
 
 <template>

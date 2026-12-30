@@ -1,5 +1,6 @@
 <script setup>
-import { computed, onBeforeUnmount, ref, useAttrs, watch } from 'vue';
+import { computed, useAttrs } from 'vue';
+import { useFilePreview } from '@/components/ui/inputs/useFilePreview';
 
 // Casilla para una foto (cliente, cédula, casa, negocio o evidencia del pago) con vista previa. v-model = File | null.
 defineOptions({ inheritAttrs: false });
@@ -23,22 +24,7 @@ const props = defineProps({
     capture: { type: String, default: undefined },
 });
 const model = defineModel({ default: null });
-const objectUrl = ref(null);
-
-watch(
-    model,
-    (file) => {
-        if (objectUrl.value) URL.revokeObjectURL(objectUrl.value);
-        objectUrl.value = file instanceof Blob ? URL.createObjectURL(file) : null;
-    },
-    { immediate: true },
-);
-onBeforeUnmount(() => objectUrl.value && URL.revokeObjectURL(objectUrl.value));
-
-const preview = computed(() => objectUrl.value ?? props.previewUrl);
-const onChange = (event) => {
-    model.value = event.target.files?.[0] ?? null;
-};
+const { preview, choose } = useFilePreview(model, props);
 </script>
 
 <template>
@@ -61,6 +47,6 @@ const onChange = (event) => {
             <span class="text-label font-semibold">{{ title }}</span>
             <span :class="['text-caption', invalid ? 'font-semibold text-danger' : 'text-muted-foreground']">{{ invalid && errorText ? errorText : hint }}</span>
         </template>
-        <input v-bind="inputAttrs" class="absolute inset-0 cursor-pointer opacity-0" type="file" :accept="accept" :capture="capture" :aria-label="title" @change="onChange" />
+        <input v-bind="inputAttrs" class="absolute inset-0 cursor-pointer opacity-0" type="file" :accept="accept" :capture="capture" :aria-label="title" @change="choose" />
     </label>
 </template>

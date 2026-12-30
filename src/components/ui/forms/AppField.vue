@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { useFieldGroup } from '@/components/ui/forms/useFieldGroup';
 
 // Etiqueta + control (slot) + ayuda o error. `name` enlaza la etiqueta con el control (id = name).
 // Si adentro no hay un control con ese id (chips, opciones, fotos), la etiqueta nombra al grupo (role="group").
@@ -10,13 +10,7 @@ const props = defineProps({
     hint: { type: String, default: '' },
     required: Boolean,
 });
-const root = ref(null);
-const isGroup = ref(false);
-onMounted(() => {
-    if (!props.name || !root.value) return;
-    const control = root.value.querySelector(`[id="${CSS.escape(props.name)}"]`);
-    isGroup.value = !control || !control.matches('input, textarea, select, button, [role=combobox], [contenteditable]');
-});
+const { root, isGroup } = useFieldGroup(props);
 const labelId = () => `${props.name}-label`;
 const errorId = () => `${props.name}-error`;
 </script>
