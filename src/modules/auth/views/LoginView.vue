@@ -23,7 +23,7 @@ const {
 
     <form v-if="step === 'login'" class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <AppField label="Celular o correo" name="login-identifier" :error="identifierError">
-        <AppInput id="login-identifier" v-model="identifier" icon="icon-[solar--user-rounded-linear]" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="300 123 4567 o tu@correo.com" autofocus />
+        <AppInput id="login-identifier" v-model="identifier" icon="icon-[solar--user-rounded-linear]" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Tu celular o tu@correo.com" autofocus />
       </AppField>
       <AppButtonNext type="submit" block :loading="lookingUp" />
     </form>
@@ -50,7 +50,7 @@ const {
 
     <div class="flex flex-col items-center gap-3 border-t border-border pt-5 text-center">
       <p class="text-body-sm text-muted-foreground">¿Tu negocio aún no usa Cobro Fácil? Pide el registro y te creamos el acceso. Si ya lo usa, pídeselo al administrador.</p>
-      <AppButtonWhatsApp :phone="accessRequest.phone" :message="accessRequest.message" label="Pedir registro por WhatsApp" block />
+      <AppButtonWhatsApp :phone="accessRequest.phone" :country="accessRequest.country" :message="accessRequest.message" label="Pedir registro por WhatsApp" block />
     </div>
 
     <LegalConsent />

@@ -1,5 +1,5 @@
 import { computed, ref } from 'vue'
-import { CLIENT_PHOTOS } from '@/modules/clients/constants'
+import { CLIENT_PHOTOS, clientPhotoTitle } from '@/modules/clients/constants'
 import { clientSchema } from '@/modules/clients/validations'
 import { useZodForm } from '@/lib/validation'
 import { validatePermissions } from '@/plugins/permissions'
@@ -75,6 +75,7 @@ export const useClientDataForm = (client = ref(null)) => {
     update: (key, value) => { form.values.value[key] = value },
     photos: computed(() => CLIENT_PHOTOS.map((slot) => ({
       ...slot,
+      title: clientPhotoTitle(slot),
       file: form.values.value[slot.field],
       previewUrl: form.values.value[`remove_${slot.field}`] ? null : savedUrl(slot.field),
       canRemove: !!savedUrl(slot.field) && !form.values.value[`remove_${slot.field}`] && !form.values.value[slot.field],

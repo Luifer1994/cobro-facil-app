@@ -7,6 +7,8 @@ import { AppInputMoney, AppSelect, AppTextarea } from '@/components/ui/inputs'
 import { CashAccountsList, CashOpenModal, CashTopUpModal } from '@/modules/cashSessions/components'
 import { useCashSessionDetail } from '@/modules/cashSessions/composables'
 import { PaymentMethodIdentity } from '@/modules/paymentMethods/components'
+import { country } from '@/lib/country'
+import { money } from '@/lib/format'
 
 const {
   loading, notFound, session, isOpen, title, eyebrow, accounts, activity, expectedLabel, negative, others, othersTotal, topUps, result,
@@ -76,7 +78,7 @@ const {
             <AppAlert v-if="overDelivered" tone="danger">{{ overDelivered }}</AppAlert>
             <AppAlert v-if="difference" :tone="difference.tone" :title="difference.title">{{ difference.text }}</AppAlert>
             <AppField label="Nota" name="cash-close-note" :required="!!difference && difference.tone !== 'success'" :error="closeError('note')">
-              <AppTextarea id="cash-close-note" v-model="closeNote" :rows="2" :maxlength="255" placeholder="Ej.: faltan $ 2.000 de un cambio, los repone mañana" />
+              <AppTextarea id="cash-close-note" v-model="closeNote" :rows="2" :maxlength="255" :placeholder="`Ej.: faltan ${money(country().money.sample * 0.02)} de un cambio, los repone mañana`" />
             </AppField>
             <AppButtonSave type="submit" label="Liquidar caja" block :loading="closing" :disabled="!canClose" />
           </form>

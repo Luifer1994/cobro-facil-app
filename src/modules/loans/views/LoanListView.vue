@@ -5,6 +5,7 @@ import { AppPageHeader, AppProgress, AppStatCard } from '@/components/ui/display
 import { AppChip, AppDateRangeFilter, AppInputSearch, AppSelect } from '@/components/ui/inputs'
 import { ClientIdentity } from '@/modules/clients/components'
 import { useLoanList } from '@/modules/loans/composables'
+import { documentName } from '@/lib/country'
 
 const {
   search, filters, rows, kpis, columns, filterOptions, setFilter, layout, pagination, setPage, hasMore, loadMore,
@@ -43,7 +44,7 @@ const {
     @clear-filters="clearFilters"
   >
     <template #toolbar>
-      <AppInputSearch v-model="search" placeholder="Cliente, cédula o número de crédito" />
+      <AppInputSearch v-model="search" :placeholder="`Cliente, ${documentName()} o número de crédito`" />
     </template>
     <template #filters>
       <AppDateRangeFilter v-model="dateRange" v-model:field="dateBy" :today="today" :fields="dateFields" :presets="datePresets" />

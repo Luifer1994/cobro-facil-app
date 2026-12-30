@@ -8,7 +8,7 @@ import { useTenantForm } from '@/modules/tenants/composables'
 
 const {
   loading, title, description, details, submitLabel, editing,
-  name, documentType, documentNumber, documentTypes, phone, accessEmail,
+  name, country, countryOptions, countryHint, place, currency, currencies, timezone, timezones, documentType, documentNumber, documentTypes, phone, accessEmail,
   adminName, email, password, isActive, error, saving, save, cancel,
 } = useTenantForm()
 </script>
@@ -25,16 +25,25 @@ const {
           <AppField label="Nombre del negocio" name="tenant-name" required :error="error('name')">
             <AppInput id="tenant-name" v-model="name" icon="icon-[solar--shop-2-linear]" placeholder="Inversiones La Esperanza" />
           </AppField>
+          <AppField label="País" name="tenant-country" required :hint="countryHint" :error="error('country')">
+            <AppSelect id="tenant-country" v-model="country" :options="countryOptions" />
+          </AppField>
+          <AppField v-if="currencies.length > 1" label="Moneda" name="tenant-currency" required :error="error('currency')">
+            <AppSelect id="tenant-currency" v-model="currency" :options="currencies" />
+          </AppField>
+          <AppField v-if="timezones.length > 1" label="Zona horaria" name="tenant-timezone" required hint="Con ella se cierran los días y las cajas." :error="error('timezone')">
+            <AppSelect id="tenant-timezone" v-model="timezone" :options="timezones" />
+          </AppField>
           <div class="grid gap-4 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
             <AppField label="Tipo de documento" name="tenant-document-type" required :error="error('document_type')">
               <AppSelect id="tenant-document-type" v-model="documentType" :options="documentTypes" />
             </AppField>
             <AppField label="Número de documento" name="tenant-document" required :error="error('document_number')">
-              <AppInputDocument id="tenant-document" v-model="documentNumber" :document-type="documentType" />
+              <AppInputDocument id="tenant-document" v-model="documentNumber" :document-type="documentType" :country="place" />
             </AppField>
           </div>
           <AppField label="Celular" name="tenant-phone" required hint="Para llamarlo o escribirle por WhatsApp." :error="error('phone')">
-            <AppInputTel id="tenant-phone" v-model="phone" />
+            <AppInputTel id="tenant-phone" v-model="phone" :country="place" />
           </AppField>
           <AppField v-if="editing" label="Correo" name="tenant-access-email" hint="Es el acceso de su administrador; no se cambia aquí.">
             <AppInputEmail id="tenant-access-email" :model-value="accessEmail" disabled />

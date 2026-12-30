@@ -7,6 +7,7 @@ import { AppInput, AppPhotoUpload, AppSwitch } from '@/components/ui/inputs'
 import { AppModal } from '@/components/ui/overlays'
 import { PaymentMethodIdentity, PaymentMethodQr } from '@/modules/paymentMethods/components'
 import { useMyAccounts } from '@/modules/paymentMethods/composables'
+import { country } from '@/lib/country'
 
 const {
   loading, accounts, canEdit,
@@ -16,7 +17,7 @@ const {
 </script>
 
 <template>
-  <AppPageHeader eyebrow="Caja" title="Mis cuentas" description="Tu Nequi o tu banco: donde te consignan la base, donde el cliente te puede pagar y desde donde prestas o pagas gastos.">
+  <AppPageHeader eyebrow="Caja" title="Mis cuentas" :description="`Tu ${country().wallet} o tu banco: donde te consignan la base, donde el cliente te puede pagar y desde donde prestas o pagas gastos.`">
     <AppButton v-if="canEdit" label="Agregar cuenta" icon="icon-[solar--add-circle-linear]" @click="startAccount()" />
   </AppPageHeader>
 
@@ -24,7 +25,7 @@ const {
 
   <AppLoading v-if="loading" variant="cards" :rows="2" />
 
-  <AppEmpty v-else-if="!accounts.length" icon="icon-[solar--card-2-linear]" title="Aún no tienes cuentas" description="Si te consignan a tu Nequi o cobras a tu cuenta, agrégala: así tu caja sabe cuánto tienes en ella.">
+  <AppEmpty v-else-if="!accounts.length" icon="icon-[solar--card-2-linear]" title="Aún no tienes cuentas" :description="`Si te consignan a tu ${country().wallet} o cobras a tu cuenta, agrégala: así tu caja sabe cuánto tienes en ella.`">
     <AppButton v-if="canEdit" label="Agregar cuenta" icon="icon-[solar--add-circle-linear]" @click="startAccount()" />
   </AppEmpty>
 
@@ -44,7 +45,7 @@ const {
 
   <AppModal v-model:visible="accountFormVisible" :title="accountEditing ? 'Editar cuenta' : 'Agregar cuenta'" description="Solo tú la ves al cobrar, prestar y gastar. Su saldo hace parte de tu caja.">
     <form class="flex flex-col gap-4" novalidate @submit.prevent="saveAccount">
-      <AppField label="Nombre" name="own-account-name" required :error="accountError('name')"><AppInput id="own-account-name" v-model="accountName" placeholder="Ej.: Nequi" :maxlength="60" /></AppField>
+      <AppField label="Nombre" name="own-account-name" required :error="accountError('name')"><AppInput id="own-account-name" v-model="accountName" :placeholder="`Ej.: ${country().wallet}`" :maxlength="60" /></AppField>
       <AppField label="Número o celular" name="own-account-number" :error="accountError('account_number')"><AppInput id="own-account-number" v-model="accountNumber" inputmode="numeric" :maxlength="40" /></AppField>
       <AppField label="A nombre de" name="own-account-holder" :error="accountError('account_holder')"><AppInput id="own-account-holder" v-model="accountHolder" :maxlength="120" /></AppField>
       <div class="grid gap-4 sm:grid-cols-2">

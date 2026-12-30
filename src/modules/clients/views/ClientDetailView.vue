@@ -31,7 +31,7 @@ const {
           <div class="flex flex-wrap items-center gap-4">
             <AppAvatar :name="client.name" :src="client.photo_url" size="xl" />
             <div class="flex min-w-0 flex-1 flex-col gap-2">
-              <span class="text-body-sm text-muted-foreground">CC {{ documentLabel }}</span>
+              <span class="text-body-sm text-muted-foreground">{{ documentLabel }}</span>
               <div class="flex flex-wrap gap-2">
                 <AppBadge v-if="client.is_blocked" :label="status.label" :tone="status.tone" dot />
                 <AppBadge v-if="payState" :label="payState.label" :tone="payState.tone" dot />

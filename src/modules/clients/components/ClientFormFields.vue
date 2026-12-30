@@ -5,6 +5,7 @@ import { AppCard } from '@/components/ui/display'
 import { AppAlert } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
 import { AppInput, AppInputDocument, AppInputTel, AppPhotoUpload, AppSwitch } from '@/components/ui/inputs'
+import { capitalize, country, documentName } from '@/lib/country'
 
 // Los campos del cliente, para la pantalla de Clientes y para `ClientCreateModal` (al prestar). Lo de siempre a la
 // vista (cédula, nombre, celular, dirección, foto y la casa); lo demás en "Más datos (opcional)", plegado.
@@ -30,13 +31,13 @@ const emit = defineEmits(['update', 'set-photo', 'remove-photo', 'clear-location
     <div class="flex flex-col gap-5">
       <!-- Lo necesario. -->
       <div class="grid gap-4 sm:grid-cols-2">
-        <AppField label="Cédula" name="client-document" required :hint="documentChecking ? 'Revisando si ya está registrada…' : undefined" :error="error('document_number')">
+        <AppField :label="capitalize(documentName())" name="client-document" required :hint="documentChecking ? 'Revisando si ya está en tus clientes…' : undefined" :error="error('document_number')">
           <AppInputDocument id="client-document" :model-value="values.document_number" @update:model-value="emit('update', 'document_number', $event)" />
         </AppField>
         <AppField label="Nombre completo" name="client-name" required :error="error('name')">
           <AppInput id="client-name" :model-value="values.name" icon="icon-[solar--user-linear]" placeholder="María Fernanda Ospino" autocomplete="off" :autofocus="plain" @update:model-value="emit('update', 'name', $event)" />
         </AppField>
-        <AppAlert v-if="documentTaken" tone="warning" :title="`Esa cédula ya es de ${documentTaken.name}`" class="sm:col-span-2">
+        <AppAlert v-if="documentTaken" tone="warning" :title="`${capitalize(documentName('ese'))} ya es de ${documentTaken.name}`" class="sm:col-span-2">
           Un cliente se registra una sola vez.
           <template v-if="$slots['taken-action']" #action><slot name="taken-action" /></template>
         </AppAlert>
@@ -44,7 +45,7 @@ const emit = defineEmits(['update', 'set-photo', 'remove-photo', 'clear-location
           <AppInputTel id="client-phone" :model-value="values.phone" @update:model-value="emit('update', 'phone', $event)" />
         </AppField>
         <AppField label="Dirección" name="client-address" :error="error('address')">
-          <AppInput id="client-address" :model-value="values.address" icon="icon-[solar--map-point-linear]" placeholder="Cra 5 # 13-13" @update:model-value="emit('update', 'address', $event)" />
+          <AppInput id="client-address" :model-value="values.address" icon="icon-[solar--map-point-linear]" :placeholder="country().code === 'CO' ? 'Cra 5 # 13-13' : 'Calle y número'" @update:model-value="emit('update', 'address', $event)" />
         </AppField>
       </div>
 
@@ -103,7 +104,7 @@ const emit = defineEmits(['update', 'set-photo', 'remove-photo', 'clear-location
         <summary class="flex cursor-pointer items-center justify-between gap-3 px-4 py-3 marker:content-none">
           <span class="flex flex-col">
             <b class="text-body-sm">Más datos <span class="font-normal text-muted-foreground">(opcional)</span></b>
-            <span class="text-caption text-muted-foreground">Barrio, oficio, referencia y fotos de cédula, casa y negocio</span>
+            <span class="text-caption text-muted-foreground">Barrio, oficio, referencia y fotos de {{ documentName() }}, casa y negocio</span>
           </span>
           <span class="icon-[solar--alt-arrow-down-linear] size-5 shrink-0 text-muted-foreground transition group-open:rotate-180" aria-hidden="true" />
         </summary>

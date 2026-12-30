@@ -2,6 +2,7 @@
 import { AppWeekdays } from '@/components/ui/cobro'
 import { AppField } from '@/components/ui/forms'
 import { AppSelectButton, AppSwitch } from '@/components/ui/inputs'
+import { holidaysWord } from '@/lib/country'
 
 // "Más opciones" de un crédito, plegado: ya vienen con las del negocio (o las del crédito anterior) y casi nunca se tocan.
 // `summary` dice cómo están sin abrir; `open` lo abre solo si hay un error ahí. Los cargos van en el slot.
@@ -29,7 +30,7 @@ const rounding = defineModel('rounding', { type: Number, default: 100 })
       <AppField label="Días que NO se cobra" name="loan-off-days" hint="Toca un día para quitarlo o volverlo a poner." :error="error('off_days')">
         <AppWeekdays v-model="offDays" />
       </AppField>
-      <AppSwitch v-model="skipHolidays" name="loan-holidays" label="Saltar festivos de Colombia: la cuota pasa al siguiente día hábil" />
+      <AppSwitch v-model="skipHolidays" name="loan-holidays" :label="`Saltar ${holidaysWord()}: la cuota pasa al siguiente día hábil`" />
       <AppField label="Redondear la cuota a" name="loan-rounding" :error="error('rounding')">
         <AppSelectButton v-model="rounding" :options="roundingOptions" size="sm" />
       </AppField>

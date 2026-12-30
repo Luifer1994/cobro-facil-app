@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { setCountry } from '@/lib/country'
 
 const decode = (value) => {
   if (!value) return []
@@ -16,6 +17,9 @@ export const useAuthStore = defineStore('auth', () => {
   // Rutas en las que trabaja (todas con routes-all-access) y la activa, que viaja en X-Route-ID.
   const routes = ref([])
   const activeRouteId = ref(null)
+
+  // La moneda, los celulares, los documentos y los festivos son los del país del negocio (también al abrir la app).
+  watch(tenant, (value) => setCountry(value?.country, value?.currency), { immediate: true, flush: 'sync', deep: true })
 
   const isAuthenticated = computed(() => !!token.value)
   const hasTenant = computed(() => !!tenantId.value)

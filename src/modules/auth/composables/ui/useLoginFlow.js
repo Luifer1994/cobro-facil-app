@@ -3,7 +3,8 @@ import { useLogin, useValidateLogin } from '@/modules/auth/composables/mutations
 import { loginIdentifierSchema, loginPasswordSchema } from '@/modules/auth/validations'
 import { ACCESS_REQUEST, CENTRAL_OPTION, LOGIN_COPY } from '@/modules/auth/constants'
 import { useZodForm } from '@/lib/validation'
-import { digits, phone } from '@/lib/format'
+import { countryOf, isPhone } from '@/lib/country'
+import { normalizePhone, phoneInternational } from '@/lib/format'
 
 /**
  * Login en pasos: celular o correo → negocio (solo si tiene más de uno, o si además es del equipo
@@ -50,7 +51,7 @@ export const useLoginFlow = () => {
   }
 
   const submitPassword = () => passwordForm.submit((values) => {
-    login({ login: loginForm.values.value.login, password: values.password, tenant_id: selectedTenantId.value })
+    login({ login: loginForm.values.value.login, password: values.password, tenant_id: selectedTenantId.value, supports_countries: true })
   })
 
   const submit = () => {
@@ -65,7 +66,10 @@ export const useLoginFlow = () => {
 
   const identifierLabel = computed(() => {
     const value = identifier.value.trim()
-    return value.includes('@') ? value : `+57 ${phone(digits(value).slice(-10))}`
+    if (value.includes('@')) return value
+    const place = countryOf(tenants.value.find((item) => item.id === selectedTenantId.value)?.country)
+    const number = normalizePhone(value, place)
+    return isPhone(number, place) ? phoneInternational(number, place) : value
   })
 
   return {

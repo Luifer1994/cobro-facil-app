@@ -3,7 +3,7 @@ import { computed, useAttrs } from 'vue';
 
 // Input "todo en uno" sobre PrimeVue: text/email/tel/search → InputText · password → Password ·
 // textarea → Textarea. 40px, píldora sobre `field`. `icon` va en un disco a la izquierda (como la
-// diseño); `prefix` fijo ("+57").
+// diseño); `prefix` fijo ("+57", "+593").
 // Pasa `name` por $attrs para que @primevue/forms registre el campo.
 defineOptions({ inheritAttrs: false });
 const props = defineProps({
@@ -60,7 +60,7 @@ const count = computed(() => String(model.value ?? '').length);
             :maxlength="maxlength"
             :invalid="invalid"
             fluid
-            :class="['!h-10 !bg-field', icon ? '!pl-11' : prefix && '!pl-13']"
+            :class="['!h-10 !bg-field', icon ? '!pl-11' : prefix && (prefix.length > 3 ? '!pl-15' : '!pl-13')]"
         />
         <span v-if="icon && type !== 'textarea'" class="pointer-events-none absolute left-1.5 top-1.5 grid size-7 place-items-center rounded-full bg-muted text-foreground" aria-hidden="true">
             <span :class="[icon, 'size-4']" />

@@ -7,6 +7,7 @@ import { useClientDataForm } from '@/modules/clients/composables/forms/useClient
 import { useBackNavigation } from '@/composables/navigation'
 import { useNotify } from '@/composables/feedback'
 import { validatePermissions } from '@/plugins/permissions'
+import { documentName } from '@/lib/country'
 
 const existingTo = (found) => ({ name: validatePermissions('clients-update') ? 'clients-edit' : 'clients-show', params: { id: found.id } })
 
@@ -64,8 +65,8 @@ export const useClientForm = () => {
     title: computed(() => (editing.value ? `Editar ${client.value?.name ?? 'cliente'}` : 'Nuevo cliente')),
     description: computed(() => {
       if (editing.value) return 'Corrige sus datos, el pin de la casa o sus fotos.'
-      if (lookup.status.value === 'missing' && lookup.checkedOffline.value) return 'Sin señal: regístralo ya. Al subir se revisa que la cédula no esté repetida.'
-      return lookup.status.value === 'missing' ? 'No está registrado: completa sus datos.' : 'Empieza por la cédula: si ya existe, traemos sus datos.'
+      if (lookup.status.value === 'missing' && lookup.checkedOffline.value) return `Sin señal: regístralo ya. Al subir se revisa que ${documentName('el')} no se repita.`
+      return lookup.status.value === 'missing' ? 'No está registrado: completa sus datos.' : `Empieza por ${documentName('el')}: si ya existe, traemos sus datos.`
     }),
     submitLabel: computed(() => (editing.value ? 'Guardar cambios' : 'Registrar cliente')),
     values: fields.values,

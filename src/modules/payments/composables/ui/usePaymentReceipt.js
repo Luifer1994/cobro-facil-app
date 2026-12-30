@@ -2,7 +2,8 @@ import { computed, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useGetPaymentById, useGetPaymentDay } from '@/modules/payments/composables/queries'
 import { useVoidPayment } from '@/modules/payments/composables/mutations'
-import { money } from '@/lib/format'
+import { country } from '@/lib/country'
+import { documentLabel, money } from '@/lib/format'
 import { parseDate } from '@/lib/loan'
 import { validatePermissions } from '@/plugins/permissions'
 import { useReturnTo } from '@/composables/navigation'
@@ -28,7 +29,7 @@ export const usePaymentReceipt = () => {
     if (!value) return null
     return {
       business: value.business?.name ?? '',
-      nit: value.business?.document_number ?? '',
+      document: documentLabel(value.business?.document_type ?? country().business[0].type, value.business?.document_number),
       number: value.receipt,
       date: stamp(value.recorded_at),
       client: value.client?.name ?? '',

@@ -5,7 +5,7 @@ import { useCreatePayment } from '@/modules/payments/composables/mutations'
 import { useSaveClientLocation } from '@/modules/clients/composables/mutations'
 import { useCurrentPosition } from '@/composables/device'
 import { useBackNavigation, useReturnTo } from '@/composables/navigation'
-import { distance as distanceLabel, documentNumber, initials, money } from '@/lib/format'
+import { distance as distanceLabel, initials, money, personDocument } from '@/lib/format'
 import { dateKey } from '@/lib/loan'
 import { distanceMeters } from '@/lib/utils'
 import { uuidv7 } from '@/sync/outbox'
@@ -94,7 +94,7 @@ export const usePaymentForm = () => {
     failed: isError,
     failedMessage: computed(() => errorMessage.value || 'No pudimos abrir este crédito.'),
     loan,
-    clientDetail: computed(() => (loan.value ? `${loan.value.code} · CC ${documentNumber(loan.value.client?.document_number, 'CC')}` : '')),
+    clientDetail: computed(() => (loan.value ? `${loan.value.code} · ${personDocument(loan.value.client?.document_number)}` : '')),
     figures: computed(() => (loan.value
       ? [
           { label: 'Cuota', value: money(loan.value.installment_amount) },

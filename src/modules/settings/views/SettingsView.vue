@@ -8,6 +8,7 @@ import { AppCheckboxGroup, AppInputMoney, AppInputNumber, AppRadioGroup, AppSele
 import { LoanChargeList } from '@/modules/loans/components'
 import { SettingsInterestOptions, SettingsSwitchRow } from '@/modules/settings/components'
 import { useSettingsForm } from '@/modules/settings/composables'
+import { holidaysWord } from '@/lib/country'
 
 const {
   loading, canEdit, interestOptions, defaultInterest, newInterest, canAddInterest, addInterest, removeInterest,
@@ -43,7 +44,7 @@ const {
           <AppField name="settings-off-days" :error="error('off_days')">
             <AppWeekdays v-model="offDays" />
           </AppField>
-          <SettingsSwitchRow v-model="skipHolidays" name="settings-holidays" title="No cobrar en festivos" :description="holidays.length ? `Próximos: ${holidays.join(', ')}` : undefined" />
+          <SettingsSwitchRow v-model="skipHolidays" name="settings-holidays" :title="`No cobrar en ${holidaysWord()}`" :description="holidays.length ? `Próximos: ${holidays.join(', ')}` : undefined" />
           <AppField label="Frecuencias permitidas" name="settings-frequencies" :error="error('frequencies')">
             <AppCheckboxGroup v-model="frequencies" :options="frequencyOptions" name="settings-frequencies" :columns="2" />
           </AppField>

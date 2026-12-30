@@ -6,12 +6,13 @@ import { useGetLoanById, useGetLoanContext, useGetLoansByClient } from '@/module
 import { useCreateLoan, useRenewLoan } from '@/modules/loans/composables/mutations'
 import { useLoanDelivery, useLoanPlan } from '@/modules/loans/composables/ui'
 import { INSTALLMENT_SUGGESTIONS, WEEKDAY_NAMES } from '@/modules/loans/constants'
-import { FREQUENCY_OPTIONS, ROUNDING_OPTIONS } from '@/modules/settings/constants'
+import { FREQUENCY_OPTIONS, roundingOptions } from '@/modules/settings/constants'
 import { loanSchema } from '@/modules/loans/validations'
 import { useZodForm } from '@/lib/validation'
 import { useBackNavigation, useReturnTo } from '@/composables/navigation'
-import { documentNumber, money, phone } from '@/lib/format'
+import { money, personDocument, phone } from '@/lib/format'
 import { validatePermissions } from '@/plugins/permissions'
+import { country, holidaysWord } from '@/lib/country'
 
 const emptyLoan = () => ({
   client_id: '',
@@ -22,7 +23,7 @@ const emptyLoan = () => ({
   every_days: null,
   off_days: [0],
   skip_holidays: true,
-  rounding: 100,
+  rounding: country().money.rounding,
   charges: [],
   disbursements: [],
 })
@@ -145,7 +146,7 @@ export const useLoanForm = () => {
     const charges = terms.charges.length
     return [
       days ? `No se cobra ${days}` : 'Se cobra todos los días',
-      terms.skip_holidays ? 'salta festivos' : 'cobra festivos',
+      `${terms.skip_holidays ? 'salta' : 'cobra'} ${holidaysWord()}`,
       charges ? `${charges} ${charges === 1 ? 'cargo' : 'cargos'}` : 'sin cargos',
     ].join(' · ')
   })
@@ -167,7 +168,7 @@ export const useLoanForm = () => {
     selectClient,
     client,
     clientDetail: computed(() => (client.value
-      ? [`CC ${documentNumber(client.value.document_number, 'CC')}`, client.value.phone && phone(client.value.phone)].filter(Boolean).join(' · ')
+      ? [personDocument(client.value.document_number), client.value.phone && phone(client.value.phone)].filter(Boolean).join(' · ')
       : '')),
     clientTo: computed(() => (client.value && validatePermissions('clients-show') ? { name: 'clients-show', params: { id: client.value.id } } : null)),
     canChangeClient: computed(() => !renewRouteId.value),
@@ -196,7 +197,7 @@ export const useLoanForm = () => {
     interestOptions: computed(() => (context.value?.settings.interest_options ?? []).map((rate) => ({ label: `${rate} %`, value: Number(rate) }))),
     canChangeInterest,
     frequencyOptions: computed(() => FREQUENCY_OPTIONS.filter((option) => context.value?.settings.frequencies.includes(option.value))),
-    roundingOptions: ROUNDING_OPTIONS,
+    roundingOptions: computed(roundingOptions),
     optionsLabel,
     optionsOpen: computed(() => OPTION_KEYS.some((key) => form.groupError(key)) || !!form.groupError('charges')),
     chargeItems: delivery.chargeItems,

@@ -5,6 +5,7 @@ import { AppProgress } from '@/components/ui/display'
 import { AppChip, AppInputSearch, AppSelect } from '@/components/ui/inputs'
 import { ClientIdentity } from '@/modules/clients/components'
 import { useRouteLoanTab } from '@/modules/collectionRoutes/composables'
+import { documentName } from '@/lib/country'
 
 // Créditos de una ruta (la cartera de ahora). Avisa su total para el contador de la pestaña.
 const props = defineProps({ routeId: { type: String, required: true } })
@@ -41,7 +42,7 @@ const {
       @clear-filters="clearFilters"
     >
       <template #toolbar>
-        <AppInputSearch v-model="search" placeholder="Cliente, cédula o número de crédito" />
+        <AppInputSearch v-model="search" :placeholder="`Cliente, ${documentName()} o número de crédito`" />
       </template>
       <template #filters>
         <AppSelect v-model="filters.frequency" :options="frequencyOptions" size="sm" placeholder="Toda frecuencia" aria-label="Frecuencia" class="shrink-0" />

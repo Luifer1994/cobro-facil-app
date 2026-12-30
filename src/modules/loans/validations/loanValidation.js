@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { country } from '@/lib/country'
+import { money } from '@/lib/format'
 
 /** Un cargo al prestar (seguro, papelería…). Lo usan la configuración del negocio y el crédito. */
 export const loanChargeSchema = z.object({
@@ -11,7 +13,8 @@ export const loanChargesSchema = z.array(loanChargeSchema).max(5, 'Máximo 5 car
   .refine((charges) => new Set(charges.map((charge) => charge.name.trim().toLowerCase())).size === charges.length, 'No repitas el nombre de un cargo')
 
 const loanTermsSchema = z.object({
-  amount: z.number({ error: 'Escribe cuánta plata le entregas' }).int().min(1000, 'Presta por lo menos $ 1.000'),
+  amount: z.number({ error: 'Escribe cuánta plata le entregas' }).int()
+    .refine((value) => value >= country().money.min_loan, { error: () => `Presta por lo menos ${money(country().money.min_loan)}` }),
   interest_rate: z.number({ error: 'Elige el interés' }).min(0, 'No puede ser negativo').max(100, 'Máximo 100 %'),
   installments_count: z.number({ error: 'Escribe el número de cuotas' }).int().min(1, 'Por lo menos 1 cuota').max(366, 'Máximo 366 cuotas'),
   frequency: z.string().min(1, 'Elige cada cuánto paga'),

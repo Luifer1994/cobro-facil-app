@@ -1,3 +1,4 @@
+import { country } from '@/lib/country'
 import { money } from '@/lib/format'
 
 /**
@@ -30,10 +31,13 @@ export function readChartTokens() {
   }
 }
 
-/** Pesos cortos para los ejes: 1,2 M · 850 mil. */
-export const shortMoney = (value) => (value >= 1e6
-  ? `${(value / 1e6).toLocaleString('es-CO', { maximumFractionDigits: 1 })} M`
-  : value >= 1e3 ? `${Math.round(value / 1e3)} mil` : String(value))
+/** Plata corta para los ejes: 1,2 M · 850 mil. */
+export const shortMoney = (amount) => {
+  const { units, locale } = country().money
+  const value = amount / units
+  if (value >= 1e6) return `${(value / 1e6).toLocaleString(locale, { maximumFractionDigits: 1 })} M`
+  return value >= 1e3 ? `${Math.round(value / 1e3)} mil` : String(value)
+}
 
 export function tooltip(t, label = (ctx) => money(ctx.parsed.y ?? ctx.parsed)) {
   return {
@@ -51,7 +55,7 @@ export function tooltip(t, label = (ctx) => money(ctx.parsed.y ?? ctx.parsed)) {
   }
 }
 
-/** Opciones comunes de barras y líneas: sin leyenda, rejilla punteada, eje en pesos cortos. */
+/** Opciones comunes de barras y líneas: sin leyenda, rejilla punteada, eje en plata corta. */
 export function baseOptions(t) {
   return {
     responsive: true,

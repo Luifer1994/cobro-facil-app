@@ -1,4 +1,6 @@
 import { CommandError, commandsFor, enqueue } from '@/sync/outbox'
+import { documentMessage, documentName, isDocument } from '@/lib/country'
+import { normalizeDocument } from '@/lib/format'
 import { compressImage } from '@/sync/files'
 import { findClientByDocument, readClient } from '@/modules/clients/local'
 import { CLIENT_COMMANDS } from '@/modules/clients/offline'
@@ -16,18 +18,21 @@ const clean = (value) => {
 
 /**
  * Registrar o editar un cliente, con o sin señal. `editing` lo dice la pantalla: un cliente de otra ruta se puede editar
- * con señal y no está en la copia del celular (sin eso subiría como nuevo y el cambio se perdería). Revisa lo básico contra el celular (cédula de
- * 5 a 10 números y que no sea de otro cliente) y sube con sus fotos; el servidor vuelve a validar.
+ * con señal y no está en la copia del celular (sin eso subiría como nuevo y el cambio se perdería). Revisa lo básico contra el celular (el
+ * documento del país y que no sea de otro cliente) y sube con sus fotos; el servidor vuelve a validar.
  * `input`: lo de useClientDataForm (campos, fotos como File, `remove_<foto>` al editar). Devuelve { message, data }.
  */
 export async function saveClient(db, { id, editing = false, ...input }, session) {
   const existing = await readClient(db, id)
   const updating = !!existing || editing
-  const documentNumber = String(input.document_number ?? '').replace(/\D/g, '')
-  if (!/^\d{5,10}$/.test(documentNumber)) throw new CommandError('La cédula lleva solo números (entre 5 y 10).', { document_number: ['La cédula lleva solo números (entre 5 y 10).'] })
+  const documentNumber = normalizeDocument(input.document_number)
+  if (!isDocument(documentNumber)) throw new CommandError(`${documentMessage()}.`, { document_number: [`${documentMessage()}.`] })
   if (!clean(input.name)) throw new CommandError('Escribe el nombre del cliente.', { name: ['Escribe el nombre del cliente.'] })
   const owner = await findClientByDocument(db, documentNumber)
-  if (owner && owner.id !== id) throw new CommandError('Ya hay un cliente con esa cédula.', { document_number: ['Ya hay un cliente con esa cédula.'] })
+  if (owner && owner.id !== id) {
+    const message = `Ya hay un cliente con ${documentName('ese')}.`
+    throw new CommandError(message, { document_number: [message] })
+  }
 
   const files = {}
   for (const field of CLIENT_PHOTO_FIELDS) {

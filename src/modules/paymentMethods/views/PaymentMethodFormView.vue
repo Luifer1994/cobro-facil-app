@@ -5,6 +5,7 @@ import { AppEmpty, AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
 import { AppCheckboxGroup, AppInput, AppPhotoUpload, AppSelect, AppSelectButton, AppSwitch } from '@/components/ui/inputs'
 import { usePaymentMethodForm } from '@/modules/paymentMethods/composables'
+import { country } from '@/lib/country'
 
 const {
   loading, notFound, locked, title, submitLabel, name, accountNumber, accountHolder,
@@ -24,10 +25,10 @@ const {
 
   <form v-else class="flex flex-col gap-4" novalidate @submit.prevent="save">
     <div class="grid gap-4 xl:grid-cols-2">
-      <AppCard title="Medio de pago" subtitle="Como lo reconoce el cliente: Nequi, Bancolombia, la cuenta del negocio…">
+      <AppCard title="Medio de pago" :subtitle="`Como lo reconoce el cliente: ${country().wallet}, el banco, la cuenta del negocio…`">
         <div class="flex flex-col gap-4">
           <AppField label="Nombre" name="pm-name" required :error="error('name')">
-            <AppInput id="pm-name" v-model="name" icon="icon-[solar--wallet-linear]" placeholder="Nequi" />
+            <AppInput id="pm-name" v-model="name" icon="icon-[solar--wallet-linear]" :placeholder="country().wallet" />
           </AppField>
           <AppField label="Número de cuenta o celular" name="pm-account" :error="error('account_number')">
             <AppInput id="pm-account" v-model="accountNumber" icon="icon-[solar--card-linear]" inputmode="numeric" placeholder="300 412 7788" />
@@ -52,7 +53,7 @@ const {
           </div>
         </AppCard>
 
-        <AppCard title="¿De quién es?" subtitle="Del negocio: el cliente le paga directo al negocio. De una persona: su Nequi o su banco, donde le consignan y desde donde presta o paga (su saldo es parte de su caja).">
+        <AppCard title="¿De quién es?" :subtitle="`Del negocio: el cliente le paga directo al negocio. De una persona: su ${country().wallet} o su banco, donde le consignan y desde donde presta o paga (su saldo es parte de su caja).`">
           <div class="flex flex-col gap-4">
             <AppSelectButton v-model="kind" :options="kindOptions" size="sm" />
             <AppField v-if="kind === 'personal'" label="¿De quién es la cuenta?" name="pm-owner" required :error="error('owner_id')">

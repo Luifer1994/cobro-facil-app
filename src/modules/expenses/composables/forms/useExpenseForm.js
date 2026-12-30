@@ -7,6 +7,7 @@ import { useCurrentPosition } from '@/composables/device'
 import { useBackNavigation } from '@/composables/navigation'
 import { useBusinessDay } from '@/sync/composables'
 import { uuidv7 } from '@/sync/outbox'
+import { country } from '@/lib/country'
 import { money } from '@/lib/format'
 import { validatePermissions } from '@/plugins/permissions'
 
@@ -71,7 +72,7 @@ export const useExpenseForm = () => {
     mainLabel: split.mainLabel,
     // Sin cuentas propias: enlace para agregar su Nequi (el administrador también se la puede crear).
     addAccountTo: computed(() => (validatePermissions('cash-own') && !(split.methods.value ?? []).some((method) => method.own) ? { name: 'my-accounts' } : null)),
-    canSave: computed(() => !!category.value && amount.value >= 100 && !blocker.value && (!category.value.requires_photo || !!evidence.value)),
+    canSave: computed(() => !!category.value && amount.value >= country().money.min_amount && !blocker.value && (!category.value.requires_photo || !!evidence.value)),
     saving: isPending,
     save: () => create({
       id,

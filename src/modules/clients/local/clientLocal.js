@@ -1,6 +1,8 @@
+import { normalizeDocument } from '@/lib/format'
 import { openCommands } from '@/sync/outbox'
 import { overlay, previewsFor } from '@/sync/projection'
 import { localPage, matchesSearch } from '@/lib/query'
+import { documentName } from '@/lib/country'
 
 /**
  * Clientes de la copia local con lo pendiente encima (creados o editados sin señal). Es el "repository" local del
@@ -25,10 +27,10 @@ export async function clientsById(db, ids) {
 }
 
 export async function findClientByDocument(db, documentNumber) {
-  const digits = String(documentNumber ?? '').replace(/\D/g, '')
-  if (!digits) return null
-  const [base, commands] = await Promise.all([db.clients.where('document_number').equals(digits).first(), openCommands(db)])
-  const pending = previewsFor(commands, 'clients').find((client) => client.document_number === digits)
+  const wanted = normalizeDocument(documentNumber)
+  if (!wanted) return null
+  const [base, commands] = await Promise.all([db.clients.where('document_number').equals(wanted).first(), openCommands(db)])
+  const pending = previewsFor(commands, 'clients').find((client) => client.document_number === wanted)
   return pending ?? base ?? null
 }
 
@@ -50,5 +52,5 @@ export async function lookupClientByDocument(db, documentNumber, remote = null) 
   const local = await findClientByDocument(db, documentNumber)
   if (local) return local
   if (remote) return remote(documentNumber)
-  throw Object.assign(new Error('No hay un cliente con esa cédula.'), { response: { status: 404 } })
+  throw Object.assign(new Error(`No hay un cliente con ${documentName('ese')}.`), { response: { status: 404 } })
 }

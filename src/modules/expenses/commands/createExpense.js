@@ -2,6 +2,7 @@ import { CommandError, enqueue } from '@/sync/outbox'
 import { assertAccountsCover, assertCashOpen } from '@/modules/cashSessions/local'
 import { compressImage } from '@/sync/files'
 import { dateKey } from '@/lib/loan'
+import { country } from '@/lib/country'
 import { money } from '@/lib/format'
 import { readExpenseCategories, spentInCategory } from '@/modules/expenses/local'
 import { readUsableMethods } from '@/modules/paymentMethods/local'
@@ -37,7 +38,7 @@ export async function createExpense(db, { id, categoryId, amount, parts = [], no
   const category = (await readExpenseCategories(db, { onlyActive: true })).find((row) => row.id === categoryId)
   if (!category) throw new CommandError('Elige en qué gastaste.', { expense_category_id: ['Elige en qué gastaste.'] })
   const value = Math.round(Number(amount) || 0)
-  if (value < 100) throw new CommandError('Escribe cuánto gastaste.', { amount: ['Escribe cuánto gastaste.'] })
+  if (value < country().money.min_amount) throw new CommandError('Escribe cuánto gastaste.', { amount: ['Escribe cuánto gastaste.'] })
   if (category.requires_photo && !evidence) throw new CommandError(`Para ${category.name} toma la foto del recibo.`, { evidence: ['Toma la foto del recibo.'] })
 
   const now = new Date()

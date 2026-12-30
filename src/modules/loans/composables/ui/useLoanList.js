@@ -3,9 +3,10 @@ import { useListFilters, useListState } from '@/composables/data'
 import { useGetAllLoans, useGetLoanSummary } from '@/modules/loans/composables/queries'
 import { LOAN_COLUMNS, LOAN_DATE_FIELDS, LOAN_FILTERS, LOAN_FREQUENCY_FILTERS, LOAN_FREQUENCY_PLURAL, LOAN_ORIGIN_FILTERS } from '@/modules/loans/constants'
 import { useBusinessDay } from '@/sync/composables'
-import { documentNumber, money, moneyShort } from '@/lib/format'
+import { money, moneyShort, personDocument } from '@/lib/format'
 import { validatePermissions } from '@/plugins/permissions'
 import { FUTURE_PRESETS, PAST_PRESETS } from '@/lib/dates'
+import { documentName } from '@/lib/country'
 
 /** Cartera de la ruta activa: cifras arriba, chips de estado y búsqueda por cliente, cédula o número de crédito. */
 export const useLoanList = () => {
@@ -33,7 +34,7 @@ export const useLoanList = () => {
       balanceLabel: money(loan.balance),
       progress: loan.total ? Math.round((loan.paid / loan.total) * 100) : 0,
       progressLabel: `${loan.paid_installments} de ${loan.installments_count} cuotas`,
-      detail: `${loan.code} · CC ${documentNumber(loan.client?.document_number, 'CC')}`,
+      detail: `${loan.code} · ${personDocument(loan.client?.document_number)}`,
       terms: `${loan.installments_count} cuotas ${plural} de ${money(loan.installment_amount)}`,
       showTo: { name: 'loans-show', params: { id: loan.id } },
     }
@@ -75,7 +76,7 @@ export const useLoanList = () => {
     summaryLabel: computed(() => (state.total.value === 1 ? '1 crédito' : `${state.total.value} créditos`)),
     empty: computed(() => (filtered.value
       ? { title: 'Sin resultados', text: 'Ningún crédito coincide con la búsqueda y los filtros.' }
-      : { title: 'Aún no hay créditos activos', text: 'Presta el primero: empieza por la cédula del cliente.' })),
+      : { title: 'Aún no hay créditos activos', text: `Presta el primero: empieza por ${documentName('el')} del cliente.` })),
     headerAction: computed(() => (validatePermissions('loans-create') ? { label: 'Nuevo crédito', to: { name: 'loans-create' }, icon: 'icon-[solar--hand-money-linear]' } : null)),
   }
 }

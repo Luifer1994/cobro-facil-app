@@ -2,12 +2,13 @@ import { computed } from 'vue'
 import { useListFilters, useListState } from '@/composables/data'
 import { useGetAllPaymentMethods } from '@/modules/paymentMethods/composables/queries'
 import { PAYMENT_METHOD_COLUMNS, PAYMENT_METHOD_STATUS, PAYMENT_METHOD_STATUS_OPTIONS } from '@/modules/paymentMethods/constants'
+import { isPhone } from '@/lib/country'
 import { phone } from '@/lib/format'
 import { validatePermissions } from '@/plugins/permissions'
 
 const accountLabel = (method) => {
   if (method.is_system) return 'Lo crea el sistema · no se edita'
-  const account = /^\d{10}$/.test(method.account_number ?? '') ? phone(method.account_number) : method.account_number
+  const account = isPhone(method.account_number) ? phone(method.account_number) : method.account_number
   // De quién es: cuenta de una persona (su saldo es de su caja) o del negocio (todos o solo algunas personas).
   const whose = method.owner_id
     ? `Cuenta de ${method.owner ?? 'una persona'}`

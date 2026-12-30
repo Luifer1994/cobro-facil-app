@@ -1,3 +1,6 @@
+import { country } from '@/lib/country'
+import { money } from '@/lib/format'
+
 // Mismas claves que FREQ de src/lib/loan y que el API.
 export const FREQUENCY_OPTIONS = [
   { label: 'Diario', value: 'diario' },
@@ -7,14 +10,14 @@ export const FREQUENCY_OPTIONS = [
   { label: 'Cada N días', value: 'cada' },
 ]
 
-export const ROUNDING_OPTIONS = [
-  { label: '$ 100', value: 100 },
-  { label: '$ 500', value: 500 },
-  { label: '$ 1.000', value: 1000 },
-]
+/** A cuánto se redondea la cuota en la moneda del negocio. */
+export const roundingOptions = () => country().money.roundings.map((value) => ({ label: money(value), value }))
 
-export const OVERPAYMENT_OPTIONS = [
-  { label: 'Abonar a la siguiente cuota', value: 'next', description: 'Ej.: cuota $ 25.000, paga $ 40.000 → mañana debe $ 10.000.' },
+/** Un monto redondo de la moneda del negocio (100.000 en Colombia) para los ejemplos. */
+const sample = (part) => money(country().money.sample * part)
+
+export const overpaymentOptions = () => [
+  { label: 'Abonar a la siguiente cuota', value: 'next', description: `Ej.: cuota ${sample(0.25)}, paga ${sample(0.4)} → mañana debe ${sample(0.1)}.` },
   { label: 'Abonar a las últimas cuotas', value: 'last', description: 'Sigue pagando igual y termina antes.' },
 ]
 

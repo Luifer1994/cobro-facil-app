@@ -35,7 +35,7 @@ const {
     @clear-filters="clearFilters"
   >
     <template #toolbar>
-      <AppInputSearch v-model="search" placeholder="Buscar por nombre, NIT o correo" />
+      <AppInputSearch v-model="search" placeholder="Buscar por nombre, documento o correo" />
     </template>
     <template #filters>
       <AppSelect v-model="filters.active" :options="statusOptions" size="sm" placeholder="Todos los estados" aria-label="Filtrar por estado" class="shrink-0" />

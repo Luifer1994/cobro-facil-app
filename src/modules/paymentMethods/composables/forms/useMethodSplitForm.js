@@ -1,4 +1,5 @@
 import { computed, ref, toValue, watch } from 'vue'
+import { country } from '@/lib/country'
 import { initials, money } from '@/lib/format'
 
 let nextKey = 0
@@ -47,7 +48,7 @@ export const useMethodSplitForm = (methods, amount) => {
       id: method.id,
       label: method.name,
       own: !!method.owner_id,
-      short: method.is_system ? '$' : initials(method.name).slice(0, 2),
+      short: method.is_system ? country().money.symbol : initials(method.name).slice(0, 2),
       bg: method.is_system ? 'var(--primary-soft)' : 'var(--muted)',
       fg: method.is_system ? 'var(--primary-soft-foreground)' : 'var(--foreground)',
     }))),

@@ -2,7 +2,7 @@ import { computed, watch } from 'vue'
 import { useListFilters, useListState } from '@/composables/data'
 import { useGetRouteLoans } from '@/modules/collectionRoutes/composables/queries'
 import { LOAN_COLUMNS, LOAN_FILTERS, LOAN_FREQUENCY_FILTERS, LOAN_FREQUENCY_PLURAL } from '@/modules/loans/constants'
-import { documentNumber, money } from '@/lib/format'
+import { money, personDocument } from '@/lib/format'
 import { validatePermissions } from '@/plugins/permissions'
 
 /**
@@ -36,7 +36,7 @@ export const useRouteLoanTab = (props, emit) => {
         balanceLabel: money(loan.balance),
         progress: loan.total ? Math.round((loan.paid / loan.total) * 100) : 0,
         progressLabel: `${loan.paid_installments} de ${loan.installments_count} cuotas`,
-        detail: `${loan.code} · CC ${documentNumber(loan.client?.document_number, 'CC')}`,
+        detail: `${loan.code} · ${personDocument(loan.client?.document_number)}`,
         terms: `${loan.installments_count} cuotas ${plural} de ${money(loan.installment_amount)}`,
         showTo: canShow ? { name: 'loans-show', params: { id: loan.id } } : null,
       }

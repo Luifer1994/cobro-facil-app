@@ -1,10 +1,12 @@
 /* Cobro Fácil · lógica de créditos (la misma del prototipo).
    - Interés simple sobre el monto: total = monto × (1 + tasa)
    - Cuotas iguales redondeadas; la última ajusta la diferencia
-   - Fechas: se saltan los días sin cobro y los festivos de Colombia (Ley Emiliani)
+   - Fechas: se saltan los días sin cobro y los festivos del país del negocio (en Colombia, Ley Emiliani)
    - Pago: primero lo atrasado, luego la cuota de hoy y lo que sobre abona a las siguientes
    El backend (Laravel) repite este cálculo al guardar: el del celular es para mostrar y para trabajar sin señal. */
-  const pad = n => String(n).padStart(2, '0');
+import { country } from '@/lib/country';
+
+const pad = n => String(n).padStart(2, '0');
 const key = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const parse = s => { if (s instanceof Date) return new Date(s.getFullYear(), s.getMonth(), s.getDate()); const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
@@ -18,11 +20,17 @@ function easter(y) {
 const nextMonday = d => { const w = d.getDay(); return w === 1 ? d : addDays(d, (8 - w) % 7); };
 const cache = {};
 const official = {};
-/** Guarda los festivos oficiales de un año (los trae el API de una fuente pública): [{ date: 'YYYY-MM-DD', name }]. */
-function setHolidays(y, list) { official[y] = new Map(list.map(h => [h.date, h.name])); }
-/** Festivos de Colombia del año: Map 'YYYY-MM-DD' → nombre. Los oficiales si ya llegaron; si no (sin señal), el cálculo local. */
+const NONE = new Map();
+/** Guarda los festivos oficiales de un año del país del negocio (los trae el API de una fuente pública): [{ date: 'YYYY-MM-DD', name }]. */
+function setHolidays(y, list) { official[`${country().code}-${y}`] = new Map(list.map(h => [h.date, h.name])); }
+/**
+ * Festivos del año en el país del negocio: Map 'YYYY-MM-DD' → nombre. Los oficiales; si aún no han llegado (sin señal),
+ * en Colombia se calculan aquí y en los demás países no hay: el servidor arma las cuotas definitivas al subir el crédito.
+ */
 function festivos(y) {
-  if (official[y]) return official[y];
+  const known = official[`${country().code}-${y}`];
+  if (known) return known;
+  if (country().code !== 'CO') return NONE;
   if (cache[y]) return cache[y];
   const E = easter(y), M = new Map();
   const fix = (m, d, n) => M.set(key(new Date(y, m - 1, d)), n);

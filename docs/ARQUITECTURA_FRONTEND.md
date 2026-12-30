@@ -317,7 +317,9 @@ Un módulo que importa composables de otro módulo cuyo barrel también lo impor
 
 **Cliente por cédula.** Para registrar un cliente o prestarle se empieza por la cédula: `useClientLookup` (busca y dice `found` o `missing`) + `ClientDocumentLookup` (campo y botón "Buscar"). Cada pantalla decide qué hacer en `onFound` y `onMissing`.
 
-**Festivos.** Los oficiales los da el API (`useGetHolidays`, año actual y siguiente) y quedan registrados en `lib/loan` con `setHolidays`. Sin señal, `festivos(año)` usa el cálculo local.
+**Países.** `lib/country` tiene el país del negocio con sesión (`country()`, reactivo): moneda, indicativo, celular, documento y festivos. Lo pone `authStore` con `setCountry`; sin país es Colombia. `lib/format` (`money`, `phone`, `whatsappHref`, `documentNumber`…) ya sale en ese país: nunca escribas "$", "+57" o "cédula" fijos, usa esos formatos y `documentName()`. La plata viaja en enteros (centavos donde se usan) y se escribe con `AppInputMoney` y `AppKeypad`. `countries.json` es copia de `resources/countries.json` del API.
+
+**Festivos.** Los oficiales los da el API (`useGetHolidays`, año actual y siguiente) y quedan registrados en `lib/loan` con `setHolidays`. Sin señal, en Colombia `festivos(año)` usa el cálculo local.
 
 ## 11. Checklist de una pantalla nueva
 

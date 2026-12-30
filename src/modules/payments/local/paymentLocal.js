@@ -187,7 +187,7 @@ const matches = (payment, search) => {
   const text = String(search ?? '').trim().toLowerCase()
   if (!text) return true
   const digits = text.replace(/\D/g, '')
-  return String(payment.client?.name ?? '').toLowerCase().includes(text) || (digits && String(payment.client?.document_number ?? '').includes(digits))
+  return String(payment.client?.name ?? '').toLowerCase().includes(text) || (digits && String(payment.client?.document_number ?? '').replace(/\D/g, '').includes(digits)) || String(payment.client?.document_number ?? '').toLowerCase().includes(text)
 }
 
 /** Pagos de un día, paginados como el API (`data`, `current_page`, `last_page`, `per_page`, `total`). */

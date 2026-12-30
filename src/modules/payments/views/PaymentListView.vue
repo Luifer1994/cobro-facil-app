@@ -4,6 +4,7 @@ import { AppBadge, AppPageHeader, AppStatCard } from '@/components/ui/display'
 import { AppChip, AppDatePicker, AppInputSearch } from '@/components/ui/inputs'
 import { ClientIdentity } from '@/modules/clients/components'
 import { usePaymentList } from '@/modules/payments/composables'
+import { documentName } from '@/lib/country'
 
 const {
   search, filters, date, maxDate, rows, kpis, columns, statusOptions, setStatus, methodOptions, setMethod, layout, pagination, setPage, hasMore, loadMore,
@@ -37,7 +38,7 @@ const {
     @clear-filters="clearFilters"
   >
     <template #toolbar>
-      <AppInputSearch v-model="search" placeholder="Cliente, cédula o número de crédito" class="min-w-0 flex-1" />
+      <AppInputSearch v-model="search" :placeholder="`Cliente, ${documentName()} o número de crédito`" class="min-w-0 flex-1" />
       <AppDatePicker v-model="date" :max-date="maxDate" class="w-40" />
     </template>
     <template #filters>

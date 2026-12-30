@@ -31,7 +31,7 @@ const { links } = useLegalLinks()
         </RouterLink>
       </nav>
       <LegalDocument :document="content" :version-note="versionNote" />
-      <AppButtonWhatsApp :phone="contact.phone" :message="contact.message" label="Preguntar por WhatsApp" variant="soft" class="self-start" />
+      <AppButtonWhatsApp :phone="contact.phone" :country="contact.country" :message="contact.message" label="Preguntar por WhatsApp" variant="soft" class="self-start" />
     </main>
   </div>
 </template>

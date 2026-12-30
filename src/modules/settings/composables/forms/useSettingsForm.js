@@ -2,11 +2,12 @@ import { computed, nextTick, ref, watch } from 'vue'
 import { useGetHolidays, useGetSettings } from '@/modules/settings/composables/queries'
 import { useUpdateSettings } from '@/modules/settings/composables/mutations'
 import { settingSchema } from '@/modules/settings/validations'
-import { FREQUENCY_OPTIONS, MAX_INTEREST_OPTIONS, OVERPAYMENT_OPTIONS, ROUNDING_OPTIONS } from '@/modules/settings/constants'
+import { FREQUENCY_OPTIONS, MAX_INTEREST_OPTIONS, overpaymentOptions, roundingOptions } from '@/modules/settings/constants'
 import { LOAN_CHARGE_TYPES, MAX_LOAN_CHARGES } from '@/modules/loans/constants'
 import { useEditableList } from '@/composables/data'
 import { useZodForm } from '@/lib/validation'
 import { addDays, festivos, loanCharges } from '@/lib/loan'
+import { country } from '@/lib/country'
 import { money } from '@/lib/format'
 import { validatePermissions } from '@/plugins/permissions'
 
@@ -18,7 +19,7 @@ const emptySettings = () => ({
   off_days: [0],
   skip_holidays: true,
   frequencies: ['diario', 'semanal', 'quincenal', 'mensual'],
-  rounding: 100,
+  rounding: country().money.rounding,
   overpayment_mode: 'next',
   overdue_after: 3,
   late_fee: null,
@@ -128,11 +129,11 @@ export const useSettingsForm = () => {
     offlineMode: field('offline_mode'),
     whatsappReminders: field('whatsapp_reminders'),
     frequencyOptions: FREQUENCY_OPTIONS,
-    roundingOptions: ROUNDING_OPTIONS,
-    overpaymentOptions: OVERPAYMENT_OPTIONS,
+    roundingOptions: computed(roundingOptions),
+    overpaymentOptions: computed(overpaymentOptions),
     chargeItems: computed(() => charges.value.map((charge) => ({
       ...charge,
-      amountLabel: charge.value ? `En 100 mil: ${money(loanCharges([charge], 100000)[0]?.amount ?? 0)}` : '',
+      amountLabel: charge.value ? `En ${money(country().money.sample)}: ${money(loanCharges([charge], country().money.sample)[0]?.amount ?? 0)}` : '',
     }))),
     chargeTypeOptions: LOAN_CHARGE_TYPES,
     canAddCharge: computed(() => charges.value.length < MAX_LOAN_CHARGES),
@@ -141,9 +142,10 @@ export const useSettingsForm = () => {
     removeCharge: chargeList.remove,
     updateCharge: chargeList.update,
     roundingHint: computed(() => {
-      const unit = form.values.value.rounding || 100
-      const raw = 120000 / 23
-      return `La cuota sube al múltiplo de ${money(unit)} más cercano para no manejar monedas, y la última cuota es la que ajusta. Ej.: $ 120.000 en 23 cuotas = ${money(Math.round(raw))} → ${money(Math.ceil(raw / unit) * unit)}.`
+      const unit = form.values.value.rounding || country().money.rounding
+      const total = country().money.sample * 1.2
+      const raw = total / 23
+      return `La cuota sube al múltiplo de ${money(unit)} más cercano para no manejar monedas, y la última cuota es la que ajusta. Ej.: ${money(total)} en 23 cuotas = ${money(Math.round(raw))} → ${money(Math.ceil(raw / unit) * unit)}.`
     }),
     error: (key) => form.fieldError(key) || '',
     saving: isPending,

@@ -4,12 +4,13 @@ import { useLocalQuery } from '@/sync/composables'
 import { isOnline } from '@/sync/network'
 import { settingKeys } from '@/modules/settings/cache'
 import { getHolidays } from '@/modules/settings/repositories'
+import { country } from '@/lib/country'
 import { setHolidays } from '@/lib/loan'
 
 /**
  * Festivos oficiales de este año y el siguiente. Primero los que bajó la sincronización al celular (sirven sin señal);
- * con señal los pide también al API. Al llegar quedan registrados en el cálculo de cuotas; sin ninguno, ese cálculo usa
- * los festivos calculados en el celular.
+ * con señal los pide también al API. Al llegar quedan registrados en el cálculo de cuotas; sin ninguno, en Colombia
+ * se usan los calculados en el celular.
  */
 export const useGetHolidays = () => {
   const year = new Date().getFullYear()
@@ -22,8 +23,8 @@ export const useGetHolidays = () => {
     return rows
   })
   const results = useQueries({
-    queries: [year, year + 1].map((value) => ({
-      queryKey: settingKeys.holidays(value),
+    queries: computed(() => [year, year + 1].map((value) => ({
+      queryKey: settingKeys.holidays(value, country().code),
       queryFn: async () => {
         const list = await getHolidays(value)
         setHolidays(value, list)
@@ -31,7 +32,7 @@ export const useGetHolidays = () => {
       },
       staleTime: 24 * 60 * 60 * 1000,
       enabled: isOnline,
-    })),
+    }))),
   })
   return {
     holidays: computed(() => {

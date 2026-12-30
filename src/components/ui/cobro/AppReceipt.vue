@@ -2,13 +2,13 @@
 import { money } from '@/lib/format';
 
 // Recibo de 58 mm: el mismo para WhatsApp (se exporta como imagen) y para la impresora térmica Bluetooth (ESC/POS).
-// receipt: { business, nit, number, date, client, loanId, lines: [{ label, value }], total, method, saldo, paid, count, next, collector }
+// receipt: { business, document, number, date, client, loanId, lines: [{ label, value }], total, method, saldo, paid, count, next, collector }
 defineProps({ receipt: { type: Object, required: true } });
 </script>
 
 <template>
     <div class="relative flex max-w-[340px] flex-col gap-2 rounded-md bg-[#fffef9] px-4.5 pb-5.5 pt-4.5 font-mono text-[13px] text-[#1a1a1a]">
-        <p class="text-center"><b>{{ receipt.business }}</b><br />NIT {{ receipt.nit }}</p>
+        <p class="text-center"><b>{{ receipt.business }}</b><br />{{ receipt.document }}</p>
         <hr class="border-dashed border-[#999]" />
         <p class="flex justify-between"><span>Recibo</span><span>{{ receipt.number }}</span></p>
         <p class="flex justify-between"><span>Fecha</span><span>{{ receipt.date }}</span></p>

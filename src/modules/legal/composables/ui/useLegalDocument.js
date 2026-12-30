@@ -1,3 +1,4 @@
+import { OPERATOR_COUNTRY } from '@/lib/format'
 import { computed, toValue } from 'vue'
 import { useReturnTo } from '@/composables/navigation'
 import { LEGAL } from '@/config/legal'
@@ -28,7 +29,7 @@ export const useLegalDocument = (key) => {
   return {
     document,
     versionNote: `Versión ${LEGAL.version} · ${LEGAL.updatedAt}`,
-    contact: { phone: LEGAL.whatsapp, message: 'Hola, tengo una pregunta sobre mis datos o los términos de Cobro Fácil.' },
+    contact: { country: OPERATOR_COUNTRY, phone: LEGAL.whatsapp, message: 'Hola, tengo una pregunta sobre mis datos o los términos de Cobro Fácil.' },
     // Sin sesión, el inicio manda solo a entrar.
     backTo: computed(() => from.value ?? '/'),
   }

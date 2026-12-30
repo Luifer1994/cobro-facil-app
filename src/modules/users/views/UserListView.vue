@@ -4,6 +4,7 @@ import { AppDataView } from '@/components/ui/data'
 import { AppInputSearch, AppSelect } from '@/components/ui/inputs'
 import { UserIdentity } from '@/modules/users/components'
 import { useUserList } from '@/modules/users/composables'
+import { documentName } from '@/lib/country'
 
 const {
   search, filters, rows, columns, layout, pagination, setPage, hasMore, loadMore, summary, empty, description,
@@ -35,7 +36,7 @@ const {
     @clear-filters="clearFilters"
   >
     <template #toolbar>
-      <AppInputSearch v-model="search" placeholder="Buscar por nombre, celular, cédula o correo" />
+      <AppInputSearch v-model="search" :placeholder="`Buscar por nombre, celular, ${documentName()} o correo`" />
     </template>
     <template #filters>
       <AppSelect v-model="filters.role_id" :options="roleOptions" size="sm" placeholder="Todos los roles" aria-label="Filtrar por rol" class="shrink-0" />

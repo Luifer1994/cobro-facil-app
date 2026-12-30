@@ -1,6 +1,8 @@
 <script setup>
 import { AppField } from '@/components/ui/forms'
 import { AppChip, AppInputMoney, AppInputNumber, AppSelectButton } from '@/components/ui/inputs'
+import { country } from '@/lib/country'
+import { money } from '@/lib/format'
 
 // Lo que se decide en cada crédito: cuánta plata se entrega, interés, cada cuánto paga y en cuántas cuotas.
 // Lo que casi nunca cambia (días sin cobro, festivos, redondeo, cargos) va en LoanOptionsFields.
@@ -23,7 +25,7 @@ const everyDays = defineModel('everyDays', { type: Number, default: null })
 <template>
   <div class="flex flex-col gap-4">
     <AppField label="¿Cuánta plata le entregas?" name="loan-amount" required :hint="amountHint" :error="error('amount')">
-      <AppInputMoney id="loan-amount" v-model="amount" placeholder="$ 500.000" />
+      <AppInputMoney id="loan-amount" v-model="amount" :placeholder="money(country().money.sample * 5)" />
     </AppField>
 
     <AppField label="Interés" name="loan-interest" :hint="canChangeInterest ? 'Toca uno o escribe otro.' : 'Los que permite el negocio.'" :error="error('interest_rate')">

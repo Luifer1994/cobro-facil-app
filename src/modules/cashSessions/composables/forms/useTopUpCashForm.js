@@ -1,5 +1,6 @@
 import { computed, ref } from 'vue'
 import { useTopUpCashSession } from '@/modules/cashSessions/composables/mutations'
+import { country } from '@/lib/country'
 import { money } from '@/lib/format'
 
 /**
@@ -22,7 +23,7 @@ export const useTopUpCashForm = () => {
     topUpAccounts: accounts,
     topUpTotal: computed(() => money(total.value)),
     topUpNote: note,
-    canTopUp: computed(() => total.value >= 1000),
+    canTopUp: computed(() => total.value >= country().money.min_loan),
     topUpError: (key) => (errors.value?.[key] ? [].concat(errors.value[key])[0] : ''),
     startTopUp: (id, handAccounts = [], name = '') => {
       sessionId.value = id

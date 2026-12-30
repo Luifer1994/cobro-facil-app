@@ -3,7 +3,7 @@ import { icons } from '@/components/ui/icons';
 // Única fuente de textos e íconos de los estados vacíos y avisos de sistema.
 // Cambia aquí un texto o un ícono y cambia en toda la app.
 export const emptyPresets = {
-    search: { icon: icons.search, title: 'Sin resultados', description: 'Prueba con el nombre, la cédula o el celular.' },
+    search: { icon: icons.search, title: 'Sin resultados', description: 'Prueba con el nombre, el documento o el celular.' },
     loans: { icon: icons.loan, title: 'Aún no hay créditos', description: 'Crea el primero desde Nuevo crédito; las cuotas se calculan solas.' },
     'route-done': { icon: icons.trophy, title: '¡Ruta terminada!', description: 'Cobraste a todos los de hoy. Ve a Mi caja para cerrar el día.' },
     payments: { icon: icons.receipt, title: 'Sin pagos todavía', description: 'Los cobros de hoy aparecen aquí apenas se registran.' },

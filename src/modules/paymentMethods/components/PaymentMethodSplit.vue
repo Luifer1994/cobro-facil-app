@@ -3,6 +3,7 @@ import { AppButton } from '@/components/ui/buttons'
 import { AppPayMethod } from '@/components/ui/cobro'
 import { AppField } from '@/components/ui/forms'
 import { AppInputMoney, AppSelect } from '@/components/ui/inputs'
+import { country } from '@/lib/country'
 
 // Con qué se pagó, en un cobro o en un gasto: el medio principal y, si hace falta, otras partes en otros medios (efectivo
 // + Nequi…). El principal se lleva lo que falta del total. Se usa con useMethodSplitForm (paymentMethods/composables).
@@ -39,7 +40,7 @@ const parts = defineModel('parts', { type: Array, default: () => [] })
     </div>
     <div class="flex flex-wrap gap-2">
       <AppButton v-if="canAddPart" :label="parts.length ? 'Agregar otro medio' : addLabel" variant="ghost" size="sm" icon="icon-[solar--add-circle-linear]" @click="$emit('add')" />
-      <AppButton v-if="addAccountTo" label="Agregar mi cuenta (mi Nequi…)" variant="ghost" size="sm" icon="icon-[solar--card-2-linear]" :to="addAccountTo" />
+      <AppButton v-if="addAccountTo" :label="`Agregar mi cuenta (mi ${country().wallet}…)`" variant="ghost" size="sm" icon="icon-[solar--card-2-linear]" :to="addAccountTo" />
     </div>
   </div>
 </template>

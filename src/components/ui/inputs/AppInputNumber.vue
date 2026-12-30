@@ -1,7 +1,8 @@
 <script setup>
 import { computed, useAttrs } from 'vue';
+import { country } from '@/lib/country';
 
-// BASE de los campos numéricos (sobre PrimeVue InputNumber), formato es-CO en vivo:
+// BASE de los campos numéricos (sobre PrimeVue InputNumber), formato en vivo del país (es-CO en Colombia):
 // miles con punto (1.250.000) y SIN decimales por defecto. AppInputMoney y AppInputDocument la usan.
 // v-model es un Number (o null), nunca el texto con puntos.
 defineOptions({ inheritAttrs: false });
@@ -32,7 +33,7 @@ const rootAttrs = computed(() => {
             v-bind="rootAttrs"
             v-model="model"
             :input-id="inputId"
-            locale="es-CO"
+            :locale="country().money.locale"
             mode="decimal"
             :use-grouping="grouping"
             :min-fraction-digits="0"

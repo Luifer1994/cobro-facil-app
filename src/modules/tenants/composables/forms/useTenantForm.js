@@ -3,15 +3,22 @@ import { useRoute } from 'vue-router'
 import { useGetTenantById } from '@/modules/tenants/composables/queries'
 import { useCreateTenant, useUpdateTenant } from '@/modules/tenants/composables/mutations'
 import { createTenantSchema, tenantSchema } from '@/modules/tenants/validations'
-import { DEFAULT_TENANT_DOCUMENT_TYPE, TENANT_DOCUMENT_TYPES } from '@/modules/tenants/constants'
+import { tenantDocumentTypes } from '@/modules/tenants/constants'
 import { useZodForm } from '@/lib/validation'
-import { normalizeDocument, shortDate } from '@/lib/format'
+import { COUNTRY_OPTIONS, countryOf, currencyOptions, DEFAULT_COUNTRY, holidaysWord, timezoneOptions } from '@/lib/country'
+import { normalizeDocument, normalizePhone, shortDate } from '@/lib/format'
 import { useBackNavigation } from '@/composables/navigation'
 import { useConfirmDialog } from '@/composables/feedback'
 
+/** Lo que trae un país al elegirlo: su moneda, su hora y con qué se registra un negocio. */
+const countryDefaults = (code) => {
+  const place = countryOf(code)
+  return { country: place.code, currency: place.currency, timezone: place.timezones[0].id, document_type: place.business[0].type }
+}
+
 const emptyTenant = () => ({
   name: '',
-  document_type: DEFAULT_TENANT_DOCUMENT_TYPE,
+  ...countryDefaults(DEFAULT_COUNTRY),
   document_number: '',
   phone: '',
   admin_name: '',
@@ -23,6 +30,7 @@ const emptyTenant = () => ({
 /**
  * Registrar negocio (datos, documento, celular y su primer administrador) o editarlo.
  * El correo es uno solo: el del negocio y el acceso de su administrador; al editar no cambia.
+ * El país decide la moneda, el indicativo, los documentos y los festivos; no se cambia si el negocio ya empezó (lo revisa el API).
  * Suspender pide confirmación: deja sin acceso a todo su equipo.
  */
 export const useTenantForm = () => {
@@ -41,15 +49,26 @@ export const useTenantForm = () => {
     form.reset({
       ...emptyTenant(),
       name: value.name,
-      document_type: value.document_type ?? DEFAULT_TENANT_DOCUMENT_TYPE,
+      ...countryDefaults(value.country),
+      ...(value.currency && { currency: value.currency }),
+      ...(value.timezone && { timezone: value.timezone }),
+      ...(value.document_type && { document_type: value.document_type }),
       document_number: value.document_number ?? '',
       phone: value.phone ?? '',
       is_active: value.is_active,
     })
   }, { immediate: true })
-  watch(() => form.values.value.document_type, (type, previous) => {
-    if (previous && type !== previous) form.values.value.document_number = normalizeDocument(form.values.value.document_number, type)
-  })
+  const place = computed(() => countryOf(form.values.value.country, form.values.value.currency))
+  const chooseCountry = (code) => {
+    if (code === form.values.value.country) return
+    Object.assign(form.values.value, countryDefaults(code))
+    form.values.value.document_number = ''
+    form.values.value.phone = normalizePhone(form.values.value.phone, place.value)
+  }
+  const chooseDocumentType = (type) => {
+    form.values.value.document_type = type
+    form.values.value.document_number = normalizeDocument(form.values.value.document_number, type, place.value)
+  }
   watch([createErrors, updateErrors], ([fromCreate, fromUpdate]) => { form.apiErrors.value = { ...fromCreate, ...fromUpdate } }, { deep: true })
 
   const field = (key) => computed({
@@ -73,8 +92,8 @@ export const useTenantForm = () => {
   const save = () => form.submit(async (values) => {
     if (!editing.value) return create(values)
     if (tenant.value?.is_active && !values.is_active && !(await confirmSuspend(values.name))) return
-    const { name, document_type, document_number, phone, is_active } = values
-    update({ id: id.value, name, document_type, document_number, phone, is_active })
+    const { name, country, currency, timezone, document_type, document_number, phone, is_active } = values
+    update({ id: id.value, name, country, currency, timezone, document_type, document_number, phone, is_active })
   })
 
   return {
@@ -87,10 +106,18 @@ export const useTenantForm = () => {
     details,
     submitLabel: computed(() => (editing.value ? 'Guardar cambios' : 'Registrar negocio')),
     name: field('name'),
-    documentType: field('document_type'),
+    country: computed({ get: () => form.values.value.country, set: chooseCountry }),
+    countryOptions: COUNTRY_OPTIONS,
+    place,
+    currency: field('currency'),
+    currencies: computed(() => currencyOptions(place.value)),
+    timezone: field('timezone'),
+    timezones: computed(() => timezoneOptions(place.value)),
+    countryHint: computed(() => `Trabaja en ${place.value.money.name} (${place.value.money.symbol}), con indicativo +${place.value.dial} y los ${holidaysWord(place.value)} de ${place.value.name}. Se elige antes de empezar: con clientes o movimientos ya no cambia.`),
+    documentType: computed({ get: () => form.values.value.document_type, set: chooseDocumentType }),
     documentNumber: field('document_number'),
     phone: field('phone'),
-    documentTypes: TENANT_DOCUMENT_TYPES,
+    documentTypes: computed(() => tenantDocumentTypes(place.value)),
     accessEmail: computed(() => tenant.value?.email ?? ''),
     adminName: field('admin_name'),
     email: field('email'),

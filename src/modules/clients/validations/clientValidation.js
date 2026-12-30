@@ -1,12 +1,13 @@
 import { z } from 'zod'
+import { documentMessage, isDocument, isPhone, phoneMessage } from '@/lib/country'
 
 const MB = 1024 * 1024
 const optionalText = (max) => z.string().trim().max(max, `Máximo ${max} caracteres`)
-const optionalPhone = z.string().regex(/^\d{10}$/, 'El celular debe tener 10 dígitos').or(z.literal(''))
+const optionalPhone = z.string().refine((value) => value === '' || isPhone(value), { error: () => phoneMessage() })
 const photo = z.instanceof(File).refine((file) => file.size <= 6 * MB, 'La foto pesa más de 6 MB').nullable()
 
 export const clientSchema = z.object({
-  document_number: z.string().regex(/^\d{5,10}$/, 'La cédula lleva solo números (entre 5 y 10)'),
+  document_number: z.string().refine((value) => isDocument(value), { error: () => documentMessage() }),
   name: z.string().trim().min(1, 'El nombre es obligatorio').max(120, 'Máximo 120 caracteres'),
   phone: optionalPhone,
   occupation: optionalText(80),

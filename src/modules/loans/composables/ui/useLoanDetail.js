@@ -12,6 +12,7 @@ import { money, shortDate, time, whatsappHref } from '@/lib/format'
 import { dateKey, parseDate } from '@/lib/loan'
 import { validatePermissions } from '@/plugins/permissions'
 import { isOnline } from '@/sync/network'
+import { holidaysWord } from '@/lib/country'
 
 const dateLabel = (key) => parseDate(key).toLocaleDateString('es-CO', { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '')
 
@@ -46,7 +47,7 @@ export const useLoanDetail = () => {
     if (!value) return []
     const plural = (LOAN_FREQUENCY_PLURAL[value.frequency] ?? '').replace('{n}', value.every_days ?? 2)
     const offDays = value.off_days.map((day) => WEEKDAY_NAMES[day])
-    const noCollect = [...offDays, value.skip_holidays && 'festivos'].filter(Boolean)
+    const noCollect = [...offDays, value.skip_holidays && holidaysWord()].filter(Boolean)
     return [
       { label: 'Prestado', value: money(value.amount) },
       { label: 'Interés', value: `${value.interest_rate} % fijo · ${money(value.interest)}` },

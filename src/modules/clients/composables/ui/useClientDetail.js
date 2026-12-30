@@ -3,8 +3,9 @@ import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/modules/auth/store'
 import { useGetClientById, useGetClientPayHistory } from '@/modules/clients/composables/queries'
 import { useGetLoansByClient } from '@/modules/loans/composables/queries'
-import { CLIENT_PHOTOS, CLIENT_STATUS, PAY_SCORES, WEEKDAY_INITIALS } from '@/modules/clients/constants'
-import { documentNumber, money, phone, relative } from '@/lib/format'
+import { CLIENT_PHOTOS, clientPhotoTitle, CLIENT_STATUS, PAY_SCORES, WEEKDAY_INITIALS } from '@/modules/clients/constants'
+import { capitalize, documentName } from '@/lib/country'
+import { documentNumber, personDocument, money, phone, relative } from '@/lib/format'
 import { dateKey, parseDate } from '@/lib/loan'
 import { validatePermissions } from '@/plugins/permissions'
 import { isOnline } from '@/sync/network'
@@ -39,7 +40,7 @@ export const useClientDetail = () => {
     const value = client.value
     if (!value) return []
     return [
-      { label: 'Cédula', value: documentNumber(value.document_number, 'CC') },
+      { label: capitalize(documentName()), value: documentNumber(value.document_number) },
       { label: 'Celular', value: value.phone ? phone(value.phone) : 'Sin celular' },
       { label: 'Dirección', value: value.address || 'Sin dirección' },
       { label: 'Barrio', value: value.neighborhood || '—' },
@@ -153,7 +154,7 @@ export const useClientDetail = () => {
       const routes = [...new Set(activeLoans.value.map((loan) => loan.routeName).filter(Boolean))]
       return routes.length ? `Clientes · ${routes.join(' · ')}` : 'Clientes'
     }),
-    documentLabel: computed(() => documentNumber(client.value?.document_number, 'CC')),
+    documentLabel: computed(() => personDocument(client.value?.document_number)),
     since: computed(() => since(client.value?.created_at)),
     status: computed(() => (client.value?.is_blocked ? CLIENT_STATUS.blocked : CLIENT_STATUS.active)),
     // Cómo va hoy, de sus créditos activos: "Al día", "Atrasado · 2 cuotas" o "En mora · 5 cuotas".
@@ -174,7 +175,7 @@ export const useClientDetail = () => {
           { label: 'Waze', icon: 'icon-[solar--routing-2-linear]', href: `https://waze.com/ul?ll=${location.value.lat},${location.value.lng}&navigate=yes` },
         ]
       : [])),
-    photos: computed(() => CLIENT_PHOTOS.map((slot) => ({ ...slot, url: client.value?.[`${slot.field}_url`] ?? null })).filter((slot) => slot.url)),
+    photos: computed(() => CLIENT_PHOTOS.map((slot) => ({ ...slot, title: clientPhotoTitle(slot), url: client.value?.[`${slot.field}_url`] ?? null })).filter((slot) => slot.url)),
     canUpdate: computed(() => validatePermissions('clients-update')),
     editTo: computed(() => ({ name: 'clients-edit', params: { id: id.value } })),
     activeLoans,

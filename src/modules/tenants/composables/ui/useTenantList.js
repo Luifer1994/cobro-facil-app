@@ -1,6 +1,7 @@
 import { computed } from 'vue'
 import { useListFilters, useListState } from '@/composables/data'
-import { documentLabel, phone, shortDate } from '@/lib/format'
+import { countryOf } from '@/lib/country'
+import { documentLabel, phoneInternational, shortDate } from '@/lib/format'
 import { useGetAllTenants } from '@/modules/tenants/composables/queries'
 import { TENANT_COLUMNS, TENANT_STATUS, TENANT_STATUS_OPTIONS } from '@/modules/tenants/constants'
 import { validatePermissions } from '@/plugins/permissions'
@@ -15,14 +16,16 @@ export const useTenantList = () => {
   const canCreate = computed(() => validatePermissions('tenants-create'))
 
   const rows = computed(() => (page.value?.items ?? []).map((tenant) => {
+    const place = countryOf(tenant.country, tenant.currency)
     const createdLabel = tenant.created_at ? shortDate(tenant.created_at) : ''
     return {
       ...tenant,
       usersLabel: usersLabel(tenant.users_count),
-      documentLabel: documentLabel(tenant.document_type, tenant.document_number) || 'Sin documento',
-      phoneLabel: tenant.phone ? `+57 ${phone(tenant.phone)}` : 'Sin celular',
+      documentLabel: documentLabel(tenant.document_type, tenant.document_number, place) || 'Sin documento',
+      phoneLabel: tenant.phone ? phoneInternational(tenant.phone, place) : 'Sin celular',
+      countryLabel: place.name,
       createdLabel,
-      cardDetail: `${usersLabel(tenant.users_count)} · desde el ${createdLabel}`,
+      cardDetail: `${place.name} · ${usersLabel(tenant.users_count)} · desde el ${createdLabel}`,
       status: tenant.is_active ? TENANT_STATUS.active : TENANT_STATUS.suspended,
       editTo: { name: 'tenants-edit', params: { id: tenant.id } },
       // Sin detalle: tocar la fila abre el formulario.

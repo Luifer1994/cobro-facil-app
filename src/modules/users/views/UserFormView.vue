@@ -5,6 +5,7 @@ import { AppLoading } from '@/components/ui/feedback'
 import { AppField } from '@/components/ui/forms'
 import { AppCheckboxGroup, AppInput, AppInputDocument, AppInputEmail, AppInputMoney, AppInputPassword, AppInputTel, AppSelect, AppSwitch } from '@/components/ui/inputs'
 import { useUserForm } from '@/modules/users/composables'
+import { capitalize, documentName } from '@/lib/country'
 
 const {
   loading, title, description, dataSubtitle, passwordHint, submitLabel, editing, inTenant,
@@ -32,7 +33,7 @@ const {
           <AppField label="Correo" name="user-email" :required="!inTenant" :hint="inTenant ? 'Opcional.' : ''" :error="error('email')">
             <AppInputEmail id="user-email" v-model="email" placeholder="maria@correo.com" />
           </AppField>
-          <AppField label="Cédula" name="user-document" hint="Opcional." :error="error('document_number')">
+          <AppField :label="capitalize(documentName())" name="user-document" hint="Opcional." :error="error('document_number')">
             <AppInputDocument id="user-document" v-model="documentNumber" />
           </AppField>
         </div>

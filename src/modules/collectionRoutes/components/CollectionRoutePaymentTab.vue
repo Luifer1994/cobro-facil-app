@@ -4,6 +4,7 @@ import { AppBadge } from '@/components/ui/display'
 import { AppChip, AppInputSearch } from '@/components/ui/inputs'
 import { ClientIdentity } from '@/modules/clients/components'
 import { useRoutePaymentTab } from '@/modules/collectionRoutes/composables'
+import { documentName } from '@/lib/country'
 
 // Cobros de una ruta en el periodo de arriba (sin periodo, todos). Cada fila abre su recibo.
 const props = defineProps({ routeId: { type: String, required: true }, period: { type: Object, default: null } })
@@ -35,7 +36,7 @@ const {
     @clear-filters="clearFilters"
   >
     <template #toolbar>
-      <AppInputSearch v-model="search" placeholder="Cliente o cédula" />
+      <AppInputSearch v-model="search" :placeholder="`Cliente o ${documentName()}`" />
     </template>
     <template #filters>
       <AppChip v-for="option in statusOptions" :key="option.value" :label="option.label" :selected="filters.status === option.value" class="shrink-0" @click="setStatus(option.value)" />

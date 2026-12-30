@@ -3,6 +3,7 @@ import { useQueryClient } from '@tanstack/vue-query'
 import { clientKeys } from '@/modules/clients/cache'
 import { getClientByDocument } from '@/modules/clients/repositories'
 import { lookupClientByDocument } from '@/modules/clients/local'
+import { documentMessage, isDocument } from '@/lib/country'
 import { requireDb } from '@/sync/db'
 import { isNetworkError, isOnline, markUnreachable } from '@/sync/network'
 
@@ -25,8 +26,8 @@ export const useClientLookup = ({ onFound, onMissing } = {}) => {
 
   const search = async () => {
     error.value = ''
-    if (!/^\d{5,10}$/.test(documentNumber.value)) {
-      error.value = 'Escribe la cédula: solo números, entre 5 y 10.'
+    if (!isDocument(documentNumber.value)) {
+      error.value = `${documentMessage()}.`
       return
     }
     searching.value = true

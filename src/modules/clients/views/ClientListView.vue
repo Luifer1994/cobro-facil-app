@@ -5,6 +5,7 @@ import { AppDataView } from '@/components/ui/data'
 import { AppInputSearch, AppSelect } from '@/components/ui/inputs'
 import { ClientIdentity } from '@/modules/clients/components'
 import { useClientList } from '@/modules/clients/composables'
+import { documentName } from '@/lib/country'
 
 const {
   search, filters, rows, columns, layout, pagination, setPage, hasMore, loadMore, summary, empty,
@@ -34,7 +35,7 @@ const {
     @clear-filters="clearFilters"
   >
     <template #toolbar>
-      <AppInputSearch v-model="search" placeholder="Nombre, cédula o celular" />
+      <AppInputSearch v-model="search" :placeholder="`Nombre, ${documentName()} o celular`" />
     </template>
     <template #filters>
       <AppSelect v-model="filters.score" :options="scoreOptions" size="sm" placeholder="Todos los puntajes" aria-label="Filtrar por puntaje" class="shrink-0" />

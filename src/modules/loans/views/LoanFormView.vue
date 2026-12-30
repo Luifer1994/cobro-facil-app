@@ -6,6 +6,7 @@ import { AppField } from '@/components/ui/forms'
 import { ClientCreateModal, ClientDocumentLookup, ClientIdentity } from '@/modules/clients/components'
 import { LoanChargeList, LoanDeliveryFields, LoanOptionsFields, LoanPlanSummary, LoanTermsFields } from '@/modules/loans/components'
 import { useLoanForm } from '@/modules/loans/composables'
+import { documentName } from '@/lib/country'
 
 const {
   loading, notFound, title, eyebrow, lookupDocument, lookupSearching, lookupError, lookupMissing, searchDocument,
@@ -28,7 +29,7 @@ const {
 
   <div v-else class="grid gap-4 xl:grid-cols-[minmax(0,1fr)_400px]">
     <div class="flex flex-col gap-4">
-      <AppCard title="Cliente" :subtitle="client ? undefined : 'Busca por cédula. Si no existe, lo registras aquí mismo.'">
+      <AppCard title="Cliente" :subtitle="client ? undefined : `Busca por ${documentName()}. Si no existe, lo registras aquí mismo.`">
         <div v-if="client" class="flex flex-col gap-3">
           <div class="flex items-center gap-3">
             <ClientIdentity :name="client.name" :photo="client.photo_url" :detail="clientDetail" :to="clientTo" class="flex-1" />
@@ -40,7 +41,7 @@ const {
         </div>
         <div v-else class="flex flex-col gap-3">
           <ClientDocumentLookup v-model="lookupDocument" :searching="lookupSearching" :error="lookupError || clientError" hint="Revisamos si ya debe en otra ruta." @search="searchDocument" />
-          <AppAlert v-if="lookupMissing" tone="info" title="Esa cédula no está registrada">
+          <AppAlert v-if="lookupMissing" tone="info" :title="`Aún no hay un cliente con ${documentName('ese')}`">
             {{ canRegisterClient ? 'Regístralo aquí mismo y sigues con el crédito.' : 'Pide que lo registren: no tienes permiso para crear clientes.' }}
             <template v-if="canRegisterClient" #action>
               <AppButton label="Registrar cliente" size="sm" icon="icon-[solar--user-plus-linear]" @click="openRegister" />

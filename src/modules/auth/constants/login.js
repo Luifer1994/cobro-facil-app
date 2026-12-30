@@ -1,3 +1,5 @@
+import { OPERATOR_COUNTRY } from '@/lib/format'
+
 // Textos de cada paso del login: celular o correo → negocio (si tiene varios) → contraseña.
 export const LOGIN_COPY = {
   login: { eyebrow: 'Bienvenido', title: 'Entra a tu negocio', subtitle: 'Escribe tu celular o tu correo y te mostramos a dónde puedes entrar.' },
@@ -9,6 +11,7 @@ export const CENTRAL_OPTION = { id: null, title: 'Panel central', subtitle: 'Adm
 
 // No hay registro público: quien no tiene acceso le escribe al dueño de la plataforma.
 export const ACCESS_REQUEST = {
+  country: OPERATOR_COUNTRY,
   phone: import.meta.env.VITE_SUPPORT_WHATSAPP || '3117952897',
   message: 'Hola, quiero registrar mi negocio en Cobro Fácil.',
 }
